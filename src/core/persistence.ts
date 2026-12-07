@@ -1,0 +1,159 @@
+import { GameState, type SavedGame } from './game';
+import { isLevelId, type LevelId } from './levels';
+import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './settings';
+import type { Color } from './types';
+
+/** The subset of the Web Storage API we use; injectable for tests. */
+export interface KeyValueStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+const PREFIX = 'xakolimpo:';
+const KEYS = {
+  settings: `${PREFIX}settings`,
+  session: `${PREFIX}session`,
+  progress: `${PREFIX}progress`,
+} as const;
+
+/** Every stored value is wrapped with a schema version so future releases can migrate it. */
+interface Envelope<T> {
+  v: number;
+  data: T;
+}
+
+const SCHEMA_VERSION = 1;
+
+export type GameMode = 'bot' | 'local';
+
+export interface Session {
+  mode: GameMode;
+  /** Side the human plays against the bot (ignored in local mode). */
+  humanColor: Color;
+  level: LevelId;
+  game: SavedGame;
+}
+
+export interface LevelRecord {
+  wins: number;
+  losses: number;
+  draws: number;
+  /** Positive: consecutive wins. Negative: consecutive losses. */
+  streak: number;
+}
+
+export type ColorChoice = Color | 'random';
+
+export interface Progress {
+  onboardingDone: boolean;
+  lastLevel: LevelId;
+  lastColor: ColorChoice;
+  levels: Partial<Record<LevelId, LevelRecord>>;
+}
+
+export const EMPTY_PROGRESS: Progress = {
+  onboardingDone: false,
+  lastLevel: 2,
+  lastColor: 'w',
+  levels: {},
+};
+
+function read<T>(store: KeyValueStore, key: string): T | null {
+  try {
+    const raw = store.getItem(key);
+    if (!raw) return null;
+    const env = JSON.parse(raw) as Envelope<T>;
+    if (!env || typeof env !== 'object' || env.v !== SCHEMA_VERSION) return null;
+    return env.data;
+  } catch {
+    return null;
+  }
+}
+
+function write<T>(store: KeyValueStore, key: string, data: T): void {
+  try {
+    store.setItem(key, JSON.stringify({ v: SCHEMA_VERSION, data } satisfies Envelope<T>));
+  } catch {
+    // Storage full or unavailable (private mode): the game still works, it just won't persist.
+  }
+}
+
+export class Persistence {
+  constructor(private readonly store: KeyValueStore) {}
+
+  loadSettings(): Settings {
+    const raw = read<unknown>(this.store, KEYS.settings);
+    return raw ? sanitizeSettings(raw) : { ...DEFAULT_SETTINGS };
+  }
+
+  saveSettings(settings: Settings): void {
+    write(this.store, KEYS.settings, settings);
+  }
+
+  /** Returns the saved session only if it can be fully restored. */
+  loadSession(): Session | null {
+    const raw = read<Session>(this.store, KEYS.session);
+    if (!raw) return null;
+    try {
+      if (raw.mode !== 'bot' && raw.mode !== 'local') return null;
+      if (raw.humanColor !== 'w' && raw.humanColor !== 'b') return null;
+      if (!isLevelId(raw.level)) return null;
+      if (!Array.isArray(raw.game?.moves) || typeof raw.game.initialFen !== 'string') return null;
+      GameState.deserialize(raw.game); // validates every move
+      return raw;
+    } catch {
+      return null;
+    }
+  }
+
+  saveSession(session: Session): void {
+    write(this.store, KEYS.session, session);
+  }
+
+  clearSession(): void {
+    this.store.removeItem(KEYS.session);
+  }
+
+  loadProgress(): Progress {
+    const raw = read<Progress>(this.store, KEYS.progress);
+    if (!raw) return structuredClone(EMPTY_PROGRESS);
+    return {
+      onboardingDone: raw.onboardingDone === true,
+      lastLevel: isLevelId(raw.lastLevel) ? raw.lastLevel : EMPTY_PROGRESS.lastLevel,
+      lastColor: ['w', 'b', 'random'].includes(raw.lastColor) ? raw.lastColor : 'w',
+      levels: raw.levels && typeof raw.levels === 'object' ? raw.levels : {},
+    };
+  }
+
+  saveProgress(progress: Progress): void {
+    write(this.store, KEYS.progress, progress);
+  }
+}
+
+export type GameResult = 'win' | 'loss' | 'draw';
+
+/** Returns a new Progress with the result of a game against `level` recorded. */
+export function recordResult(progress: Progress, level: LevelId, result: GameResult): Progress {
+  const prev = progress.levels[level] ?? { wins: 0, losses: 0, draws: 0, streak: 0 };
+  const next: LevelRecord = { ...prev };
+  if (result === 'win') {
+    next.wins += 1;
+    next.streak = prev.streak > 0 ? prev.streak + 1 : 1;
+  } else if (result === 'loss') {
+    next.losses += 1;
+    next.streak = prev.streak < 0 ? prev.streak - 1 : -1;
+  } else {
+    next.draws += 1;
+    next.streak = 0;
+  }
+  return { ...progress, levels: { ...progress.levels, [level]: next } };
+}
+
+/** After 2 wins in a row suggest moving up; after 3 losses in a row suggest moving down. */
+export function suggestLevel(progress: Progress, level: LevelId): LevelId | null {
+  const streak = progress.levels[level]?.streak ?? 0;
+  if (streak >= 2 && level < 10) return (level + 1) as LevelId;
+  if (streak <= -3 && level > 1) return (level - 1) as LevelId;
+  return null;
+}

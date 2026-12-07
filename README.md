@@ -1,0 +1,81 @@
+# Xakolimpo
+
+**Voxel chess on Mount Olympus.** A mobile-first 3D chess game you can install on your phone and play offline: against a bot with ten clearly labelled levels, or against a friend on the same device.
+
+> Demo: _coming soon_ (the build deploys to any static host).
+
+<p align="center">
+  <img src="docs/screenshots/menu.png" width="240" alt="Main menu over the voxel board">
+  <img src="docs/screenshots/levels.png" width="240" alt="Opponent ladder with an Elo estimate next to every level">
+  <img src="docs/screenshots/game.png" width="240" alt="A game in progress with the legal moves of a pawn highlighted">
+</p>
+
+## Features
+
+- **Complete rules**: castling, en passant, promotion with a piece picker, check, checkmate, stalemate, threefold repetition, the fifty-move rule and insufficient material.
+- **Ten opponents from ≈ 400 to 2800+ Elo**, from _Mortal_ to _Zeus_. The weak levels make human-like mistakes instead of random blunders. A short question on first launch suggests where to start, and the game suggests moving up or down as you win or lose.
+- **Two players on one device**, with the board turning to face whoever moves (can be switched off).
+- **Undo, restart, resign, move list.** Games are saved after every move, so closing the app never loses one.
+- **Works offline** and installs as an app on Android and iOS. Updates are only applied when you choose, and never interrupt a game.
+- **Private by design**: no accounts, no analytics, no network requests while you play. Everything runs on your device.
+- **Spanish and English**, picked from your browser language, with a manual override.
+- Settings for sound, haptics, graphics quality, animation speed and legal-move hints. Respects `prefers-reduced-motion`.
+
+## How it works
+
+| Part | Technology |
+| --- | --- |
+| UI | [Svelte 5](https://svelte.dev) + TypeScript, native `<dialog>` |
+| 3D | [Three.js](https://threejs.org), voxel models meshed at runtime from code (no model files) |
+| Rules | [chess.js](https://github.com/jhlywa/chess.js), wrapped in `src/core/game.ts` and checked with perft tests |
+| Bot | [Stockfish 19](https://stockfishchess.org) (WebAssembly, single-threaded lite build) in a Web Worker |
+| Offline | [vite-plugin-pwa](https://vite-pwa-org.netlify.app) / Workbox |
+| Sound | Synthesised with the Web Audio API (no audio files) |
+
+The weak levels ask Stockfish for several candidate moves and pick among them, with worse moves less likely, so the bot plays plausible but imperfect chess. The middle levels use Stockfish's own strength limiter, and the top level plays at full strength. The Elo numbers are estimates.
+
+## Development
+
+Requires Node.js 22 or newer.
+
+```sh
+npm install
+npm run dev          # local dev server
+npm run build        # production build in dist/
+npm run preview      # serve dist/ on http://localhost:4173
+```
+
+Checks (all run in CI):
+
+```sh
+npm run lint && npm run typecheck && npm test && npm run build
+npx playwright install chromium   # once
+npm run test:e2e                  # mobile end-to-end tests (Pixel 7 and iPhone viewports)
+npm run licenses:check            # dependency licences are GPL-3.0 compatible
+```
+
+`dist/` is a plain static site with relative paths: it can be served from any static host or sub-path, with no special headers.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions.
+
+## Licence
+
+- Code: [GPL-3.0-or-later](LICENSE).
+- Original art (icons, pixel art and voxel designs): [CC BY-SA 4.0](assets/LICENSE). See [ASSETS.md](ASSETS.md).
+- Third-party components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Xakolimpo is an original work inspired by voxel games in general. It uses no assets, names, textures, sounds, fonts or logos from Minecraft or Mojang.
+
+---
+
+## En español
+
+**Ajedrez vóxel en el Olimpo.** Un juego de ajedrez 3D pensado para el móvil: se instala como una app y funciona sin conexión. Puedes jugar contra un bot con diez niveles, cada uno con su Elo aproximado, o contra otra persona en el mismo dispositivo.
+
+- Reglas completas: enroque, captura al paso, coronación con selector, jaque, mate, ahogado, triple repetición, regla de los 50 movimientos y material insuficiente.
+- Diez rivales, de _Mortal_ (≈ 400) a _Zeus_ (2800+). Los niveles bajos cometen errores humanos, no jugadas absurdas. Al empezar te pregunta cuánto sabes de ajedrez para recomendarte un nivel.
+- Deshacer, reiniciar, rendirse e historial de jugadas. La partida se guarda tras cada jugada.
+- Sin cuentas, sin analíticas y sin peticiones de red mientras juegas.
+- Interfaz en español e inglés (automática según el navegador, con opción de cambiarla).
+
+Para desarrollar: `npm install` y `npm run dev`. El código es GPL-3.0 y el arte original es CC BY-SA 4.0.

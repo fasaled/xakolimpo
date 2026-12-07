@@ -1,0 +1,312 @@
+/* Xakolimpo design tokens (PLAN.md §4 bis). */
+:root {
+  --aegean: #0fa3b8;
+  --aegean-dark: #0b6e7f;
+  --sky: #3ba7f0;
+  --sky-light: #bfe6ff;
+  --marble: #f5f7ff;
+  --marble-shade: #dde3f0;
+  --gold: #ffc233;
+  --gold-deep: #d99a12;
+  --obsidian: #3a2a6b;
+  --obsidian-deep: #24194a;
+  --styx: #2ee6c5;
+  --olive: #6bcb3b;
+  --ember: #ff4136;
+  --panel: rgb(245 247 255 / 0.96);
+
+  --font-text: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-display: 'Pixelify Sans', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --hud-top: calc(var(--safe-top) + 64px);
+  --hud-bottom: calc(var(--safe-bottom) + 136px);
+  --target-size: 44px;
+
+  /* Stepped "pixel" corners: 3px steps match the 3px borders. */
+  --pixel-corners: polygon(
+    0 3px,
+    3px 3px,
+    3px 0,
+    calc(100% - 3px) 0,
+    calc(100% - 3px) 3px,
+    100% 3px,
+    100% calc(100% - 3px),
+    calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 3px) 100%,
+    3px 100%,
+    3px calc(100% - 3px),
+    0 calc(100% - 3px)
+  );
+  --pixel-corners-lg: polygon(
+    0 6px,
+    3px 6px,
+    3px 3px,
+    6px 3px,
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 3px,
+    calc(100% - 3px) 3px,
+    calc(100% - 3px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 6px) calc(100% - 3px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 3px),
+    3px calc(100% - 3px),
+    3px calc(100% - 6px),
+    0 calc(100% - 6px)
+  );
+
+  color-scheme: light;
+  font-family: var(--font-text);
+  color: var(--obsidian);
+  background: var(--sky);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  /* A full-screen game: no rubber-band scrolling or pull-to-refresh. */
+  overscroll-behavior: none;
+}
+
+body {
+  overflow: hidden;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--styx);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ blocks */
+
+.block {
+  --bg: var(--marble);
+  --fg: var(--obsidian);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 52px;
+  min-inline-size: var(--target-size);
+  padding: 0.6rem 1.1rem 0.75rem;
+  border: 3px solid var(--obsidian);
+  border-bottom-width: 7px;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.1;
+  clip-path: var(--pixel-corners);
+  box-shadow:
+    inset 3px 3px 0 rgb(255 255 255 / 0.5),
+    inset -3px -3px 0 rgb(0 0 0 / 0.16);
+  transition:
+    transform 80ms ease-out,
+    border-bottom-width 80ms ease-out,
+    filter 120ms;
+}
+
+.block:active:not(:disabled) {
+  /* Sink without changing the box height, so nothing around it moves. */
+  transform: translateY(3px);
+  border-bottom-width: 4px;
+  padding-block-end: calc(0.75rem + 3px);
+}
+
+.block:disabled {
+  filter: grayscale(0.7) opacity(0.55);
+  cursor: default;
+}
+
+.block.primary {
+  --bg: var(--gold);
+}
+
+.block.aegean {
+  --bg: var(--aegean);
+  --fg: #fff;
+  text-shadow: 0 2px 0 var(--aegean-dark);
+}
+
+.block.danger {
+  --bg: var(--ember);
+  --fg: #fff;
+  text-shadow: 0 2px 0 #a31d14;
+}
+
+.block.wide {
+  inline-size: 100%;
+}
+
+.icon-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* ----------------------------------------------------------- dialogs */
+
+dialog {
+  border: 0;
+  padding: 0;
+  max-inline-size: min(30rem, calc(100vw - 1.5rem));
+  max-block-size: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 1.5rem);
+  background: transparent;
+  color: var(--obsidian);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog[open] {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(24px) scale(0.96);
+    }
+  }
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgb(36 25 74 / 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.22s;
+  transition-behavior: allow-discrete;
+}
+
+dialog[open]::backdrop {
+  background-color: rgb(36 25 74 / 0.45);
+
+  @starting-style {
+    background-color: rgb(36 25 74 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop {
+    transition-duration: 0.08s;
+  }
+}
+
+.panel {
+  position: relative;
+  background: var(--panel);
+  border: 3px solid var(--obsidian);
+  clip-path: var(--pixel-corners-lg);
+  padding: 1.25rem 1.25rem 1.1rem;
+  box-shadow: inset 0 -6px 0 var(--marble-shade);
+}
+
+/* The meander band marks the top edge of modal panels. */
+.greca {
+  block-size: 9px;
+  margin: -1.25rem -1.25rem 1rem;
+  background:
+    linear-gradient(var(--gold) 0 0) top / 100% 3px no-repeat,
+    repeating-linear-gradient(
+        90deg,
+        var(--gold) 0 3px,
+        transparent 3px 9px,
+        var(--gold) 9px 12px,
+        transparent 12px 12px
+      )
+      bottom / 100% 6px no-repeat;
+  background-color: var(--aegean-dark);
+}
+
+.panel h1 {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 1.15;
+  margin-block-end: 0.5rem;
+}
+
+.panel .actions {
+  display: grid;
+  gap: 0.6rem;
+  margin-block-start: 1rem;
+}
+
+.panel .close {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-end: 8px;
+}

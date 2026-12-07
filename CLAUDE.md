@@ -1,0 +1,39 @@
+# CLAUDE.md — convenciones de Xakolimpo
+
+Lee `PLAN.md` al empezar cada sesión: contiene stack, arquitectura, decisiones y el
+estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones.
+
+## Reglas de producto (no negociables)
+- 100 % cliente: **ninguna llamada de red en runtime** (ni CDN, ni fuentes remotas, ni analíticas). Todo va en la build.
+- El motor de ajedrez corre siempre en un Web Worker; nunca bloquear el hilo principal.
+- Debe funcionar offline tras la primera carga y desplegarse en cualquier hosting estático (rutas relativas, `base: './'`, sin cabeceras especiales ⇒ nada de `SharedArrayBuffer`).
+- Una partida en curso nunca se pierde: persistir tras cada jugada; las actualizaciones de la PWA solo se aplican por acción del usuario.
+- Legibilidad de las piezas por encima de la ambientación.
+- Todo texto visible pasa por el módulo i18n (`es` y `en`); nada de cadenas sueltas en componentes.
+- Despliegue en Vercel desde el código fuente, pero **sin dependencias ni configuración específicas de Vercel**: `dist/` debe servir en cualquier hosting estático.
+- Nada de assets, nombres, texturas, sonidos, fuentes ni logos de Minecraft/Mojang.
+
+## Código
+- TypeScript estricto. Idioma del código, identificadores, comentarios y commits: **inglés**. Documentación de proyecto (`PLAN.md`, este fichero) en español; README en inglés con sección en español.
+- `src/core` no importa nada de DOM, Three.js ni Svelte. La lógica de reglas pasa siempre por `GameState`, nunca por chess.js directamente desde fuera de `core/`.
+- Render bajo demanda: no dejar bucles `requestAnimationFrame` corriendo sin animación activa.
+- Liberar geometrías/materiales/texturas de Three.js al desmontar.
+- Formato y lint: Prettier + ESLint; no desactivar reglas sin comentario justificándolo.
+
+## Tests
+- Toda regla o cambio en `core/` y `engine/` lleva test (Vitest).
+- Flujos de usuario críticos con Playwright en viewport móvil (Pixel 7 y iPhone).
+- Antes de cerrar trabajo: `npm run lint && npm run typecheck && npm test && npm run build`.
+
+## Skills de agente
+- Hay skills de terceros en `.claude/skills/` (ignoradas por git; procedencia en `SOURCES.md`). Úsalas como guía: UI de juego, game feel, gráficos, VFX, perfilado y QA. Ignora sus referencias a skills no instaladas (generadores de assets por API, Godot o Unity). Mandan este fichero y `PLAN.md`.
+
+## Licencias
+- Código GPL-3.0-or-later; assets originales CC BY-SA 4.0.
+- Antes de añadir una dependencia: comprobar licencia compatible con GPL-3, añadirla a `THIRD_PARTY_NOTICES.md`.
+- Todo asset nuevo se documenta en `ASSETS.md` (origen, autor, licencia).
+
+## Git
+- Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`…), commits pequeños y descriptivos.
+- Nunca commitear secretos, rutas locales absolutas ni datos personales.
+- Etiqueta `vX.Y.Z` al cerrar cada iteración (SemVer) y anotar el resumen en el registro de `PLAN.md`.

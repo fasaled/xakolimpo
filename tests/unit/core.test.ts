@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { GameState } from '../../src/core/game';
+import { detectLocale, dictionaries, translate } from '../../src/core/i18n';
+import {
+  EMPTY_PROGRESS,
+  Persistence,
+  recordResult,
+  suggestLevel,
+  type KeyValueStore,
+} from '../../src/core/persistence';
+import { animFactor, DEFAULT_SETTINGS, sanitizeSettings } from '../../src/core/settings';
+
+class MemoryStore implements KeyValueStore {
+  data = new Map<string, string>();
+  getItem = (k: string) => this.data.get(k) ?? null;
+  setItem = (k: string, v: string) => void this.data.set(k, v);
+  removeItem = (k: string) => void this.data.delete(k);
+}
+
+describe('i18n', () => {
+  it('detects the browser language with English as fallback', () => {
+    expect(detectLocale(['es-ES', 'en'])).toBe('es');
+    expect(detectLocale(['eu-ES', 'es'])).toBe('es');
+    expect(detectLocale(['en-GB'])).toBe('en');
+    expect(detectLocale(['fr-FR'])).toBe('en');
+    expect(detectLocale([])).toBe('en');
+  });
+
+  it('both dictionaries have the same keys and placeholders', () => {
+    const es = dictionaries.es;
+    const en = dictionaries.en;
+    expect(Object.keys(en).sort()).toEqual(Object.keys(es).sort());
+    const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
+    for (const key of Object.keys(es) as (keyof typeof es)[]) {
+      expect(placeholders(en[key]), key).toEqual(placeholders(es[key]));
+      expect(en[key].trim(), key).not.toBe('');
+    }
+  });
+
+  it('interpolates parameters', () => {
+    expect(translate('es', 'setup.record', { wins: 2, losses: 1, draws: 0 })).toBe(
+      '2 ganadas, 1 perdidas, 0 tablas',
+    );
+    expect(translate('en', 'over.suggestUp', { name: 'Titan', elo: 1700 })).toBe('Try Titan (≈ 1700)?');
+  });
+});
+
+describe('settings', () => {
+  it('sanitizes stored values and keeps valid ones', () => {
+    expect(sanitizeSettings(null)).toEqual(DEFAULT_SETTINGS);
+    expect(sanitizeSettings({ quality: 'ultra', sound: false, language: 'en' })).toEqual({
+      ...DEFAULT_SETTINGS,
+      sound: false,
+      language: 'en',
+    });
+  });
+
+  it('reduced motion disables animation', () => {
+    expect(animFactor('slow', true)).toBe(0);
+    expect(animFactor('fast', false)).toBeLessThan(animFactor('normal', false));
+  });
+});
+
+describe('persistence', () => {
+  it('round-trips settings and sessions', () => {
+    const store = new MemoryStore();
+    const p = new Persistence(store);
+    p.saveSettings({ ...DEFAULT_SETTINGS, quality: 'high' });
+    expect(p.loadSettings().quality).toBe('high');
+
+    const game = new GameState();
+    game.moveUci('e2e4');
+    p.saveSession({ mode: 'bot', humanColor: 'w', level: 3, game: game.serialize() });
+    expect(p.loadSession()?.game.moves).toEqual(['e2e4']);
+    p.clearSession();
+    expect(p.loadSession()).toBeNull();
+  });
+
+  it('discards corrupted or unknown-version data', () => {
+    const store = new MemoryStore();
+    const p = new Persistence(store);
+    store.setItem('xakolimpo:session', '{not json');
+    expect(p.loadSession()).toBeNull();
+    store.setItem('xakolimpo:session', JSON.stringify({ v: 99, data: {} }));
+    expect(p.loadSession()).toBeNull();
+    store.setItem(
+      'xakolimpo:session',
+      JSON.stringify({
+        v: 1,
+        data: { mode: 'bot', humanColor: 'w', level: 3, game: { initialFen: 'x', moves: ['e2e4'] } },
+      }),
+    );
+    expect(p.loadSession()).toBeNull();
+    expect(p.loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('survives storage that throws', () => {
+    const p = new Persistence({
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('full');
+      },
+      removeItem: () => undefined,
+    });
+    expect(() => p.saveSettings(DEFAULT_SETTINGS)).not.toThrow();
+    expect(p.loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('records results and suggests level changes', () => {
+    let progress = structuredClone(EMPTY_PROGRESS);
+    progress = recordResult(progress, 3, 'win');
+    expect(suggestLevel(progress, 3)).toBeNull();
+    progress = recordResult(progress, 3, 'win');
+    expect(suggestLevel(progress, 3)).toBe(4);
+    progress = recordResult(progress, 3, 'loss');
+    progress = recordResult(progress, 3, 'loss');
+    expect(suggestLevel(progress, 3)).toBeNull();
+    progress = recordResult(progress, 3, 'loss');
+    expect(suggestLevel(progress, 3)).toBe(2);
+    expect(progress.levels[3]).toEqual({ wins: 2, losses: 3, draws: 0, streak: -3 });
+    expect(suggestLevel(recordResult(recordResult(EMPTY_PROGRESS, 10, 'win'), 10, 'win'), 10)).toBeNull();
+  });
+
+  it('round-trips progress', () => {
+    const p = new Persistence(new MemoryStore());
+    p.saveProgress({ ...recordResult(EMPTY_PROGRESS, 2, 'draw'), onboardingDone: true, lastLevel: 5 });
+    const loaded = p.loadProgress();
+    expect(loaded.onboardingDone).toBe(true);
+    expect(loaded.lastLevel).toBe(5);
+    expect(loaded.levels[2]?.draws).toBe(1);
+  });
+});
