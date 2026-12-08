@@ -5,7 +5,7 @@
 
   let { controller: c }: { controller: AppController } = $props();
   const over = $derived(c.view.outcome !== null);
-  /** Table mode: settings and leaving belong to the phone's owner, who sees it the right way up. */
+  /** Table mode: settings, restarting and leaving belong to the phone's owner (the bottom player). */
   const owner = $derived(!c.dialogFlipped);
   const winnerKey = $derived(c.resigningSide === 'w' ? 'over.blackWins' : 'over.whiteWins');
 </script>
@@ -43,9 +43,11 @@
           <Icon name="settings" /><span>{c.t('menu.settings')}</span>
         </button>
       {/if}
-      <button class="btn" onclick={() => c.openDialog('confirmRestart')}>
-        <Icon name="restart" /><span>{c.t('game.restart')}</span>
-      </button>
+      {#if owner}
+        <button class="btn" onclick={() => c.openDialog('confirmRestart')}>
+          <Icon name="restart" /><span>{c.t('game.restart')}</span>
+        </button>
+      {/if}
       {#if !over}
         <button class="btn danger" onclick={() => c.openDialog('confirmResign')}>
           <Icon name="flag" />

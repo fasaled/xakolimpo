@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GameState } from '../../src/core/game';
 import { LEVELS } from '../../src/core/levels';
 import { Bot } from '../../src/engine/bot';
@@ -81,11 +81,16 @@ describe('ladder', () => {
     expect(LEVELS[9]!.eloLabel).toBe('2800+');
   });
 
-  it('weaker sampled levels use higher temperatures', () => {
+  // The strength order itself is measured by `npm run calibrate`; these are its structural rules.
+  it('stronger sampled levels never search shallower, and at equal depth are less noisy', () => {
     const sampled = LEVELS.map((l) => STRATEGIES[l.id]).filter((s) => s.kind === 'sampled');
     for (let i = 1; i < sampled.length; i++) {
-      expect(sampled[i]!.temperature).toBeLessThan(sampled[i - 1]!.temperature);
-      expect(sampled[i]!.slip).toBeLessThan(sampled[i - 1]!.slip);
+      const [weak, strong] = [sampled[i - 1]!, sampled[i]!];
+      expect(strong.depth).toBeGreaterThanOrEqual(weak.depth);
+      if (strong.depth === weak.depth) {
+        expect(strong.temperature).toBeLessThan(weak.temperature);
+        expect(strong.slip).toBeLessThan(weak.slip);
+      }
     }
   });
 
@@ -110,9 +115,16 @@ describe('random bot', () => {
     }
   });
 
-  it('grabs a capture when biased to', () => {
-    const game = new GameState('4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1');
-    expect(pickRandomish(game, 1, createRng(1))).toBe('e4d5');
+  it('grabs the most valuable capture when greedy', () => {
+    // The pawn can take a knight or the queen; the greedy choice is the queen.
+    const game = new GameState('4k3/8/8/2n1q3/3P4/8/8/4K3 w - - 0 1');
+    for (let seed = 1; seed <= 5; seed++) expect(pickRandomish(game, 1, createRng(seed))).toBe('d4e5');
+  });
+
+  it('takes a mate in one when greedy, without changing the game', () => {
+    const game = new GameState('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1');
+    expect(pickRandomish(game, 1, createRng(3))).toBe('a1a8');
+    expect(game.history).toHaveLength(0);
   });
 });
 
@@ -161,6 +173,36 @@ describe('Stockfish client and bot (fake engine)', () => {
     expect(worker.sent).toContain('setoption name UCI_Elo value 1320');
     await client.search({ fen: new GameState().fen, movetime: 10, limitElo: null });
     expect(worker.sent).toContain('setoption name UCI_LimitStrength value false');
+  });
+
+  it('stops a search that runs out of time so its late answer is not taken by the next one', async () => {
+    vi.useFakeTimers();
+    try {
+      let searches = 0;
+      const worker = new FakeWorker((cmd) => {
+        if (cmd === 'uci') return ['uciok'];
+        if (cmd === 'isready') return ['readyok'];
+        // The first search never finishes on its own; it answers only when stopped.
+        if (cmd.startsWith('go')) return ++searches === 1 ? [] : ['bestmove g1f3'];
+        if (cmd === 'stop') return ['bestmove e2e4'];
+        return [];
+      });
+      const client = new StockfishClient(worker);
+      const ready = client.init(1000);
+      await vi.runAllTimersAsync();
+      await ready;
+      const first = client.search({ fen: new GameState().fen, movetime: 10 });
+      const failed = expect(first).rejects.toThrow('Engine timeout');
+      await vi.advanceTimersByTimeAsync(16_000);
+      await failed;
+      expect(worker.sent).toContain('stop');
+      const second = client.search({ fen: new GameState().fen, movetime: 10 });
+      await vi.runAllTimersAsync();
+      expect((await second).best).toBe('g1f3');
+      expect(client.alive).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   const instantBot = (start: () => Promise<StockfishClient>) =>

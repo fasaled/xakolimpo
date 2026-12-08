@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v0.4.0 cerrada (2026-12-08): game feel, búho y pista. Siguiente iteración: v0.5 (UX y pulido).
+> Estado: **VALIDADO** (2026-12-07). v0.5.0 cerrada (2026-12-08): Elo calibrado, accesibilidad e instalación. Siguiente iteración: v0.6 (historial y revisión).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -72,11 +72,11 @@ peldaños abajo, que es donde están casi todos los jugadores nuevos, y cada niv
 
 | Nivel | Nombre | Elo aprox. | Cómo juega (texto que ve el usuario) | Cómo se consigue |
 |---|---|---|---|---|
-| 1 | Mortal | ≈ 400 | Acaba de aprender a mover. Se deja piezas sin defender. | Jugada al azar entre las legales, con preferencia por capturas obvias |
-| 2 | Pastor | ≈ 600 | Ve las capturas fáciles, pero no se defiende. | Muestreo guiado: elige entre las jugadas evaluadas por el motor con mucho «ruido» |
-| 3 | Hoplita | ≈ 800 | Defiende a veces y no ve las trampas. | Muestreo guiado con menos ruido y errores graves frecuentes |
-| 4 | Atleta | ≈ 1000 | Conoce lo básico y castiga los errores gordos. | Muestreo guiado con errores ocasionales |
-| 5 | Héroe | ≈ 1200 | Jugador de club que empieza; táctica sencilla. | Muestreo guiado casi sin errores graves |
+| 1 | Mortal | ≈ 400 | Acaba de aprender a mover. Se deja piezas sin defender. | Sin motor: jugada al azar, pero si puede da mate en una o captura la pieza más valiosa (no mira lo que deja colgado) |
+| 2 | Pastor | ≈ 700 | Ve las capturas fáciles, pero no se defiende. | Muestreo guiado a profundidad 1, mucho ruido (T 150, despiste 22 %) |
+| 3 | Hoplita | ≈ 900 | Defiende a veces y no ve las trampas. | Muestreo guiado a profundidad 2 (T 170, despiste 25 %) |
+| 4 | Atleta | ≈ 1100 | Conoce lo básico y castiga los errores gordos. | Muestreo guiado a profundidad 2 (T 110, despiste 15 %) |
+| 5 | Héroe | ≈ 1300 | Jugador de club que empieza; táctica sencilla. | Muestreo guiado a profundidad 2 (T 100, despiste 13 %) |
 | 6 | Semidiós | ≈ 1400 | Piensa un par de jugadas por delante. | Stockfish `UCI_LimitStrength`, `UCI_Elo` 1400 |
 | 7 | Titán | ≈ 1700 | Sólido; hay que ganarle con plan. | Stockfish `UCI_Elo` 1700 |
 | 8 | Oráculo | ≈ 2000 | Nivel de experto. | Stockfish `UCI_Elo` 2000 |
@@ -101,13 +101,35 @@ un bot mínimo en JS, sin Stockfish (nivel 1 y respaldo mientras se descarga el 
   temperatura y despistes hasta que la escalera quede espaciada unos 200 puntos. Los
   resultados se guardan en `src/engine/levels.ts` y se documentan aquí.
 
+**Calibración (2026-12-08, `npm run calibrate`)**: Stockfish lite en Node, 60–80 partidas por
+enfrentamiento alternando colores; a 240 jugadas se juzga por material. El ancla es Stockfish con
+`UCI_Elo 1320` y 600 ms por jugada. Diferencias medidas (intervalo del 95 % entre corchetes):
+
+| Enfrentamiento | Resultado | Diferencia |
+|---|---|---|
+| 5 contra Stockfish 1320 | +27 =2 −31 | −23 [−115, +65] |
+| 4 contra Stockfish 1320 | +12 =1 −47 | −232 [−371, −138] |
+| 4 contra 5 | +22 =0 −58 | −168 [−267, −90] |
+| 3 contra 4 | +16 =2 −62 | −228 [−341, −145] |
+| 2 contra 3 | +23 =2 −55 | −147 [−241, −70] |
+| 1 contra 2 | +7 =4 −69 | −359 [−538, −261] |
+
+Encadenado desde el ancla: 5 ≈ 1300, 4 ≈ 1100, 3 ≈ 870, 2 ≈ 720, 1 ≈ 360; se muestran
+redondeados a centenas. Hallazgos: los parámetros provisionales (profundidad 4–10) hacían a los
+niveles 4 y 5 mucho más fuertes de lo anunciado (+340 y +590 frente al ancla) y espaciaban los
+peldaños 400–800 puntos; la profundidad es lo que más pesa, más que la temperatura. El nivel 1
+pasó de «al azar con preferencia por capturar» a «codicioso» (mate en una o la captura más
+valiosa) para no quedar ≈ 640 por debajo del 2. Los niveles 1–5 usan profundidad fija, así que
+juegan igual de fuerte en un móvil lento; los 6–10 usan tiempo por jugada y en móvil pueden ser
+algo más flojos que su `UCI_Elo`.
+
 **UX de la escalera** (menú «Jugar contra el bot»):
 - Lista vertical de peldaños, con el sello de cada nivel y su `≈ Elo` en una insignia a la derecha.
 - Primera vez: el búho pregunta «¿Cuánto sabes de ajedrez?» con tres respuestas (*Estoy
   aprendiendo* → Pastor, *Juego a veces* → Atleta, *Juego mucho* → Titán) y deja preseleccionado
   ese peldaño. La escalera completa sigue visible.
 - Progreso guardado en local por nivel: victorias, derrotas y tablas, y una estrella al ganar.
-  Tras 2 victorias seguidas se sugiere subir un peldaño («¿Pruebas con Atleta, ≈ 1000?»), y tras
+  Tras 2 victorias seguidas se sugiere subir un peldaño («¿Pruebas con Atleta, ≈ 1100?»), y tras
   3 derrotas seguidas se ofrece bajar, sin imponerlo.
 - Ayudas para principiantes (por defecto en niveles 1–5, configurables): jugadas legales
   visibles, deshacer sin límite y aviso de pieza colgada. El botón «Pista» queda para la v0.4.
@@ -344,16 +366,23 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
 - **v0.4 — Animación y game feel** (lo que quede): arrastrar, arcos de movimiento, capturas (la pieza se
   rompe en vóxeles), pulso de jaque, secuencia de final, transiciones de menús, háptica,
   diseño sonoro completo, `prefers-reduced-motion`.
-- **v0.5 — UX y pulido**: calibración automática del Elo, autodetección de calidad,
-  accesibilidad, ayuda de instalación en iOS. (La revisión de partidas pasa a la v0.6.)
+- **v0.5 — UX y pulido**: calibración automática del Elo, accesibilidad, ayuda de instalación
+  en iOS. (La revisión de partidas pasa a la v0.6; la autodetección de calidad gráfica se
+  descarta: era para el 3D, eliminado en la v0.3.)
 - **v0.6 — Historial y revisión** (§7 bis): historial completo de partidas con borrado de una,
   de una selección o de todas; repaso jugada a jugada y revisión automática con explicaciones,
   offline y en segundo plano.
 - **v0.7 — Reloj** (§7 bis): partidas con reloj opcional (bala, blitz, rápida, clásica), contra
   el bot y entre dos personas, elegido al empezar la partida; el bot gestiona el tiempo según su
   nivel. Va después de la v0.5 porque necesita los niveles ya calibrados.
+- **v0.8 — Vista en perspectiva** (§7 bis): tablero inclinado, como sentado a la mesa, con las
+  piezas de pie; **vista por defecto** contra el bot y entre dos dispositivos (la plana sigue
+  como opción; el modo mesa, siempre plano). CSS 3D, sin volver a Three.js.
+- **v0.9 — Partida entre dos dispositivos** (§7 bis): cada persona en su móvil, conectados
+  directamente por la red local (WebRTC) y emparejados con un código QR, sin servidor.
 - **v1.0 — Publicación**: auditoría de rendimiento (Lighthouse, dispositivos reales), capturas
-  y demo en el README, revisión de licencias, despliegue final.
+  y demo en el README, revisión de licencias, despliegue final. **Hacer público el repositorio**
+  de GitHub: el enlace «Código fuente» de la web apunta a él (hasta entonces da 404 a terceros).
 
 ## 7 bis. Historial, revisión y reloj (añadido el 2026-12-08, propuesta)
 
@@ -409,6 +438,97 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
 - Decidido (2026-12-08): en partidas con reloj no hay «Pista» ni «Deshacer» contra el bot. Entre
   dos personas se puede pausar desde el menú.
 
+### Vista en perspectiva (v0.8)
+- Pedida por el usuario el 2026-12-08. **Contra el bot y en la partida entre dos dispositivos**
+  (v0.9), donde cada jugador tiene su propio móvil. En el modo mesa el móvil está plano entre dos
+  personas y la vista cenital es la única justa para ambos: ahí sigue plana.
+- **Por defecto, en perspectiva** (decisión del usuario, 2026-12-08). La vista plana sigue
+  disponible con «Vista: en perspectiva / plana», al alcance desde la partida (no solo en
+  Ajustes). Manda la legibilidad: si en algún estilo o tamaño las piezas lejanas no se
+  distinguen, se reduce la inclinación antes de cambiar el valor por defecto.
+- **Cómo**: el tablero se inclina con `transform: perspective() rotateX()` (unos 30–40°). Las
+  piezas no se inclinan con él: se colocan sobre su casilla y se giran al revés para quedar de
+  pie mirando al jugador, como figuras recortadas, con su sombra en el suelo. Las filas lejanas
+  se ven más pequeñas de forma natural. Se reutilizan las piezas SVG actuales; no hacen falta
+  modelos 3D ni Three.js.
+- **Entrada**: tocar y arrastrar necesitan pasar del punto de la pantalla a la casilla con la
+  proyección inversa (hoy es un cálculo lineal). Las animaciones (deslizar, saltar, estallar,
+  caer el rey) se revisan en esta vista.
+- **Accesibilidad**: las casillas siguen siendo botones con el mismo nombre; con
+  `prefers-reduced-motion` no se anima el paso de una vista a otra.
+- Se comprueba con `scripts/legibility.mjs` (capturas a 360 px, en gris y desenfocadas) antes
+  de darla por buena.
+
+### Partida entre dos dispositivos (v0.9)
+- Pedida por el usuario el 2026-12-08: dos personas, cada una en su dispositivo, sin servidor
+  de señalización ni de sincronización.
+- **Bluetooth descartado**: Web Bluetooth solo permite que el navegador se conecte a un aparato
+  que se anuncia (no puede anunciarse ni aceptar conexiones) y no existe en Safari para iOS.
+  Tampoco hay API web para descubrir dispositivos cercanos; haría falta una app nativa.
+- **Enfoque elegido: WebRTC en red local con emparejamiento por QR.**
+  - Un solo escaneo no basta: WebRTC necesita un intercambio en los dos sentidos (la respuesta de
+    B lleva la huella de su certificado y sus credenciales de conexión) y, sin servidor, la vuelta
+    tiene que viajar por otro canal físico.
+  - **Los dos escanean, y se dice claramente** (decisión del usuario, 2026-12-08): mejor explícito
+    que un truco que confunda. Ambas pantallas muestran en qué paso están («Paso 1 de 2», «Paso 2
+    de 2») y qué tiene que hacer cada persona:
+  1. A elige «Invitar» y elige color y reloj. Su pantalla muestra su código QR: «Paso 1 de 2:
+     pide a la otra persona que escanee este código».
+  2. B elige «Unirse» y escanea el código de A con la cámara trasera. Ve quién le invita, con qué
+     color y reloj, y acepta. Su pantalla muestra entonces su código: «Paso 2 de 2: ahora la otra
+     persona escanea este código».
+  3. A pulsa «Escanear respuesta» (su pantalla ya lo indica tras el paso 1), escanea el código de
+     B y se abre el canal de datos directo. Ambos ven «Conectado» y empieza la partida.
+  - La respuesta se reduce a lo esencial (huella DTLS, credenciales ICE y dirección local:
+    unos 100 bytes) para que su QR sea pequeño y se lea al instante. No puede ir en una
+    «primera comunicación» de B a A: un navegador no puede escuchar conexiones y WebRTC no
+    completa el cifrado sin la huella de B, que tampoco se puede fijar de antemano (los
+    certificados no se exportan ni importan).
+  - **Criterio de diseño: claro e intuitivo, con patrones conocidos** (pedido por el usuario,
+    2026-12-08). No hay un estándar único para emparejar sin servidor: las apps habituales (WhatsApp
+    Web, vincular un dispositivo en Signal) usan un solo escaneo porque la respuesta vuelve por su
+    servidor. El precedente más cercano sin servidor es Briar, donde los dos escanean el código del
+    otro para añadirse en persona. Se toman los elementos que la gente ya conoce: papeles
+    «Invitar» y «Unirse», QR con botón de escanear, indicador de pasos, textos en lenguaje llano
+    («pide a la otra persona que escanee este código») y una ilustración de dos móviles la primera
+    vez. Sin pruebas con usuarios antes de publicar (decisión del usuario, 2026-12-08): se ajusta
+    después de publicar si resulta poco intuitivo.
+  - Alternativa sin cámara: copiar y pegar o compartir el código como texto.
+  - Sin STUN ni TURN: solo candidatos locales. Hace falta estar en la misma wifi o que uno
+    comparta su punto de acceso; no hace falta internet.
+- **Orientación**: como contra el bot. Cada jugador ve sus piezas abajo y las del rival sin
+  girar (no es el modo mesa); el tablero se orienta según el color de cada uno. Vista en
+  perspectiva por defecto (v0.8).
+- **Seguridad: comunicaciones cifradas y firmadas.**
+  - **Cifrado**: los canales de datos de WebRTC van siempre cifrados con DTLS; no se puede
+    desactivar.
+  - **Sin intermediarios**: las huellas de los certificados DTLS viajan en los QR, cara a cara y
+    no por la red, así que nadie en la wifi puede colarse en medio (ataque de intermediario).
+  - **Firma de cada mensaje**: cada dispositivo crea un par de claves ECDSA P-256 con WebCrypto
+    (la privada no se puede exportar y se guarda en IndexedDB) y pone su clave pública en su QR.
+    Cada mensaje (jugada, tiempo, oferta de tablas, abandono…) lleva el identificador de la
+    partida, un número de secuencia y la firma; el receptor la verifica y descarta lo que no
+    cuadre o llegue repetido. Así una partida reanudada solo se acepta del mismo rival.
+  - **Integridad de la partida**: cada mensaje incluye un hash de la lista de jugadas; si los
+    dos dispositivos discrepan, se detecta al momento y se resincroniza.
+  - WebCrypto y la cámara exigen contexto seguro (HTTPS o `localhost`); el despliegue ya lo es.
+- **Partida**: se envían las jugadas en UCI con su número; cada dispositivo valida con
+  `GameState` y guarda tras cada jugada. Si la conexión se corta, se vuelve a emparejar y se
+  reanuda desde la última jugada común (se comparan las listas de jugadas). Con reloj (v0.7),
+  cada uno ve el suyo y se envía el tiempo restante con cada jugada. Abandonar es unilateral: termina la
+  partida al momento y se avisa al rival. Ofrecer tablas y pedir deshacer sí necesitan que el
+  rival acepte.
+- **Limitaciones conocidas**: no hay descubrimiento automático (el QR lo sustituye); hace falta
+  permiso de cámara; no conecta en redes que aíslan a los clientes (algunas wifis públicas o de
+  hotel), donde el punto de acceso del móvil sí funciona.
+- **Lectura de QR**: `BarcodeDetector` donde exista (Chromium en Android) y una librería de
+  lectura de QR en JS donde no (Safari en iOS), por ejemplo jsQR (Apache-2.0, compatible con
+  GPL-3); se revisará su licencia al añadirla. Generar el QR también necesita una librería
+  pequeña o código propio.
+- **Excepción a la regla de red** (aceptada por el usuario el 2026-12-08): en este modo hay
+  tráfico entre los dos dispositivos de la red local. Ningún dato sale a internet ni a
+  terceros; el resto de la app sigue sin conexiones de red.
+
 ## 8. Decisiones tomadas (2026-12-07)
 
 1. Nombre: **Xakolimpo**, con «m» («Olinpo» parecería una falta de ortografía en castellano).
@@ -458,6 +578,30 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v0.5.0 — UX y pulido (2026-12-08)
+
+**Hecho**
+- Modo mesa: «Reiniciar» solo en el menú del dueño del móvil (pendiente de la v0.3).
+- Instalación: en iPhone/iPad, botón «Instalar la app» en el menú con los pasos de «Añadir a
+  pantalla de inicio»; en Chromium, el aviso nativo (`beforeinstallprompt`). Nada si ya está
+  instalada.
+- Accesibilidad: auditoría axe (WCAG 2.1 A/AA) en los e2e para menú, pregunta de nivel,
+  escalera, partida, menú, ajustes y resultado, en claro y oscuro, y el tablero en los cuatro
+  estilos. Arreglos: las coordenadas del tablero salen de los botones de casilla (el nombre
+  accesible no coincidía con el texto visible) y el coral del estilo infantil se oscurece
+  (`#b83d2a`) para el texto pequeño. Cada jugada se anuncia en palabras a los lectores de
+  pantalla («Negras: caballo de g8 a f6, jaque»).
+- Enlaces «Código fuente» (GitHub) y «Hecho por fasl.dev» en el menú principal y en Ajustes
+  (navegación iniciada por el usuario, en una pestaña aparte; la app no hace peticiones). El
+  proyecto es de portfolio, no comercial (aclarado por el usuario el 2026-12-08).
+- `npm run calibrate`: partidas entre niveles con Stockfish real, en paralelo (Vitest, un
+  enfrentamiento por fichero en `tests/calibration/`). Niveles 1–5 recalibrados (resultados en
+  «Niveles de dificultad»): la escalera muestra ahora ≈ 400, 700, 900, 1100 y 1300.
+- Arreglo en `StockfishClient`: si una búsqueda agotaba su tiempo, su `bestmove` tardío lo recogía
+  la búsqueda siguiente; ahora se envía `stop` y se descarta esa respuesta.
+- Icono de la app rehecho con el lenguaje de la ilustración del menú (caballo alado, sol, Olimpo,
+  greca); favicon simplificado; sin margen en los iconos de iOS y adaptable de Android.
 
 ### v0.4.0 — Animación, game feel, búho y pista (2026-12-08)
 

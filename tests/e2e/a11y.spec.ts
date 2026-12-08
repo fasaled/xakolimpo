@@ -1,0 +1,66 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { openFresh, playMove, settleScreen } from './helpers';
+
+test.use({ locale: 'en-US' });
+
+/** WCAG 2.1 A and AA checks on whatever is on screen. */
+async function audit(page: Page, where: string): Promise<void> {
+  // Fading dialogs would read as low contrast: wait until everything has settled.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  const summary = violations.map(
+    (v) => `${where}: ${v.id} (${v.impact}) ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+  );
+  expect(summary).toEqual([]);
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`screens and dialogs pass an accessibility audit (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openFresh(page);
+    await audit(page, 'menu');
+
+    await page.getByRole('button', { name: 'Play the bot' }).click();
+    await expect(page.getByRole('button', { name: "I'm learning" })).toBeVisible();
+    await audit(page, 'onboarding');
+    await page.getByRole('button', { name: "I'm learning" }).click();
+    await audit(page, 'ladder');
+
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: /Two players/ }).click();
+    await settleScreen(page);
+    await playMove(page, 'e2', 'e4');
+    await audit(page, 'game');
+
+    await page.getByRole('button', { name: 'White’s menu' }).click();
+    await audit(page, 'game menu');
+    await page.getByRole('button', { name: 'Settings' }).click();
+    await audit(page, 'settings');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'White’s menu' }).click();
+    await page.getByRole('button', { name: /Resign/ }).click();
+    await page.getByRole('button', { name: 'Resign', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Black wins' })).toBeVisible();
+    await audit(page, 'game over');
+  });
+}
+
+test('every piece style passes on the board, light and dark', async ({ page }) => {
+  await openFresh(page);
+  await page.getByRole('button', { name: /Two players/ }).click();
+  await settleScreen(page);
+  await playMove(page, 'e2', 'e4');
+  for (const theme of ['light', 'dark'] as const) {
+    for (const pieceStyle of ['marble', 'pottery', 'lapis', 'kids'] as const) {
+      await page.evaluate(
+        (patch) =>
+          (window.__xakolimpo as unknown as { updateSettings(p: object): void }).updateSettings(patch),
+        { theme, pieceStyle },
+      );
+      await audit(page, `${pieceStyle} ${theme}`);
+    }
+  }
+});

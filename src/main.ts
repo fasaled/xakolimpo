@@ -4,6 +4,7 @@ import './ui/styles.css';
 import { mount } from 'svelte';
 import { AppController } from './app/controller.svelte';
 import type { KeyValueStore } from './core/persistence';
+import { watchInstall } from './pwa/install';
 import { registerServiceWorker } from './pwa/register';
 import App from './ui/App.svelte';
 
@@ -29,6 +30,7 @@ document.documentElement.lang = controller.locale;
 
 mount(App, { target: document.getElementById('app')!, props: { controller } });
 registerServiceWorker(controller);
+watchInstall(controller);
 
 // Hook for end-to-end tests only; harmless in a single-player offline game.
 if (new URLSearchParams(location.search).has('e2e')) {

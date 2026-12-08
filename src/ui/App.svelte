@@ -4,6 +4,7 @@
   import GameMenuDialog from './dialogs/GameMenuDialog.svelte';
   import GameOverDialog from './dialogs/GameOverDialog.svelte';
   import HistoryDialog from './dialogs/HistoryDialog.svelte';
+  import InstallDialog from './dialogs/InstallDialog.svelte';
   import PromotionDialog from './dialogs/PromotionDialog.svelte';
   import SettingsDialog from './dialogs/SettingsDialog.svelte';
   import Toasts from './components/Toasts.svelte';
@@ -29,6 +30,7 @@
 <GameMenuDialog controller={c} />
 <PromotionDialog controller={c} />
 <GameOverDialog controller={c} />
+<InstallDialog controller={c} />
 <ConfirmDialog
   controller={c}
   kind="confirmResign"

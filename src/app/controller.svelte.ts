@@ -25,11 +25,20 @@ import {
 import { Bot } from '../engine/bot';
 import { createRng } from '../engine/rng';
 import { startBundledEngine } from '../engine/stockfish';
+import { describeMove } from './announce';
 import { BoardModel, type BoardPiece } from './board-model';
 
 export type Screen = 'menu' | 'setup' | 'game';
 export type Dialog =
-  'settings' | 'history' | 'gameMenu' | 'confirmResign' | 'confirmRestart' | 'promotion' | 'gameOver' | null;
+  | 'settings'
+  | 'history'
+  | 'gameMenu'
+  | 'confirmResign'
+  | 'confirmRestart'
+  | 'promotion'
+  | 'gameOver'
+  | 'installIos'
+  | null;
 
 export interface Highlights {
   selected: Square | null;
@@ -133,6 +142,8 @@ export class AppController {
   hasSavedGame = $state(false);
   suggestion = $state<LevelId | null>(null);
   updateAvailable = $state(false);
+  /** How the app can be installed here: the browser's prompt, iOS instructions, or not at all. */
+  installMode = $state<'prompt' | 'ios' | null>(null);
   offlineReady = $state(false);
   theme = $state<Theme>('light');
 
@@ -144,6 +155,8 @@ export class AppController {
   /** The engine's suggestion for the human's move, until a move is played. */
   hint = $state<{ from: Square; to: Square; san: string } | null>(null);
   hintPending = $state(false);
+  /** The last move in words, read out by screen readers. */
+  announcement = $state('');
   /** Move duration in ms (0 with reduced motion). */
   moveMs = $state(MOVE_MS);
   /** True when the next piece update must not animate (new game, undo, a dropped drag). */
@@ -166,6 +179,7 @@ export class AppController {
   private hintSeq = 0;
   private pendingPromotion: { from: Square; to: Square } | null = null;
   private applyUpdate: (() => void) | null = null;
+  private installPrompt: (() => Promise<boolean>) | null = null;
   private readonly reducedMotion: MediaQueryList;
   private readonly darkScheme: MediaQueryList;
   private readonly browserLanguages: readonly string[];
@@ -433,6 +447,7 @@ export class AppController {
     const dropped = this.dropped;
     this.dropped = false;
     this.clearHint();
+    this.announcement = describeMove(record, this.t);
     this.selected = null;
     this.view = buildView(this.game);
     this.save();
@@ -647,6 +662,23 @@ export class AppController {
 
   // ------------------------------------------------------------------- PWA
 
+  setInstallHandler(mode: 'prompt' | 'ios' | null, prompt: (() => Promise<boolean>) | null): void {
+    this.installMode = mode;
+    this.installPrompt = prompt;
+  }
+
+  async install(): Promise<void> {
+    if (this.installMode === 'ios') {
+      this.openDialog('installIos', 'w');
+      return;
+    }
+    const prompt = this.installPrompt;
+    if (!prompt) return;
+    // The browser's prompt can only be shown once.
+    this.setInstallHandler(null, null);
+    await prompt().catch(() => false);
+  }
+
   setUpdateHandler(apply: () => void): void {
     this.applyUpdate = apply;
     this.updateAvailable = true;
@@ -679,6 +711,7 @@ export class AppController {
     this.snapOnce();
     this.effects = [];
     this.pieceFx = {};
+    this.announcement = '';
     this.clearHint();
     this.pieces = this.board.reset(this.game.pieces());
   }

@@ -7,7 +7,7 @@ test('plays a game against the bot and keeps it after a reload', async ({ page }
   await openFresh(page);
   await page.getByRole('button', { name: 'Play the bot' }).click();
   await page.getByRole('button', { name: "I'm learning" }).click();
-  await expect(page.getByRole('button', { name: /Start game/ })).toContainText('≈ 600');
+  await expect(page.getByRole('button', { name: /Start game/ })).toContainText('≈ 700');
   await page.getByRole('radio', { name: /White/ }).check({ force: true });
   await page.getByRole('button', { name: /Start game/ }).click();
 
@@ -65,8 +65,9 @@ test('table mode: each side opens its own menu, facing them', async ({ page }) =
   const dialog = page.getByRole('dialog');
   await expect(dialog).toHaveClass(/facing-top/);
   await expect(dialog).toContainText('Takes back e4');
-  // Settings and leaving the game are only in the phone owner's menu (the bottom one).
+  // Settings, restarting and leaving are only in the phone owner's menu (the bottom one).
   await expect(dialog.getByRole('button', { name: /Settings/ })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: /Restart/ })).toHaveCount(0);
   await expect(dialog.getByRole('button', { name: /Back to menu/ })).toHaveCount(0);
   // The board is paused while the menu is open.
   await page.getByRole('button', { name: /Take back the last move/ }).click();
@@ -111,4 +112,12 @@ test('works offline after the first load', async ({ page, context }) => {
   await page.getByRole('button', { name: /Start game/ }).click();
   // The bot (white) needs the engine wasm, served from the cache.
   await waitForPlies(page, 1);
+});
+
+test('the menu links to the source code and to the author, outside the app', async ({ page }) => {
+  await openFresh(page);
+  const source = page.getByRole('link', { name: 'Source code' });
+  await expect(source).toHaveAttribute('href', 'https://github.com/fasaled/xakolimpo');
+  await expect(source).toHaveAttribute('target', '_blank');
+  await expect(page.getByRole('link', { name: 'fasl.dev' })).toHaveAttribute('href', 'https://fasl.dev');
 });

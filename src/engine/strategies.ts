@@ -3,18 +3,18 @@ import type { SamplingParams } from './sampling';
 
 /** How each rung of the ladder chooses its moves (see PLAN.md, "Niveles de dificultad"). */
 export type Strategy =
-  | { kind: 'random'; captureBias: number }
+  | { kind: 'random'; greed: number }
   | ({ kind: 'sampled'; depth: number; multipv: number } & SamplingParams)
   | { kind: 'limited'; elo: number; movetime: number }
   | { kind: 'full'; movetime: number };
 
-// Provisional parameters, to be tuned by the calibration script.
+// Levels 1–5 tuned with `npm run calibrate` (2026-12-08): see PLAN.md for the measurements.
 export const STRATEGIES: Record<LevelId, Strategy> = {
-  1: { kind: 'random', captureBias: 0.5 },
-  2: { kind: 'sampled', depth: 4, multipv: 10, temperature: 260, slip: 0.3 },
-  3: { kind: 'sampled', depth: 6, multipv: 8, temperature: 160, slip: 0.18 },
-  4: { kind: 'sampled', depth: 8, multipv: 6, temperature: 90, slip: 0.1 },
-  5: { kind: 'sampled', depth: 10, multipv: 5, temperature: 50, slip: 0.05 },
+  1: { kind: 'random', greed: 1 },
+  2: { kind: 'sampled', depth: 1, multipv: 12, temperature: 150, slip: 0.22 },
+  3: { kind: 'sampled', depth: 2, multipv: 10, temperature: 170, slip: 0.25 },
+  4: { kind: 'sampled', depth: 2, multipv: 10, temperature: 110, slip: 0.15 },
+  5: { kind: 'sampled', depth: 2, multipv: 8, temperature: 100, slip: 0.13 },
   6: { kind: 'limited', elo: 1400, movetime: 600 },
   7: { kind: 'limited', elo: 1700, movetime: 800 },
   8: { kind: 'limited', elo: 2000, movetime: 1000 },

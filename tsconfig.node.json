@@ -12,5 +12,11 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": false
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "pwa-assets.config.ts", "tests/**/*.ts"]
+  "include": [
+    "vite.config.ts",
+    "vitest.calibrate.config.ts",
+    "playwright.config.ts",
+    "pwa-assets.config.ts",
+    "tests/**/*.ts"
+  ]
 }

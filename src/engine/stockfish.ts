@@ -141,7 +141,20 @@ export class StockfishClient {
     );
     this.send(`position fen ${opts.fen}`);
     this.send(opts.depth ? `go depth ${opts.depth}` : `go movetime ${opts.movetime ?? 1000}`);
-    const bestLine = await done;
+    let bestLine: string;
+    try {
+      bestLine = await done;
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== 'Engine timeout') throw error;
+      // The engine is still thinking: stop it and swallow its late answer, or the next search
+      // would take that stale move for its own.
+      const late = this.waitFor((l) => l.startsWith('bestmove'), 5_000);
+      this.send('stop');
+      await late.catch(() => {
+        this.dead = true;
+      });
+      throw error;
+    }
     const candidates = [...byRank.entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c);
     return { best: parseBestMove(bestLine), candidates };
   }

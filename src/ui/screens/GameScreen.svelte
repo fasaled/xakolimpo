@@ -41,6 +41,7 @@
 </script>
 
 <main class="game" class:table-mode={c.tableMode}>
+  <p class="visually-hidden" aria-live="polite">{c.announcement}</p>
   <div class="top">
     <PlayerStrip {...strip(top)} />
   </div>

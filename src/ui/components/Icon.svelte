@@ -16,6 +16,8 @@
     restart: 'M4 4v6h6M5.5 15a7 7 0 1 0 1.6-7.3L4 10',
     exit: 'M14 4h5v16h-5M10 8l-4 4l4 4M6 12h10',
     hint: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.6.6.8 1.4.8 2.4h6c0-1 .2-1.8.8-2.4A6 6 0 0 0 12 3z',
+    install: 'M12 3v12M7 10l5 5l5-5M5 21h14',
+    share: 'M12 3v12M8 7l4-4l4 4M7 11H5v10h14V11h-2',
     shuffle: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3l-3 3M18 14l3 3l-3 3',
   } as const;
   export type IconName = keyof typeof ICONS;

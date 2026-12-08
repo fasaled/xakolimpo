@@ -5,6 +5,8 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 
 ## Reglas de producto (no negociables)
 - 100 % cliente: **ninguna llamada de red en runtime** (ni CDN, ni fuentes remotas, ni analíticas). Todo va en la build.
+  Única excepción (v0.9): la partida entre dos dispositivos usa WebRTC directo en la red local,
+  sin STUN/TURN ni servidores; nada sale a internet ni a terceros.
 - El motor de ajedrez corre siempre en un Web Worker; nunca bloquear el hilo principal.
 - Debe funcionar offline tras la primera carga y desplegarse en cualquier hosting estático (rutas relativas, `base: './'`, sin cabeceras especiales ⇒ nada de `SharedArrayBuffer`).
 - Una partida en curso nunca se pierde: persistir tras cada jugada; las actualizaciones de la PWA solo se aplican por acción del usuario.

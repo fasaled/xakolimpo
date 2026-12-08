@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
   import { PIECE_STYLES, type AnimSpeed, type LanguagePref, type ThemePref } from '../../core/settings';
+  import Credits from '../components/Credits.svelte';
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
   import Piece from '../components/Piece.svelte';
@@ -116,6 +117,7 @@
       {c.t('settings.about')}
       {c.t('settings.version', { version: __APP_VERSION__ })}
     </p>
+    <Credits controller={c} />
   </div>
 </Modal>
 

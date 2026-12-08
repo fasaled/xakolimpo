@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
+  import Credits from '../components/Credits.svelte';
   import Hero from '../components/Hero.svelte';
   import Icon from '../components/Icon.svelte';
 
@@ -30,11 +31,18 @@
       <Icon name="two" />
       <span>{c.t('menu.vsHuman')}<small>{c.t('menu.vsHumanHint')}</small></span>
     </button>
+    {#if c.installMode}
+      <button class="btn" onclick={() => void c.install()}>
+        <Icon name="install" />
+        <span>{c.t('menu.install')}<small>{c.t('menu.installHint')}</small></span>
+      </button>
+    {/if}
     <button class="btn" onclick={() => c.openDialog('settings', 'w')}>
       <Icon name="settings" />
       <span>{c.t('menu.settings')}</span>
     </button>
   </nav>
+  <footer><Credits controller={c} /></footer>
 </main>
 
 <style>

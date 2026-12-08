@@ -112,8 +112,9 @@
 
 /* Kids: bright but harmonious. Butter yellow against violet on cream and mint, coral accents. */
 [data-style='kids'] {
-  --primary: #d9513c;
-  --primary-hover: #bb3f2c;
+  /* Coral dark enough for small text: 4.7:1 on its soft tint, 5.6:1 under white. */
+  --primary: #b83d2a;
+  --primary-hover: #9c3221;
   --primary-soft: #ffe6df;
   --accent: #f08a4b;
   --gold: #ffb627;

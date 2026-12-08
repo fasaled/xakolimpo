@@ -134,9 +134,17 @@
         }}
       >
         {#if c.highlights.hint?.to === s.square}<span class="hint-ring"></span>{/if}
-        {#if s.col === 0}<span class="rank">{s.square[1]}</span>{/if}
-        {#if s.row === 7}<span class="file">{s.square[0]}</span>{/if}
       </button>
+    {/each}
+
+    <!-- Coordinates are drawn for sight, outside the buttons: each square's name already says them. -->
+    {#each squares as s (s.square)}
+      {#if s.col === 0 || s.row === 7}
+        <div class="coords" class:dark={s.dark} style:--col={s.col} style:--row={s.row} aria-hidden="true">
+          {#if s.col === 0}<span class="rank">{s.square[1]}</span>{/if}
+          {#if s.row === 7}<span class="file">{s.square[0]}</span>{/if}
+        </div>
+      {/if}
     {/each}
 
     {#each c.pieces as p (p.id)}
@@ -299,6 +307,16 @@
     to {
       scale: 0.82;
     }
+  }
+
+  .coords {
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: 12.5%;
+    block-size: 12.5%;
+    pointer-events: none;
+    z-index: 2;
+    transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%));
   }
 
   .rank,

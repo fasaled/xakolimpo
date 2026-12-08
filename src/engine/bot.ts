@@ -96,7 +96,7 @@ export class Bot {
       if (!uci) fallback = true;
     }
 
-    uci ??= pickRandomish(game, strategy.kind === 'random' ? strategy.captureBias : 0.5, this.rng);
+    uci ??= pickRandomish(game, strategy.kind === 'random' ? strategy.greed : 0.5, this.rng);
     if (!uci) return null;
     await this.wait(paceMs(level, this.rng) - (this.now() - started));
     return { uci, fallback };
