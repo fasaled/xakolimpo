@@ -20,6 +20,14 @@
   --target-size: 44px;
   --radius: 8px;
 
+  /* Game review: the engine's arrow and the verdict on each move (white text on each). */
+  --arrow: #1d7151;
+  --cls-best: #1d7151;
+  --cls-good: #4f6b78;
+  --cls-inaccuracy: #8a5a08;
+  --cls-mistake: #a8460e;
+  --cls-blunder: #b3261e;
+
   color-scheme: light;
   font-family: var(--font-text);
   color: var(--ink);

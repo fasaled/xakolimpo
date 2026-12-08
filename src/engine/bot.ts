@@ -1,3 +1,4 @@
+import type { PositionEval } from '../core/archive';
 import type { GameState } from '../core/game';
 import type { LevelId } from '../core/levels';
 import { pickRandomish } from './random-bot';
@@ -56,6 +57,23 @@ export class Bot {
       return best && legal.includes(best) ? best : null;
     } catch (error) {
       console.warn('Hint search failed', error);
+      return null;
+    }
+  }
+
+  /**
+   * The engine's score and best move for a position, at full strength, for the game review.
+   * Null without an engine or if the search fails.
+   */
+  async evaluate(fen: string, movetime: number): Promise<PositionEval | null> {
+    const engine = await this.preload();
+    if (!engine?.alive) return null;
+    try {
+      const { best, candidates } = await engine.search({ fen, movetime, limitElo: null });
+      const top = candidates[0];
+      return top ? { cp: top.cp, best } : null;
+    } catch (error) {
+      console.warn('Review search failed', error);
       return null;
     }
   }

@@ -18,6 +18,12 @@
     hint: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.6.6.8 1.4.8 2.4h6c0-1 .2-1.8.8-2.4A6 6 0 0 0 12 3z',
     install: 'M12 3v12M7 10l5 5l5-5M5 21h14',
     share: 'M12 3v12M8 7l4-4l4 4M7 11H5v10h14V11h-2',
+    games: 'M3 12a9 9 0 1 0 2.6-6.4M3 4v5h5M12 7v5l3 2',
+    trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+    first: 'M18 5l-7 7l7 7M7 5v14',
+    prev: 'M15 5l-7 7l7 7',
+    next: 'M9 5l7 7l-7 7',
+    last: 'M6 5l7 7l-7 7M17 5v14',
     shuffle: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3l-3 3M18 14l3 3l-3 3',
   } as const;
   export type IconName = keyof typeof ICONS;

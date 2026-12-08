@@ -31,6 +31,10 @@
       <Icon name="two" />
       <span>{c.t('menu.vsHuman')}<small>{c.t('menu.vsHumanHint')}</small></span>
     </button>
+    <button class="btn" onclick={() => c.openGames()}>
+      <Icon name="games" />
+      <span>{c.t('menu.games')}<small>{c.t('menu.gamesHint')}</small></span>
+    </button>
     {#if c.installMode}
       <button class="btn" onclick={() => void c.install()}>
         <Icon name="install" />

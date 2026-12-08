@@ -9,7 +9,9 @@
   import SettingsDialog from './dialogs/SettingsDialog.svelte';
   import Toasts from './components/Toasts.svelte';
   import GameScreen from './screens/GameScreen.svelte';
+  import GamesScreen from './screens/GamesScreen.svelte';
   import MenuScreen from './screens/MenuScreen.svelte';
+  import ReviewScreen from './screens/ReviewScreen.svelte';
   import SetupScreen from './screens/SetupScreen.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
@@ -21,6 +23,10 @@
   <MenuScreen controller={c} />
 {:else if c.shownScreen === 'setup'}
   <SetupScreen controller={c} />
+{:else if c.shownScreen === 'games'}
+  <GamesScreen controller={c} />
+{:else if c.shownScreen === 'review'}
+  <ReviewScreen controller={c} />
 {:else}
   <GameScreen controller={c} />
 {/if}
@@ -46,5 +52,17 @@
   body={c.t('confirm.restart.body')}
   confirmLabel={c.t('confirm.restart.ok')}
   onconfirm={() => c.restart()}
+/>
+<ConfirmDialog
+  controller={c}
+  kind="confirmClearHistory"
+  title={c.t('confirm.clear.title')}
+  body={c.t('confirm.clear.body', { n: c.history.entries.length })}
+  confirmLabel={c.t('confirm.clear.ok')}
+  cancelLabel={c.t('confirm.clear.cancel')}
+  onconfirm={() => {
+    c.dialog = null;
+    void c.history.removeAll();
+  }}
 />
 <Toasts controller={c} />

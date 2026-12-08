@@ -22,13 +22,17 @@ import {
   type PromotionPiece,
   type Square,
 } from '../core/types';
+import type { ArchivedGame } from '../core/archive';
+import { REVIEW_MOVETIME_MS } from '../engine/analyzer';
 import { Bot } from '../engine/bot';
 import { createRng } from '../engine/rng';
 import { startBundledEngine } from '../engine/stockfish';
 import { describeMove } from './announce';
+import { openArchiveStore, type ArchiveStore } from './archive-store';
+import { HistoryController } from './history.svelte';
 import { BoardModel, type BoardPiece } from './board-model';
 
-export type Screen = 'menu' | 'setup' | 'game';
+export type Screen = 'menu' | 'setup' | 'game' | 'games' | 'review';
 export type Dialog =
   | 'settings'
   | 'history'
@@ -38,6 +42,7 @@ export type Dialog =
   | 'promotion'
   | 'gameOver'
   | 'installIos'
+  | 'confirmClearHistory'
   | null;
 
 export interface Highlights {
@@ -71,7 +76,7 @@ const END_PAUSE_MS = 1300;
 const DRAW_PAUSE_MS = 650;
 
 /** Depth of each screen, for the direction of the slide between them. */
-const SCREEN_ORDER: Record<Screen, number> = { menu: 0, setup: 1, game: 2 };
+const SCREEN_ORDER: Record<Screen, number> = { menu: 0, setup: 1, games: 1, game: 2, review: 2 };
 
 const NO_HIGHLIGHTS: Highlights = { selected: null, targets: [], lastMove: null, check: null, hint: null };
 /** Base duration of a move's slide, before the animation-speed setting. */
@@ -164,7 +169,14 @@ export class AppController {
   /** Table mode: the side whose player opened the current dialog (it faces them). */
   dialogSide = $state<Color>('w');
 
+  /** Finished games and their review. */
+  readonly history: HistoryController;
+  /** Where the review screen goes back to. */
+  reviewFrom = $state<Screen>('games');
+
   private game = new GameState();
+  /** The history entry of the game on the board, once it has ended. */
+  private archivedId = $state<string | null>(null);
   private readonly board = new BoardModel();
   private effectId = 0;
   /** The next move comes from a drag: the piece is already under the finger, so it must not slide. */
@@ -184,7 +196,11 @@ export class AppController {
   private readonly darkScheme: MediaQueryList;
   private readonly browserLanguages: readonly string[];
 
-  constructor(store: KeyValueStore, languages: readonly string[] = navigator.languages) {
+  constructor(
+    store: KeyValueStore,
+    languages: readonly string[] = navigator.languages,
+    archive: Promise<ArchiveStore> = openArchiveStore(),
+  ) {
     this.persistence = new Persistence(store);
     this.settings = this.persistence.loadSettings();
     this.progress = this.persistence.loadProgress();
@@ -192,6 +208,8 @@ export class AppController {
     this.locale = this.resolveLocale();
     this.sfx.enabled = this.settings.sound;
     this.bot = new Bot(startBundledEngine, createRng());
+    this.history = new HistoryController(archive, (fen) => this.bot.evaluate(fen, REVIEW_MOVETIME_MS));
+    void this.history.load().catch((error: unknown) => console.warn('Could not read the history', error));
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.reducedMotion.addEventListener('change', () => this.applyMotion());
     this.applyMotion();
@@ -269,6 +287,7 @@ export class AppController {
 
   goToMenu(): void {
     this.cancelBot();
+    this.history.close();
     this.dialog = null;
     this.selected = null;
     this.clearHint();
@@ -276,6 +295,37 @@ export class AppController {
     this.showScreen();
     this.hasSavedGame = !this.game.isOver && this.game.history.length > 0;
     this.refreshHighlights();
+  }
+
+  openGames(): void {
+    this.history.close();
+    this.history.stopSelecting();
+    this.screen = 'games';
+    this.showScreen();
+  }
+
+  /** Opens a finished game for replay and review. */
+  openReview(id: string, from: Screen = 'games'): void {
+    if (!this.history.open(id)) return;
+    this.reviewFrom = from;
+    this.dialog = null;
+    this.screen = 'review';
+    this.showScreen();
+  }
+
+  /** Reviews the game that has just ended. */
+  reviewLastGame(): void {
+    if (this.archivedId) this.openReview(this.archivedId, 'menu');
+  }
+
+  get canReviewLastGame(): boolean {
+    return this.archivedId !== null && this.game.isOver;
+  }
+
+  leaveReview(): void {
+    this.history.close();
+    if (this.reviewFrom === 'games') this.openGames();
+    else this.goToMenu();
   }
 
   openSetup(): void {
@@ -317,6 +367,7 @@ export class AppController {
   private beginGame(): void {
     this.cancelBot();
     this.game = new GameState();
+    this.archivedId = null;
     this.suggestion = null;
     this.engineNotice = null;
     this.save();
@@ -558,6 +609,11 @@ export class AppController {
     if (!this.canUndo) return;
     this.cancelBot();
     this.dialog = null;
+    if (this.archivedId) {
+      // The game was over and is being played on: it is no longer a finished game.
+      void this.history.discard(this.archivedId);
+      this.archivedId = null;
+    }
     if (this.mode === 'local') {
       this.game.undo();
     } else {
@@ -613,6 +669,7 @@ export class AppController {
     if (!outcome) return;
     this.persistence.clearSession();
     this.hasSavedGame = false;
+    this.archiveGame(outcome);
     this.selected = null;
     this.refreshHighlights();
     this.view = buildView(this.game);
@@ -641,6 +698,23 @@ export class AppController {
     setTimeout(() => {
       if (this.screen === 'game' && this.game.isOver) this.dialog = 'gameOver';
     }, pause);
+  }
+
+  private archiveGame(outcome: Outcome): void {
+    const entry: ArchivedGame = {
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+      endedAt: Date.now(),
+      mode: this.mode,
+      humanColor: this.mode === 'bot' ? this.humanColor : 'w',
+      level: this.level,
+      game: this.game.serialize(),
+      outcome: { ...outcome },
+      finalFen: this.game.fen,
+    };
+    this.archivedId = entry.id;
+    void this.history
+      .archive(entry)
+      .catch((error: unknown) => console.warn('Could not save the game', error));
   }
 
   playSuggested(): void {

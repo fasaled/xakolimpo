@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v0.5.0 cerrada (2026-12-08): Elo calibrado, accesibilidad e instalación. Siguiente iteración: v0.6 (historial y revisión).
+> Estado: **VALIDADO** (2026-12-07). v0.6.0 cerrada (2026-12-08): historial y revisión automática. Siguiente iteración: v0.7 (reloj).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -578,6 +578,35 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v0.6.0 — Historial y revisión (2026-12-08)
+
+**Hecho**
+- Historial en IndexedDB (`src/app/archive-store.ts`, API nativa; en memoria si no hay
+  IndexedDB). Cada partida terminada se guarda con fecha, modo, nivel, color, jugadas y resultado;
+  al leerla se vuelve a jugar entera (`sanitizeArchived`), así que un registro dañado se descarta y
+  el resultado y la posición final nunca se toman del almacén. Si se deshace una partida ya
+  terminada (contra el bot) y se sigue jugando, sale del historial.
+- Pantalla «Partidas» desde el menú: miniatura de la posición final, rival, resultado, fecha y
+  jugadas. Borrado de una (papelera en la fila), de una selección («Seleccionar», casillas,
+  «Borrar (N)») o de todas (con confirmación); tras borrar, aviso con «Deshacer» durante 6 s.
+- Revisión (`src/core/review.ts`, puro y probado): probabilidad de ganar con la curva de lichess,
+  clasificación por puntos perdidos (imprecisión ≥ 5, error ≥ 10, error grave ≥ 15; «mejor» si
+  coincide con el motor o es la única jugada), precisión por bando (fórmula de lichess), momentos
+  clave (los tres errores más caros) y explicaciones con plantillas: mate no visto, permite mate,
+  pieza sin defender o ganada por una menor, horquilla, captura no aprovechada y, si no, «era
+  mejor X».
+- Análisis (`src/engine/analyzer.ts`): el mismo worker de Stockfish, 150 ms por posición a plena
+  fuerza; las posiciones finales se puntúan por las reglas. Los resultados aparecen mientras se
+  analiza y se guardan con la partida (con versión, para rehacerlos si cambia el método). Si el
+  motor falla, queda el repaso jugada a jugada con «Reintentar».
+- Pantalla «Revisión» (desde el resultado o el historial): tablero de solo lectura
+  (`StaticBoard`) con la última jugada, su veredicto y una flecha con la alternativa del motor;
+  gráfica de ventaja (pulsable); ficha de la jugada con la explicación; botones y teclado
+  (← → Inicio Fin); lista de jugadas marcadas por color; resumen con precisión, conteos y momentos
+  clave. Una sola columna con desplazamiento y la navegación fija abajo.
+- Accesibilidad: las pantallas nuevas entran en la auditoría axe; la auditoría corre con
+  movimiento reducido para no leer colores a mitad de un fundido (era intermitente).
 
 ### v0.5.0 — UX y pulido (2026-12-08)
 

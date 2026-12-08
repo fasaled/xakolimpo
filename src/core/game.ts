@@ -92,6 +92,16 @@ export class GameState {
     return (this.chess.findPiece({ type: 'k', color })[0] as Square | undefined) ?? null;
   }
 
+  /** Squares of the pieces of `color` that attack `square` (pins are ignored, as in chess.js). */
+  attackers(square: Square, color: Color): Square[] {
+    return this.chess.attackers(square, color) as Square[];
+  }
+
+  /** Number of legal moves for the side to play. */
+  get legalMoveCount(): number {
+    return this.isOver ? 0 : this.chess.moves().length;
+  }
+
   /** Distinct target squares a piece can move to (promotions collapsed). */
   legalTargets(from: Square): Square[] {
     if (this.isOver) return [];

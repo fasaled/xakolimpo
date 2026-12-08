@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { describeMove } from '../../src/app/announce';
+import { explain } from '../../src/app/explain';
 import { GameState } from '../../src/core/game';
 import { translate, type MessageKey } from '../../src/core/i18n';
 
@@ -19,6 +20,21 @@ describe('move announcements', () => {
     const promo = new GameState('1r5k/P7/8/8/8/8/8/K7 w - - 0 1');
     expect(describeMove(promo.moveUci('a7b8q')!, en)).toBe(
       'White: pawn from a7 takes rook on b8, promotes to queen, check',
+    );
+  });
+});
+
+describe('review explanations', () => {
+  it('reads naturally in both languages', () => {
+    const hangs = { kind: 'hangs', piece: 'n', square: 'f3', reply: 'exf3', undefended: true } as const;
+    expect(explain(hangs, es)).toBe('Deja el caballo sin defender y exf3 lo aprovecha.');
+    expect(explain(hangs, en)).toBe('Leaves the knight undefended, and exf3 takes it.');
+    expect(explain({ kind: 'allowsMate', n: 1 }, es)).toBe('Permite mate en una.');
+    expect(explain({ kind: 'fork', piece: 'n', reply: 'Nd4+' }, en)).toBe(
+      'Allows a knight fork: Nd4+ attacks two pieces at once.',
+    );
+    expect(explain({ kind: 'missedCapture', piece: 'q', square: 'd5', best: 'Rxd5' }, es)).toBe(
+      'Rxd5 ganaba la dama.',
     );
   });
 });

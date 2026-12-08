@@ -1,4 +1,5 @@
 /** Parsing of the UCI text protocol spoken by Stockfish. */
+import { MATE_SCORE } from '../core/review';
 
 export interface Candidate {
   uci: string;
@@ -6,8 +7,6 @@ export interface Candidate {
   cp: number;
   depth: number;
 }
-
-const MATE_SCORE = 100_000;
 
 /** Mate in n is better the sooner it comes; being mated is better the later it comes. */
 export function mateToCp(mateIn: number): number {

@@ -26,6 +26,16 @@
         <button class="btn center" onclick={() => c.dismissUpdate()}>{c.t('update.later')}</button>
       </div>
     </div>
+  {:else if c.history.removed}
+    {@const n = c.history.removed.length}
+    <div class="toast">
+      <div class="row spread">
+        <p>{n === 1 ? c.t('games.removed1') : c.t('games.removed', { n })}</p>
+        <button class="btn center undo" onclick={() => void c.history.undoRemove()}>
+          {c.t('games.undo')}
+        </button>
+      </div>
+    </div>
   {:else if c.engineNotice}
     <div class="toast passive"><p>{c.t(c.engineNotice)}</p></div>
   {:else if c.offlineReady}
@@ -74,6 +84,20 @@
     display: flex;
     gap: 0.5rem;
     margin-block-start: 0.25rem;
+  }
+
+  .row.spread {
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+  }
+
+  .row.spread p {
+    margin: 0;
+  }
+
+  .undo {
+    inline-size: auto;
   }
 
   @media (prefers-reduced-motion: no-preference) {

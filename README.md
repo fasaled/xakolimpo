@@ -18,6 +18,7 @@
 - **Two players on one device, face to face**: the phone lies flat between you, Black's pieces and strip face the top player, and each side has its own menu that opens towards them and pauses the game.
 - **Tap or drag**: tap a piece and its square, or drag it with your finger. Captured pieces shatter.
 - **Undo, hint, restart, resign, move list.** The hint asks the engine for a good move and points it out. Games are saved after every move, so closing the app never loses one.
+- **Game history and review**: every finished game is kept on your device. Step through it move by move, or let the engine review it: each move is rated (best, good, inaccuracy, mistake, blunder) with an accuracy score, an advantage graph, the key moments and a short explanation of what went wrong ("leaves the knight undefended", "allows mate in two"). Delete one game, a selection or all of them, with undo.
 - **Athena's owl** asks how much chess you know to suggest a level, and has a word for you when a game against the bot ends. It can be switched off in Settings.
 - **Game feel**: pieces lift as they slide and knights jump, check throbs, a promoted pawn pops into its new piece, and a beaten king topples over.
 - **Works offline** and installs as an app on Android and iOS. Updates are only applied when you choose, and never interrupt a game.
@@ -37,6 +38,8 @@
 | Bot | [Stockfish 19](https://stockfishchess.org) (WebAssembly, single-threaded lite build) in a Web Worker |
 | Offline | [vite-plugin-pwa](https://vite-pwa-org.netlify.app) / Workbox |
 | Sound | Synthesised with the Web Audio API (no audio files) |
+
+The review runs the same engine on every position of a finished game (about 150 ms each), rates moves by how much they change the winning chances, and builds its explanations from the engine's lines and the rules, with no AI text generation. Games are stored in IndexedDB.
 
 The weak levels ask Stockfish for several candidate moves and pick among them, with worse moves less likely, so the bot plays plausible but imperfect chess. The middle levels use Stockfish's own strength limiter, and the top level plays at full strength. The Elo numbers are estimates.
 
@@ -81,6 +84,7 @@ Xakolimpo is an original work. It uses no assets, names, textures, sounds, fonts
 - Dos jugadores cara a cara con el móvil sobre la mesa; cada uno tiene su menú. Arrastra las piezas con el dedo; las capturadas estallan.
 - Cuatro estilos de piezas (mármol, cerámica, lapislázuli e infantil) y tema claro u oscuro.
 - Deshacer, pista, reiniciar, rendirse e historial de jugadas. La partida se guarda tras cada jugada.
+- Historial de partidas y revisión automática: cada jugada se califica (mejor, buena, imprecisión, error, error grave), con precisión, gráfica de ventaja, momentos clave y una explicación breve. Se puede borrar una partida, una selección o todas, con opción de deshacer.
 - El búho de Atenea te pregunta cuánto sabes para recomendarte un nivel y comenta el resultado contra el bot. Se puede desactivar en Ajustes.
 - Animaciones cuidadas: el caballo salta, el jaque late, el peón coronado se transforma y el rey vencido cae.
 - Sin cuentas, sin analíticas y sin peticiones de red mientras juegas.

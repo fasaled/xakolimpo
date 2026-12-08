@@ -8,6 +8,7 @@
     title,
     body,
     confirmLabel,
+    cancelLabel,
     onconfirm,
   }: {
     controller: AppController;
@@ -15,6 +16,7 @@
     title: string;
     body: string;
     confirmLabel: string;
+    cancelLabel?: string;
     onconfirm: () => void;
   } = $props();
 
@@ -29,7 +31,7 @@
       <button class="btn danger center" onclick={onconfirm}>{confirmLabel}</button>
       <!-- svelte-ignore a11y_autofocus -->
       <button class="btn primary center" autofocus onclick={() => (c.dialog = null)}>
-        {c.t('confirm.cancel')}
+        {cancelLabel ?? c.t('confirm.cancel')}
       </button>
     </div>
   </div>

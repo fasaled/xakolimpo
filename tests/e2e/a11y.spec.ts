@@ -2,11 +2,14 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { openFresh, playMove, settleScreen } from './helpers';
 
-test.use({ locale: 'en-US' });
+// Reduced motion: nothing fades in while axe reads colours (toasts and dialogs appear at any time).
+test.use({ locale: 'en-US', reducedMotion: 'reduce' });
 
 /** WCAG 2.1 A and AA checks on whatever is on screen. */
 async function audit(page: Page, where: string): Promise<void> {
-  // Fading dialogs would read as low contrast: wait until everything has settled.
+  // Fading dialogs would read as low contrast: wait until everything has settled. Dialogs open
+  // in the task after the tap (Modal.svelte), so let that happen before looking for animations.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 50)));
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -45,6 +48,16 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Resign', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Black wins' })).toBeVisible();
     await audit(page, 'game over');
+
+    await page.getByRole('button', { name: 'Review the game' }).click();
+    await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible();
+    await audit(page, 'review');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: /^Games/ }).click();
+    await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
+    await audit(page, 'games');
+    await page.getByRole('button', { name: 'Select', exact: true }).click();
+    await audit(page, 'games selection');
   });
 }
 

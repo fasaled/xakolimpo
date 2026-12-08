@@ -60,6 +60,9 @@
         <!-- svelte-ignore a11y_autofocus -->
         <button class="btn primary center" autofocus onclick={() => c.restart()}>{c.t('over.again')}</button>
       {/if}
+      {#if c.canReviewLastGame}
+        <button class="btn center" onclick={() => c.reviewLastGame()}>{c.t('over.review')}</button>
+      {/if}
       <button class="btn center" onclick={() => (c.dialog = null)}>{c.t('over.viewBoard')}</button>
       <button class="btn center" onclick={() => c.goToMenu()}>{c.t('over.menu')}</button>
     </div>
