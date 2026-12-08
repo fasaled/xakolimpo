@@ -3,6 +3,7 @@
   import Credits from '../components/Credits.svelte';
   import Hero from '../components/Hero.svelte';
   import Icon from '../components/Icon.svelte';
+  import MenuGlyph from '../components/MenuGlyph.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
 </script>
@@ -19,20 +20,20 @@
   <nav class="actions" aria-label="Xakolimpo">
     {#if c.hasSavedGame}
       <button class="btn primary" onclick={() => c.continueGame()}>
-        <Icon name="play" />
+        <MenuGlyph kind="continue" />
         <span>{c.t('menu.continue')}<small>{c.continueHint}</small></span>
       </button>
     {/if}
     <button class="btn" class:primary={!c.hasSavedGame} onclick={() => c.openSetup()}>
-      <Icon name="bot" />
+      <MenuGlyph kind="bot" light={!c.hasSavedGame} />
       <span>{c.t('menu.vsBot')}<small>{c.t('menu.vsBotHint')}</small></span>
     </button>
     <button class="btn" onclick={() => c.openDialog('localStart', 'w')}>
-      <Icon name="two" />
+      <MenuGlyph kind="two" />
       <span>{c.t('menu.vsHuman')}<small>{c.t('menu.vsHumanHint')}</small></span>
     </button>
     <button class="btn" onclick={() => c.openGames()}>
-      <Icon name="games" />
+      <MenuGlyph kind="games" />
       <span>{c.t('menu.games')}<small>{c.t('menu.gamesHint')}</small></span>
     </button>
     {#if c.installMode}
@@ -55,7 +56,8 @@
     inset: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    /* Centred while it fits; scrolls from the top when it does not. */
+    justify-content: safe center;
     gap: 18px;
     inline-size: min(100%, 30rem);
     margin-inline: auto;
@@ -64,20 +66,33 @@
     overflow-y: auto;
   }
 
+  /* When the menu is taller than the screen it scrolls: nothing may shrink, the Greek key least. */
+  .menu > :global(*) {
+    flex: none;
+  }
+
   .brand {
     display: grid;
     gap: 6px;
   }
 
   h1 {
-    font-size: 2.2rem;
-    letter-spacing: -0.01em;
+    font-family: var(--font-display);
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
     line-height: 1.05;
   }
 
   .brand p {
     color: var(--muted);
     font-size: 1.05rem;
+  }
+
+  /* Line icons take the same slot as the chess glyphs, so every title lines up. */
+  .actions :global(.btn > .icon) {
+    box-sizing: content-box;
+    padding: 8px;
   }
 
   .actions {

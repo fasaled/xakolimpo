@@ -1,6 +1,6 @@
 {
   "name": "xakolimpo",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Greek-mythology chess. Mobile-first, offline PWA.",
   "license": "GPL-3.0-or-later",
@@ -27,13 +27,14 @@
     "calibrate": "vitest run --config vitest.calibrate.config.ts"
   },
   "dependencies": {
+    "@fontsource/cinzel": "5.3.1",
+    "@fontsource/nunito": "5.3.1",
     "chess.js": "1.4.0",
     "stockfish": "19.0.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "10.0.1",
-    "@fontsource/atkinson-hyperlegible-next": "5.3.1",
     "@playwright/test": "1.65.2",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "26.6.11",

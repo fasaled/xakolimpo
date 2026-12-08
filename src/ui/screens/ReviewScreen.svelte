@@ -14,7 +14,7 @@
   const flipped = $derived(entry?.humanColor === 'b');
   /** Columns of the summary: the bottom player first. */
   const order = $derived<Color[]>(flipped ? ['b', 'w'] : ['w', 'b']);
-  const COUNTED = ['inaccuracy', 'mistake', 'blunder'] as const;
+  const COUNTED = ['blunder', 'mistake', 'inaccuracy'] as const;
 
   /** Every move with its review once that part of the game has been analysed. */
   const moves = $derived.by(() => {
@@ -34,6 +34,11 @@
       };
     });
   });
+
+  /** The turning points, with their explanation. */
+  const keyMoves = $derived(
+    (review?.keyMoments ?? []).map((ply) => moves[ply]).filter((m) => m !== undefined),
+  );
 
   /** The move that led to the position on view. */
   const shown = $derived(h.ply > 0 ? (moves[h.ply - 1] ?? null) : null);
@@ -186,71 +191,79 @@
       </nav>
 
       <div class="scroll">
-        <ol class="moves" aria-label={c.t('history.title')}>
-          {#each moves as m (m.ply)}
-            <li class:white={m.color === 'w'}>
-              {#if m.color === 'w' || m.ply === 0}<span class="n">
-                  {m.number}{m.color === 'w' ? '.' : '…'}
-                </span>{/if}
-              <button
-                class="mv {m.review?.cls ?? ''}"
-                aria-current={h.ply === m.ply + 1}
-                aria-label="{label(m)}{m.review ? `, ${c.t(`review.cls.${m.review.cls}`)}` : ''}"
-                onclick={() => h.go(m.ply + 1)}
-              >
-                {m.san}
-              </button>
-            </li>
-          {/each}
-        </ol>
-
         {#if review && h.analysis === 'done'}
-          <section class="summary" aria-labelledby="summary-title">
-            <h2 id="summary-title" class="visually-hidden">{c.t('review.accuracy')}</h2>
-            <table>
-              <thead>
-                <tr>
-                  <td></td>
-                  {#each order as side (side)}
-                    <th scope="col">{sideName(side)}</th>
+          <!-- Each side at a glance: accuracy, and how many weak moves of each kind. -->
+          <section class="sides" aria-label={c.t('review.accuracy')}>
+            {#each order as side (side)}
+              {@const acc = review.accuracy[side]}
+              <div class="side">
+                <h2>{sideName(side)}</h2>
+                <p class="acc">
+                  <span class="visually-hidden">{c.t('review.accuracy')}:</span>
+                  {acc === null ? '–' : `${Math.round(acc)} %`}
+                </p>
+                <ul class="counts">
+                  {#each COUNTED.filter((cls) => review.counts[side][cls] > 0) as cls (cls)}
+                    {@const n = review.counts[side][cls]}
+                    <li>
+                      <span class="dot {cls}"></span>{c.t(
+                        `review.tally.${cls}.${n === 1 ? 'one' : 'other'}`,
+                        { n },
+                      )}
+                    </li>
+                  {:else}
+                    <li class="clean">{c.t('review.clean')}</li>
                   {/each}
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">{c.t('review.accuracy')}</th>
-                  {#each order as side (side)}
-                    {@const acc = review.accuracy[side]}
-                    <td class="acc">{acc === null ? '–' : `${Math.round(acc)} %`}</td>
-                  {/each}
-                </tr>
-                {#each COUNTED as cls (cls)}
-                  <tr>
-                    <th scope="row"><span class="dot {cls}"></span>{c.t(`review.count.${cls}`)}</th>
-                    {#each order as side (side)}
-                      <td>{review.counts[side][cls]}</td>
-                    {/each}
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-
-            {#if review.keyMoments.length > 0}
-              <h2 class="key-title">{c.t('review.keyMoments')}</h2>
-              <div class="keys">
-                {#each review.keyMoments as ply (ply)}
-                  {@const m = moves[ply]}
-                  {#if m}
-                    <button class="btn key {m.review?.cls ?? ''}" onclick={() => h.go(ply + 1)}>
-                      {label(m)}
-                    </button>
-                  {/if}
-                {/each}
+                </ul>
               </div>
-            {/if}
-            <p class="note">{c.t('review.note')}</p>
+            {/each}
           </section>
+
+          {#if keyMoves.length > 0}
+            <section class="keys" aria-labelledby="key-title">
+              <h2 id="key-title">{c.t('review.keyMoments')}</h2>
+              <ul>
+                {#each keyMoves as m (m.ply)}
+                  <li>
+                    <button class="moment" aria-current={h.ply === m.ply + 1} onclick={() => h.go(m.ply + 1)}>
+                      <span class="key-move">
+                        <strong>{label(m)}</strong>
+                        {#if m.review}<span class="cls {m.review.cls}">
+                            {c.t(`review.cls.${m.review.cls}`)}
+                          </span>{/if}
+                      </span>
+                      {#if m.review?.reason}<span class="key-why">{explain(m.review.reason, c.t)}</span>{/if}
+                    </button>
+                  </li>
+                {/each}
+              </ul>
+            </section>
+          {/if}
         {/if}
+
+        <!-- Every move, for those who want them: folded away by default. -->
+        <details class="all">
+          <summary>{c.t('review.allMoves', { n: moves.length })}</summary>
+          <ol class="moves" aria-label={c.t('history.title')}>
+            {#each moves as m (m.ply)}
+              <li class:white={m.color === 'w'}>
+                {#if m.color === 'w' || m.ply === 0}<span class="n">
+                    {m.number}{m.color === 'w' ? '.' : '…'}
+                  </span>{/if}
+                <button
+                  class="mv {m.review?.cls ?? ''}"
+                  aria-current={h.ply === m.ply + 1}
+                  aria-label="{label(m)}{m.review ? `, ${c.t(`review.cls.${m.review.cls}`)}` : ''}"
+                  onclick={() => h.go(m.ply + 1)}
+                >
+                  {m.san}
+                </button>
+              </li>
+            {/each}
+          </ol>
+        </details>
+
+        {#if review && h.analysis === 'done'}<p class="note">{c.t('review.note')}</p>{/if}
       </div>
     </div>
   </main>
@@ -456,8 +469,142 @@
   .scroll {
     display: grid;
     align-content: start;
-    gap: 12px;
-    padding-block-end: 12px;
+    gap: 16px;
+    padding-block: 8px 16px;
+  }
+
+  .sides {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .side {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 12px 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .side h2 {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  .acc {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .counts {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9rem;
+  }
+
+  .counts li {
+    display: flex;
+    align-items: center;
+  }
+
+  .counts .clean {
+    color: var(--muted);
+  }
+
+  .dot {
+    display: inline-block;
+    inline-size: 10px;
+    block-size: 10px;
+    margin-inline-end: 5px;
+    border-radius: 50%;
+  }
+
+  .keys {
+    display: grid;
+    gap: 8px;
+  }
+
+  .keys h2,
+  .all summary {
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  .keys ul {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .moment {
+    display: grid;
+    gap: 4px;
+    inline-size: 100%;
+    min-block-size: var(--target-size);
+    padding: 10px 12px;
+    text-align: start;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+
+  .moment[aria-current='true'] {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+
+  .key-move {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .key-why {
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .all summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: var(--target-size);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .all summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* A chevron that turns when the list opens. */
+  .all summary::after {
+    content: '';
+    inline-size: 8px;
+    block-size: 8px;
+    margin-inline-start: 2px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    translate: 0 -2px;
+    transition: rotate 0.2s;
+  }
+
+  .all[open] summary::after {
+    rotate: 225deg;
+    translate: 0 2px;
   }
 
   .moves {
@@ -508,65 +655,19 @@
   }
 
   .mv[aria-current='true'] {
-    background: var(--primary);
-    color: var(--on-primary);
-  }
-
-  .summary {
-    display: grid;
-    gap: 8px;
-    padding: 10px 12px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-  }
-
-  table {
-    border-collapse: collapse;
-    inline-size: 100%;
-  }
-
-  th,
-  td {
-    padding: 4px 6px;
-    text-align: center;
-  }
-
-  tbody th {
-    text-align: start;
-    font-weight: 400;
-  }
-
-  .acc {
-    font-size: 1.2rem;
-    font-weight: 800;
-  }
-
-  .dot {
-    display: inline-block;
-    inline-size: 10px;
-    block-size: 10px;
-    margin-inline-end: 6px;
-    border-radius: 50%;
-  }
-
-  .key-title {
-    font-size: 1rem;
-  }
-
-  .keys {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .keys .btn {
-    inline-size: auto;
+    background: var(--solid);
+    color: var(--on-solid);
   }
 
   .note {
     margin: 0;
     color: var(--muted);
     font-size: 0.85rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .all summary::after {
+      transition: none;
+    }
   }
 </style>

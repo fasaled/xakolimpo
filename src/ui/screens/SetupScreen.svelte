@@ -221,9 +221,9 @@
   }
 
   .rung.selected .num {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--on-primary);
+    background: var(--solid);
+    border-color: var(--solid);
+    color: var(--on-solid);
   }
 
   .text {
@@ -244,8 +244,8 @@
     padding: 2px 8px;
     margin-inline-start: 4px;
     border-radius: 999px;
-    background: var(--primary);
-    color: var(--on-primary);
+    background: var(--solid);
+    color: var(--on-solid);
     vertical-align: middle;
   }
 
@@ -312,9 +312,9 @@
   }
 
   .segmented label.selected {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--on-primary);
+    background: var(--solid);
+    border-color: var(--solid);
+    color: var(--on-solid);
   }
 
   .segmented label:has(input:focus-visible) {

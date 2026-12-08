@@ -47,7 +47,10 @@ test('a finished game is reviewed: the losing move is explained and the summary 
 
   // Analysed with the bundled engine: g4 allowed mate in one.
   await expect(page.getByRole('heading', { name: 'Key moments' })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('button', { name: /2\. g4, Blunder/ }).click();
+  // The key moment says what went wrong without opening anything.
+  const moment = page.getByRole('button', { name: /^2\. g4 Blunder/ });
+  await expect(moment).toContainText('Allows mate in one.');
+  await moment.click();
   await expect(page.locator('.card')).toContainText('Allows mate in one.');
   await expect(page.locator('.card')).toContainText('Blunder');
 
@@ -56,6 +59,12 @@ test('a finished game is reviewed: the losing move is explained and the summary 
   await expect(page.locator('.card')).toContainText('Starting position');
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('.card')).toContainText('1. f3');
+
+  // Every move is there too, folded away.
+  await expect(page.getByRole('list', { name: 'Moves' })).toBeHidden();
+  await page.getByText('All moves (4)').click();
+  await page.getByRole('button', { name: '1… e5' }).click();
+  await expect(page.locator('.card')).toContainText('1… e5');
 
   // The review is kept with the game.
   await page.getByRole('button', { name: 'Back' }).click();

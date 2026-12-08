@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v0.7.0 cerrada (2026-12-08): reloj opcional. Siguiente iteración: v0.8 (vista en perspectiva).
+> Estado: **VALIDADO** (2026-12-07). v0.8.0 cerrada (2026-12-08): vista en perspectiva e interfaz renovada. Siguiente iteración: v0.9 (partida entre dos dispositivos).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -578,6 +578,63 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v0.8.0 — Vista en perspectiva (2026-12-08)
+
+**Hecho**
+- Ajuste `view` (`perspective` por defecto, `flat`), en Ajustes y en el menú de la partida
+  («Vista: en perspectiva · Cambiar a plana»). Solo contra el bot; el modo mesa sigue siempre plano.
+- El marco se inclina con `perspective() rotateX()` alrededor del borde cercano (30°, observador a
+  2,6 lados de tablero; `src/ui/projection.ts`). La caja reserva solo el alto que ocupa el tablero
+  inclinado (`footprint()`), así que en apaisado y tableta crece hasta llenar el alto.
+- Las piezas se ponen de pie (giro inverso, base hacia el jugador), un 15 % más grandes, con sombra
+  en el suelo y un **sombreado de volumen** (luz por la izquierda, sombra por la derecha, un
+  degradado compartido sobre cada parte rellena): los dibujos no cambian y sirven los cuatro
+  estilos. Se pidió al usuario y lo aprobó tras verlo.
+- Legibilidad (`node scripts/legibility.mjs --perspective`, fila lejana a 360 px en gris y
+  desenfocada): a 34° y tamaño 1:1 las negras lejanas (peón, alfil, rey) se confundían; a 30° y
+  ×1,15 se distinguen. Por eso esos valores.
+- Entrada: el punto tocado se lleva al plano del tablero con la proyección inversa (probada en
+  unitarios). Como las cabezas de las piezas de pie tapan la casilla de detrás, un toque en una
+  casilla vacía que no es destino va a la pieza que se ve ahí (la más cercana si se solapan).
+- Animaciones revisadas en esta vista: deslizar, arrastrar (la sombra marca la casilla destino),
+  pista, rendición y caída del rey. Con `prefers-reduced-motion` el cambio de vista no se anima.
+- La inclinación sale solo del CSS (distancia del observador en unidades de contenedor, `cqw`):
+  el tablero está inclinado desde el primer fotograma, sin medir nada. La animación de la
+  inclinación solo se usa al cambiar de vista, no al abrir una partida.
+- WebKit, con el tablero inclinado, atribuye los toques al marco y no al tablero: la entrada de
+  puntero se recoge en el contenedor exterior, que nunca se transforma.
+- **Revisión simplificada** (pedida por el usuario): bajo el tablero, el resumen por bando
+  (precisión y, en texto, solo los fallos que hubo), los momentos clave con su explicación a la
+  vista y «Todas las jugadas (N)» plegado.
+- **Interfaz** (pedida por el usuario el 2026-12-08; el tono que busca: divertido pero elegante,
+  sin estridencias, con algo de Material pero propio y reconocible como ajedrez). Se descartó un
+  prototipo «mármol y oro» (medallones, filetes dorados, greca en las hojas) por recargado.
+  Hecho: fondo de piedra cálida y superficies marfil a juego con el marco, radio 12 px, sombra
+  suave; el nombre en *Cinzel*; el texto pasa de *Atkinson Hyperlegible Next* a *Nunito*
+  (elegida sobre Figtree, Outfit y Fraunces en una comparativa en pantalla; cifras de ancho fijo,
+  así que los relojes no bailan); Ajustes con interruptores para las opciones sí/no.
+  Iconos del menú principal con nuestras piezas (caballo, dos reyes, esquina de tablero, peón);
+  los de utilidad siguen de línea. Fin de partida con los dos reyes: el vencido cae y queda
+  tumbado. **Icono de la app** rehecho (el sol grande tras la cabeza del caballo se leía como un
+  halo religioso): solo el caballo, más grande y con trazo más grueso, sobre la peana con una
+  greca de pocas repeticiones, legible a 60 px y dentro de la zona segura de Android. El icono de
+  inicio no puede cambiar con el tema (ni el manifiesto ni iOS lo permiten); el favicon sí: en
+  oscuro lleva un borde claro.
+  **Tema oscuro** cálido, pareja de la piedra clara (fondo `#161412`, superficies `#1f1c18`/`#262119`,
+  tinta marfil) en lugar del azul grisáceo frío. Los rellenos (botón principal, selección,
+  interruptores) usan un token propio `--solid`: en claro es el primario; en oscuro un tono
+  profundo con texto blanco, porque un relleno claro deslumbra sobre fondo oscuro. Las piezas
+  negras fuera del tablero llevan en oscuro un borde iluminado para no perder la silueta. El resto
+  de pantallas (elegir rival, partidas, revisión, ajustes) ya compartía componentes y estilo; no
+  necesitaron cambios de estructura. `theme-color` y el color de arranque del manifiesto alineados
+  con la paleta y el icono.
+  **Respuesta al pulsar** con gesto de ajedrez: el botón se hunde como una pieza que se posa
+  (1,5 px y sin sombra) y vuelve con un leve rebote; la pieza de su icono se levanta con sombra
+  mientras se pulsa, como en la mano, y cae al soltar (con dos reyes, el segundo un instante
+  después). Sin rebote con movimiento reducido. En iOS `:active` necesita un oyente `touchstart`.
+- e2e `perspective.spec.ts`: toque por la cabeza, arrastre, cambio de vista recordado y modo mesa
+  plano.
 
 ### v0.7.0 — Reloj (2026-12-08)
 

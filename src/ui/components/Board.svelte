@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
   import type { Color, Square } from '../../core/types';
+  import { DEPTH, TILT_DEG, unproject } from '../projection';
   import CaptureBurst from './CaptureBurst.svelte';
   import Piece from './Piece.svelte';
 
@@ -13,6 +14,12 @@
   const DRAG_START = 6;
 
   const flipped = $derived(c.bottomColor === 'b');
+
+  /**
+   * Drawn in perspective. The CSS needs no measurement (the viewer's distance is in container
+   * units), so the board is tilted from its first frame; the size is read only to undo the tilt.
+   */
+  const tilted = $derived(c.perspective);
 
   function cell(square: Square): { col: number; row: number } {
     const file = FILES.indexOf(square.charAt(0));
@@ -36,14 +43,37 @@
   /** In table mode the top player's pieces face them. */
   const turned = (color: Color) => c.tableMode && color === 'b';
 
+  /** The tilt animates only when the player switches views, never when a game opens. */
+  let tiltAnimates = $state(false);
+  let lastView: boolean | null = null;
+  $effect(() => {
+    const view = c.perspective;
+    if (lastView !== null && lastView !== view) tiltAnimates = true;
+    lastView = view;
+  });
+
   let boardEl: HTMLDivElement;
+  let stageEl: HTMLDivElement;
+  let frameEl: HTMLDivElement;
   let press: { square: Square; x: number; y: number; draggable: boolean; wasSelected: boolean } | null = null;
   /** The piece under the finger: position in squares from the board's top-left corner. */
   let drag = $state<{ id: number; from: Square; x: number; y: number; over: Square | null } | null>(null);
 
+  /**
+   * The pointer in board squares from the top-left corner. Measured against the untransformed
+   * stage; in perspective the tilt is undone first.
+   */
   function local(e: PointerEvent): { x: number; y: number } {
-    const r = boardEl.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * 8, y: ((e.clientY - r.top) / r.height) * 8 };
+    const r = stageEl.getBoundingClientRect();
+    let p = { x: e.clientX - r.left, y: e.clientY - r.top };
+    if (tilted) {
+      const size = frameEl.offsetWidth;
+      p = unproject({ size, angle: TILT_DEG, distance: size * DEPTH }, p.x, p.y);
+    }
+    const side = boardEl.clientWidth || 1;
+    const x = p.x - frameEl.clientLeft - boardEl.offsetLeft;
+    const y = p.y - frameEl.clientTop - boardEl.offsetTop;
+    return { x: (x / side) * 8, y: (y / side) * 8 };
   }
 
   function squareAt(x: number, y: number): Square | null {
@@ -53,10 +83,35 @@
     return squares[row * 8 + col]?.square ?? null;
   }
 
-  function onpointerdown(e: PointerEvent) {
-    if (e.button !== 0 || press) return;
+  /**
+   * The square a tap means. Flat, the one under the finger. In perspective a standing piece's head
+   * reaches over the squares behind it, so a tap on an empty square that is not a move target
+   * goes to the piece seen there, the nearest one if several overlap.
+   */
+  function pick(e: PointerEvent): Square | null {
     const p = local(e);
     const square = squareAt(p.x, p.y);
+    if (!tilted || (square && (occupant.has(square) || targets.has(square)))) return square;
+    let best: { square: Square; bottom: number } | null = null;
+    for (const el of boardEl.querySelectorAll<HTMLElement>('.piece[data-on]')) {
+      const r = el.firstElementChild?.getBoundingClientRect();
+      if (!r) continue;
+      // The drawings leave a margin at the sides: only the middle counts.
+      const inset = r.width * 0.2;
+      const inside =
+        e.clientX >= r.left + inset &&
+        e.clientX <= r.right - inset &&
+        e.clientY >= r.top &&
+        e.clientY <= r.bottom;
+      if (inside && (!best || r.bottom > best.bottom))
+        best = { square: el.dataset.on as Square, bottom: r.bottom };
+    }
+    return best?.square ?? square;
+  }
+
+  function onpointerdown(e: PointerEvent) {
+    if (e.button !== 0 || press) return;
+    const square = pick(e);
     if (!square) return;
     const wasSelected = c.highlights.selected === square;
     const draggable = c.beginDrag(square);
@@ -84,8 +139,7 @@
       c.drop(start.square, to);
       return;
     }
-    const p = local(e);
-    const square = squareAt(p.x, p.y);
+    const square = pick(e);
     if (square !== start.square) return;
     // A press on a piece already selected it; a second tap on it deselects.
     if (!start.draggable || start.wasSelected) c.tapSquare(square);
@@ -104,76 +158,134 @@
   }
 </script>
 
-<div class="frame">
+<!--
+  Pointer input is taken on the stage, which is never transformed: with a tilted board WebKit
+  hit-tests the frame instead of the board. Keyboard input stays on the square buttons.
+-->
+<div
+  class="stage"
+  role="group"
+  aria-label={c.t('game.boardLabel')}
+  bind:this={stageEl}
+  {onpointerdown}
+  {onpointermove}
+  {onpointerup}
+  {onpointercancel}
+>
+  {#if tilted}
+    <!-- Shared light for the shaded pieces: from the left, as on a turned cylinder. -->
+    <svg class="defs" aria-hidden="true">
+      <linearGradient id="piece-turned" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#fff" stop-opacity="0.5" />
+        <stop offset="0.3" stop-color="#fff" stop-opacity="0.14" />
+        <stop offset="0.55" stop-color="#fff" stop-opacity="0" />
+        <stop offset="0.82" stop-color="#000" stop-opacity="0.14" />
+        <stop offset="1" stop-color="#000" stop-opacity="0.32" />
+      </linearGradient>
+    </svg>
+  {/if}
   <div
-    class="board"
-    role="group"
-    aria-label={c.t('game.boardLabel')}
-    bind:this={boardEl}
-    {onpointerdown}
-    {onpointermove}
-    {onpointerup}
-    {onpointercancel}
-    style:--move="{c.snap ? 0 : c.moveMs}ms"
+    class="frame"
+    class:persp={tilted}
+    class:tilting={tiltAnimates}
+    bind:this={frameEl}
+    style:--tilt="{TILT_DEG}deg"
+    style:--depth="calc({DEPTH} * 100cqw)"
   >
-    {#each squares as s (s.square)}
-      <button
-        class="square"
-        class:dark={s.dark}
-        class:last={c.highlights.lastMove?.from === s.square || c.highlights.lastMove?.to === s.square}
-        class:selected={c.highlights.selected === s.square}
-        class:target={targets.has(s.square)}
-        class:capture={targets.get(s.square) === true}
-        class:check={c.highlights.check === s.square}
-        class:over={drag?.over === s.square && drag.over !== drag.from}
-        data-square={s.square}
-        aria-label={label(s.square)}
-        onclick={(e) => {
-          // Pointer input is handled on the board; this is for the keyboard.
-          if (e.detail === 0) c.tapSquare(s.square);
-        }}
-      >
-        {#if c.highlights.hint?.to === s.square}<span class="hint-ring"></span>{/if}
-      </button>
-    {/each}
+    <div class="board" bind:this={boardEl} style:--move="{c.snap ? 0 : c.moveMs}ms">
+      {#each squares as s (s.square)}
+        <button
+          class="square"
+          class:dark={s.dark}
+          class:last={c.highlights.lastMove?.from === s.square || c.highlights.lastMove?.to === s.square}
+          class:selected={c.highlights.selected === s.square}
+          class:target={targets.has(s.square)}
+          class:capture={targets.get(s.square) === true}
+          class:check={c.highlights.check === s.square}
+          class:over={drag?.over === s.square && drag.over !== drag.from}
+          data-square={s.square}
+          aria-label={label(s.square)}
+          onclick={(e) => {
+            // Pointer input is handled on the board; this is for the keyboard.
+            if (e.detail === 0) c.tapSquare(s.square);
+          }}
+        >
+          {#if c.highlights.hint?.to === s.square}<span class="hint-ring"></span>{/if}
+        </button>
+      {/each}
 
-    <!-- Coordinates are drawn for sight, outside the buttons: each square's name already says them. -->
-    {#each squares as s (s.square)}
-      {#if s.col === 0 || s.row === 7}
-        <div class="coords" class:dark={s.dark} style:--col={s.col} style:--row={s.row} aria-hidden="true">
-          {#if s.col === 0}<span class="rank">{s.square[1]}</span>{/if}
-          {#if s.row === 7}<span class="file">{s.square[0]}</span>{/if}
-        </div>
+      <!-- Coordinates are drawn for sight, outside the buttons: each square's name already says them. -->
+      {#each squares as s (s.square)}
+        {#if s.col === 0 || s.row === 7}
+          <div class="coords" class:dark={s.dark} style:--col={s.col} style:--row={s.row} aria-hidden="true">
+            {#if s.col === 0}<span class="rank">{s.square[1]}</span>{/if}
+            {#if s.row === 7}<span class="file">{s.square[0]}</span>{/if}
+          </div>
+        {/if}
+      {/each}
+
+      {#if tilted}
+        <!-- Standing pieces cast a shadow on the board. -->
+        {#each c.pieces as p (p.id)}
+          {@const at = cell(p.square)}
+          {@const dragged = drag?.id === p.id}
+          <div
+            class="shadow"
+            class:dragged
+            style:--col={dragged && drag ? drag.x - 0.5 : at.col}
+            style:--row={dragged && drag ? drag.y - 0.5 : at.row}
+          ></div>
+        {/each}
       {/if}
-    {/each}
 
-    {#each c.pieces as p (p.id)}
-      {@const at = cell(p.square)}
-      {@const dragged = drag?.id === p.id}
-      {@const fx = dragged ? undefined : c.pieceFx[p.id]}
-      <div
-        class="piece {fx ?? ''}"
-        class:dragged
-        class:turned={turned(p.color)}
-        style:--col={dragged && drag ? drag.x - 0.5 : at.col}
-        style:--row={dragged && drag ? drag.y - 0.5 : at.row}
-      >
-        <Piece type={p.type} color={p.color} />
-      </div>
-    {/each}
+      {#each c.pieces as p (p.id)}
+        {@const at = cell(p.square)}
+        {@const dragged = drag?.id === p.id}
+        {@const fx = dragged ? undefined : c.pieceFx[p.id]}
+        <div
+          class="piece {fx ?? ''}"
+          class:dragged
+          class:turned={turned(p.color)}
+          data-on={p.square}
+          style:--col={dragged && drag ? drag.x - 0.5 : at.col}
+          style:--row={dragged && drag ? drag.y - 0.5 : at.row}
+        >
+          <Piece type={p.type} color={p.color} shaded={tilted} />
+        </div>
+      {/each}
 
-    {#each c.effects as effect (effect.id)}
-      <CaptureBurst
-        {effect}
-        cell={cell(effect.square)}
-        turned={turned(effect.color)}
-        onend={() => c.endEffect(effect.id)}
-      />
-    {/each}
+      {#each c.effects as effect (effect.id)}
+        <CaptureBurst
+          {effect}
+          cell={cell(effect.square)}
+          turned={turned(effect.color)}
+          onend={() => c.endEffect(effect.id)}
+        />
+      {/each}
+    </div>
   </div>
 </div>
 
 <style>
+  /*
+   * A square the size of the flat board. Tilted, the board takes less height: the box around it
+   * (GameScreen) is shorter then, and the square stands on its bottom edge, the near side.
+   */
+  .stage {
+    container-type: inline-size;
+    touch-action: none;
+    position: absolute;
+    inset: auto 0 0;
+    inline-size: 100%;
+    aspect-ratio: 1;
+  }
+
+  .defs {
+    position: absolute;
+    inline-size: 0;
+    block-size: 0;
+  }
+
   .frame {
     position: relative;
     inline-size: 100%;
@@ -182,6 +294,53 @@
     border-radius: 10px;
     background: var(--frame);
     border: 2px solid var(--frame-line);
+    transform-origin: 50% 100%;
+  }
+
+  .frame.tilting {
+    transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+
+  /* Perspective: the whole board leans back, as seen from the player's chair. */
+  .frame.persp {
+    /* Standing pieces are drawn a little larger: the far ones must stay legible (PLAN.md v0.8). */
+    --stand-scale: 1.15;
+    transform: perspective(var(--depth)) rotateX(var(--tilt));
+    transform-style: preserve-3d;
+  }
+
+  .persp .board {
+    transform-style: preserve-3d;
+  }
+
+  /* Pieces stand up on their squares: turned back by the tilt, base towards the near edge. */
+  .persp .piece {
+    padding-block-end: 0;
+    transform-origin: 50% 100%;
+    transform: translate3d(calc(var(--col) * 100%), calc((var(--row) - 0.3) * 100%), 1px)
+      rotateX(calc(-1 * var(--tilt))) scale(var(--stand-scale));
+  }
+
+  .shadow {
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: 12.5%;
+    block-size: 12.5%;
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(ellipse 34% 15% at 50% 68%, rgb(0 0 0 / 0.3), transparent);
+    transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%));
+    transition: transform var(--move) cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+
+  .shadow.dragged {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .frame {
+      transition: none;
+    }
   }
 
   .frame::before {

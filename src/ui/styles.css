@@ -1,24 +1,33 @@
 /* Xakolimpo design tokens (PLAN.md §4 quater): egunsaio's interface with Greek accents. */
 :root {
-  --bg: #eef2f2;
-  --surface: #fff;
-  --surface-2: #f6f8f8;
+  /* Warm stone and ivory, in step with the board frame. */
+  --bg: #f4f0e8;
+  --surface: #fffdf9;
+  --surface-2: #f9f5ee;
   --ink: #1b2b34;
-  --muted: #5b6b75;
-  --line: #dce3e7;
+  --muted: #615a4e;
+  --line: #e6ddcd;
   --on-primary: #fff;
+  /* Filled controls (main button, selections, switches): the primary itself in light mode. */
+  --solid: var(--primary);
+  --on-solid: var(--on-primary);
   --danger: #a93c33;
   --scrim: rgb(27 43 52 / 0.45);
   --shadow: 0 12px 32px rgb(27 43 52 / 0.18);
 
-  --font-text: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  /* Rounded terminals: friendly without being childish; clean figures for ratings and clocks. */
+  --font-text: 'Nunito', system-ui, sans-serif;
+  /* Inscriptional capitals, for the app's name only. */
+  --font-display: 'Cinzel', Georgia, serif;
+  /* One soft shadow for raised surfaces. */
+  --lift: 0 1px 2px rgb(60 45 20 / 0.06);
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --target-size: 44px;
-  --radius: 8px;
+  --radius: 12px;
 
   /* Game review: the engine's arrow and the verdict on each move (white text on each). */
   --arrow: #1d7151;
@@ -37,15 +46,17 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #0f1a1f;
-  --surface: #15232a;
-  --surface-2: #192a32;
-  --ink: #e4ecee;
-  --muted: #9fb0b8;
-  --line: #263a43;
+  /* Warm night stone, the light theme's counterpart, not a cold blue-grey. */
+  --bg: #161412;
+  --surface: #1f1c18;
+  --surface-2: #262119;
+  --ink: #ede7dc;
+  --muted: #b4aa99;
+  --line: #352f27;
   --danger: #f08b80;
-  --scrim: rgb(0 0 0 / 0.55);
-  --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  --scrim: rgb(0 0 0 / 0.6);
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  --lift: 0 1px 2px rgb(0 0 0 / 0.3);
   color-scheme: dark;
 }
 
@@ -151,10 +162,13 @@
 :root[data-theme='dark'] {
   --primary: #62b6c4;
   --primary-hover: #82c7d3;
-  --primary-soft: #183a42;
+  --primary-soft: #1b3236;
   --on-primary: #06232a;
+  --solid: #17707f;
   --sky: linear-gradient(#1d3a45, #2a3a3c);
   --frame: #2b3a3d;
+  /* Filled controls stay deep with white text: light fills on a dark page glare. */
+  --on-solid: #fff;
   --frame-line: #6d7f78;
 }
 
@@ -163,6 +177,7 @@
   --primary-hover: #efb08f;
   --primary-soft: #3d2418;
   --on-primary: #2a1206;
+  --solid: #a4472a;
   --accent: #e59a74;
   --sky: linear-gradient(#3a2a22, #2e2823);
   --frame: #3a3027;
@@ -174,6 +189,7 @@
   --primary-hover: #adc0f2;
   --primary-soft: #1e2b4d;
   --on-primary: #0b1633;
+  --solid: #3a58a8;
   --accent: #93acec;
   --sky: linear-gradient(#1c2747, #262c3a);
   --frame: #262f45;
@@ -185,6 +201,7 @@
   --primary-hover: #ffb39a;
   --primary-soft: #45251f;
   --on-primary: #2e0f08;
+  --solid: #b83d2a;
   --accent: #ffa36b;
   --sky: linear-gradient(#2a2f5a, #3a2843);
   --frame: #3d2f4f;
@@ -320,15 +337,18 @@ button {
   border-radius: var(--radius);
   border: 1px solid var(--line);
   background: var(--surface);
+  box-shadow: var(--lift);
   color: var(--ink);
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.2;
   text-align: start;
+  /* Pressed, a button sinks like a piece set down on its square, then settles back. */
   transition:
     background-color 120ms,
     border-color 120ms,
-    scale 80ms;
+    translate 220ms cubic-bezier(0.3, 1.6, 0.5, 1),
+    box-shadow 220ms;
 }
 
 .btn small {
@@ -340,7 +360,9 @@ button {
 }
 
 .btn:active:not(:disabled) {
-  scale: 0.98;
+  translate: 0 1.5px;
+  box-shadow: none;
+  transition-duration: 120ms, 120ms, 60ms, 60ms;
 }
 
 .btn:disabled {
@@ -349,13 +371,13 @@ button {
 }
 
 .btn.primary {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--on-primary);
+  background: var(--solid);
+  border-color: var(--solid);
+  color: var(--on-solid);
 }
 
 .btn.primary small {
-  color: color-mix(in srgb, var(--on-primary) 82%, transparent);
+  color: color-mix(in srgb, var(--on-solid) 90%, transparent);
 }
 
 .btn.danger {
@@ -373,7 +395,7 @@ button {
   }
 
   .btn.primary:hover:not(:disabled) {
-    background: var(--primary-hover);
+    background: color-mix(in srgb, var(--solid) 88%, var(--ink));
   }
 }
 
@@ -459,6 +481,11 @@ dialog[open]::backdrop {
   dialog,
   dialog::backdrop {
     transition-duration: 0.08s;
+  }
+
+  /* The press still shows, without the bounce. */
+  .btn {
+    transition-timing-function: ease;
   }
 }
 
@@ -546,4 +573,10 @@ dialog.facing-top .sheet {
     opacity: 0;
     translate: calc(var(--nav-dir) * 36px) 0;
   }
+}
+
+/* Off the board, a black piece on a dark page loses its outline: a lit edge keeps the silhouette.
+   On the board the squares already give it one. */
+:root[data-theme='dark'] .piece-art.side-b:not(.board *) {
+  filter: drop-shadow(0 0 1px rgb(237 231 220 / 0.75)) drop-shadow(0 2px 0 rgb(0 0 0 / 0.12));
 }

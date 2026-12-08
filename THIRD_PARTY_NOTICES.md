@@ -8,7 +8,8 @@ Xakolimpo ships the following third-party components in its build (`dist/`). Bui
 | [chess.js](https://github.com/jhlywa/chess.js) | 1.4.0 | BSD-2-Clause | Move generation and rules |
 | [Svelte](https://github.com/sveltejs/svelte) | 5.60.2 | MIT | UI framework (compiled runtime) |
 | [workbox-window](https://github.com/GoogleChrome/workbox) and Workbox service worker modules | 7.4.1 | MIT | Offline support and updates |
-| [Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/) via `@fontsource/atkinson-hyperlegible-next` | — | SIL OFL 1.1 | Body text font (Braille Institute of America) |
+| [Nunito](https://github.com/googlefonts/nunito) via `@fontsource/nunito` | 5.3.1 | SIL OFL 1.1 | Interface text (The Nunito Project Authors) |
+| [Cinzel](https://github.com/NDISCOVER/Cinzel) via `@fontsource/cinzel` | 5.3.1 | SIL OFL 1.1 | The app's name on the main menu (The Cinzel Project Authors) |
 
 ## Licence summaries
 

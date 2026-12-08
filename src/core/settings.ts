@@ -7,6 +7,8 @@ export type Theme = 'light' | 'dark';
 export type PieceStyle = 'marble' | 'pottery' | 'lapis' | 'kids';
 
 export const PIECE_STYLES: readonly PieceStyle[] = ['marble', 'pottery', 'lapis', 'kids'];
+/** The board seen from the player's chair, or from above (PLAN.md §7 bis, v0.8). */
+export type BoardView = 'perspective' | 'flat';
 
 export interface Settings {
   sound: boolean;
@@ -18,6 +20,8 @@ export interface Settings {
   pieceStyle: PieceStyle;
   /** Athena's owl: guides the first game and comments on results. */
   owl: boolean;
+  /** How the board is seen against the bot; two players at one table always see it flat. */
+  view: BoardView;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -29,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
   pieceStyle: 'marble',
   owl: true,
+  view: 'perspective',
 };
 
 const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
@@ -53,6 +58,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     theme: oneOf(theme, ['auto', 'light', 'dark'], d.theme),
     pieceStyle: oneOf(r.pieceStyle, PIECE_STYLES, d.pieceStyle),
     owl: bool(r.owl, d.owl),
+    view: oneOf(r.view, ['perspective', 'flat'], d.view),
   };
 }
 

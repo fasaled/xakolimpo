@@ -1,5 +1,7 @@
-import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
-import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
+import '@fontsource/nunito/latin-400.css';
+import '@fontsource/nunito/latin-700.css';
+import '@fontsource/nunito/latin-800.css';
+import '@fontsource/cinzel/latin-700.css';
 import './ui/styles.css';
 import { mount } from 'svelte';
 import { AppController } from './app/controller.svelte';
@@ -27,6 +29,9 @@ function storage(): KeyValueStore {
 
 const controller = new AppController(storage());
 document.documentElement.lang = controller.locale;
+
+// iOS Safari only shows :active (the press feedback on buttons) once a touch listener exists.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 mount(App, { target: document.getElementById('app')!, props: { controller } });
 registerServiceWorker(controller);

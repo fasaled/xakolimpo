@@ -302,12 +302,24 @@ export class AppController {
     root.dataset.style = this.settings.pieceStyle;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', this.theme === 'dark' ? '#0f1a1f' : '#eef2f2');
+      ?.setAttribute('content', this.theme === 'dark' ? '#161412' : '#f4f0e8');
   }
 
   /** The side shown at the bottom of the board. */
   get bottomColor(): Color {
     return this.mode === 'bot' ? this.humanColor : 'w';
+  }
+
+  /**
+   * Whether the board is drawn in perspective: against the bot, unless the player chose the flat
+   * view. Table mode is always flat: from above is the only fair view for two people.
+   */
+  get perspective(): boolean {
+    return this.mode === 'bot' && this.settings.view === 'perspective';
+  }
+
+  toggleView(): void {
+    this.updateSettings({ view: this.settings.view === 'perspective' ? 'flat' : 'perspective' });
   }
 
   /** Table mode: two players facing each other across the device. */

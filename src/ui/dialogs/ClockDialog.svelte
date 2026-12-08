@@ -129,9 +129,9 @@
   }
 
   .option.selected {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--on-primary);
+    background: var(--solid);
+    border-color: var(--solid);
+    color: var(--on-solid);
   }
 
   .option:has(input:focus-visible) {

@@ -6,6 +6,9 @@
   import Board from '../components/Board.svelte';
   import Icon from '../components/Icon.svelte';
   import PlayerStrip from '../components/PlayerStrip.svelte';
+  import { footprint } from '../projection';
+
+  const FOOTPRINT = footprint();
 
   let { controller: c }: { controller: AppController } = $props();
 
@@ -51,7 +54,7 @@
     <PlayerStrip {...strip(top)} />
   </div>
   <div class="table">
-    <div class="board-box"><Board controller={c} /></div>
+    <div class="board-box" style:--ratio={c.perspective ? FOOTPRINT : 1}><Board controller={c} /></div>
   </div>
   <div class="bottom">
     <PlayerStrip {...strip(bottom)} />
@@ -110,9 +113,11 @@
     container-type: size;
   }
 
+  /* --ratio: the board's height over its width; below 1 when it is drawn in perspective. */
   .board-box {
-    inline-size: min(100cqw, 100cqh, 40rem);
-    aspect-ratio: 1;
+    position: relative;
+    inline-size: min(100cqw, 100cqh / var(--ratio), 40rem);
+    aspect-ratio: 1 / var(--ratio);
   }
 
   .bar {

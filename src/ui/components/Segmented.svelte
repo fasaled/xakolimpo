@@ -36,8 +36,10 @@
   }
 
   legend {
-    font-weight: 700;
     margin-block-end: 6px;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 700;
   }
 
   .segmented {
@@ -45,7 +47,7 @@
     grid-template-columns: repeat(var(--count), 1fr);
     padding: 3px;
     gap: 3px;
-    border-radius: 10px;
+    border-radius: var(--radius);
     background: var(--surface-2);
     border: 1px solid var(--line);
   }
@@ -55,7 +57,7 @@
     place-items: center;
     min-block-size: var(--target-size);
     padding: 4px 6px;
-    border-radius: 7px;
+    border-radius: 9px;
     font-weight: 700;
     text-align: center;
     cursor: pointer;
@@ -64,7 +66,9 @@
   label.selected {
     background: var(--surface);
     color: var(--primary);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--lift);
   }
 
   label:has(input:focus-visible) {

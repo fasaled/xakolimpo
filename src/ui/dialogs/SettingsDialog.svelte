@@ -6,13 +6,10 @@
   import Modal from '../components/Modal.svelte';
   import Piece from '../components/Piece.svelte';
   import Segmented from '../components/Segmented.svelte';
+  import SwitchRow from '../components/SwitchRow.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
   const s = $derived(c.settings);
-  const onOff = $derived([
-    { value: true, label: c.t('settings.on') },
-    { value: false, label: c.t('settings.off') },
-  ]);
 </script>
 
 <Modal
@@ -51,6 +48,28 @@
           {/each}
         </div>
       </fieldset>
+      <div class="switches">
+        <SwitchRow
+          label={c.t('settings.sound')}
+          checked={s.sound}
+          onchange={(v) => c.updateSettings({ sound: v })}
+        />
+        <SwitchRow
+          label={c.t('settings.haptics')}
+          checked={s.haptics}
+          onchange={(v) => c.updateSettings({ haptics: v })}
+        />
+        <SwitchRow
+          label={c.t('settings.showLegal')}
+          checked={s.showLegal}
+          onchange={(v) => c.updateSettings({ showLegal: v })}
+        />
+        <SwitchRow
+          label={c.t('settings.owl')}
+          checked={s.owl}
+          onchange={(v) => c.updateSettings({ owl: v })}
+        />
+      </div>
       <Segmented
         legend={c.t('settings.theme')}
         name="theme"
@@ -63,32 +82,14 @@
         onchange={(v) => c.updateSettings({ theme: v as ThemePref })}
       />
       <Segmented
-        legend={c.t('settings.sound')}
-        name="sound"
-        options={onOff}
-        value={s.sound}
-        onchange={(v) => c.updateSettings({ sound: v === true })}
-      />
-      <Segmented
-        legend={c.t('settings.haptics')}
-        name="haptics"
-        options={onOff}
-        value={s.haptics}
-        onchange={(v) => c.updateSettings({ haptics: v === true })}
-      />
-      <Segmented
-        legend={c.t('settings.showLegal')}
-        name="showLegal"
-        options={onOff}
-        value={s.showLegal}
-        onchange={(v) => c.updateSettings({ showLegal: v === true })}
-      />
-      <Segmented
-        legend={c.t('settings.owl')}
-        name="owl"
-        options={onOff}
-        value={s.owl}
-        onchange={(v) => c.updateSettings({ owl: v === true })}
+        legend={c.t('settings.view')}
+        name="view"
+        options={[
+          { value: 'perspective', label: c.t('view.perspective') },
+          { value: 'flat', label: c.t('view.flat') },
+        ]}
+        value={s.view}
+        onchange={(v) => c.updateSettings({ view: v === 'flat' ? 'flat' : 'perspective' })}
       />
       <Segmented
         legend={c.t('settings.animSpeed')}
@@ -122,6 +123,14 @@
 </Modal>
 
 <style>
+  .switches {
+    display: grid;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--lift);
+  }
+
   .settings {
     max-block-size: calc(100dvh - var(--safe-top) - 2rem);
     overflow-y: auto;
@@ -142,8 +151,10 @@
   }
 
   legend {
-    font-weight: 700;
     margin-block-end: 6px;
+    color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 700;
   }
 
   .styles {

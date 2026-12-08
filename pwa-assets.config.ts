@@ -6,7 +6,7 @@ export default defineConfig({
   preset: {
     ...minimal2023Preset,
     png: { compressionLevel: 9, quality: 90 },
-    // The icon is full-bleed art whose key shapes (knight and sun) sit inside the maskable safe zone.
+    // The icon is full-bleed art whose key shapes (the knight and its base) sit inside the maskable safe zone.
     maskable: { ...minimal2023Preset.maskable, padding: 0, resizeOptions: { background: '#0e5e6f' } },
     apple: { ...minimal2023Preset.apple, padding: 0, resizeOptions: { background: '#0e5e6f' } },
     transparent: { ...minimal2023Preset.transparent, padding: 0 },

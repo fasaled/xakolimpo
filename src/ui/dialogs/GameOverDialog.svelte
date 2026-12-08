@@ -3,6 +3,7 @@
   import { levelInfo } from '../../core/levels';
   import Modal from '../components/Modal.svelte';
   import Owl from '../components/Owl.svelte';
+  import ResultGlyph from '../components/ResultGlyph.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
 
@@ -34,6 +35,7 @@
 >
   <div class="sheet">
     <span class="meander" aria-hidden="true"></span>
+    {#if outcome}<ResultGlyph winner={outcome.winner} />{/if}
     <h1 id="game-over-title">{headline}</h1>
     {#if outcome}
       <p class="lead">{c.t(`over.reason.${outcome.reason}`)}</p>
@@ -72,6 +74,9 @@
 <style>
   h1 {
     font-size: 1.8rem;
+  }
+
+  .sheet > :global(.result) {
     margin-block-start: 8px;
   }
 

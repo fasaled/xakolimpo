@@ -60,8 +60,8 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#3BA7F0',
-        theme_color: '#0B6E7F',
+        background_color: '#0e5e6f',
+        theme_color: '#f4f0e8',
         categories: ['games', 'entertainment'],
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },

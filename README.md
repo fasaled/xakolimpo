@@ -17,6 +17,7 @@
 - **Ten opponents from ≈ 400 to 2800+ Elo**, from _Mortal_ to _Zeus_. The weak levels make human-like mistakes instead of random blunders. A short question on first launch suggests where to start, and the game suggests moving up or down as you win or lose.
 - **Two players on one device, face to face**: the phone lies flat between you, Black's pieces and strip face the top player, and each side has its own menu that opens towards them and pauses the game.
 - **Tap or drag**: tap a piece and its square, or drag it with your finger. Captured pieces shatter.
+- **Perspective view** against the bot: the board leans back as seen from your chair, with the pieces standing on it (a flat view is one tap away).
 - **Optional clock** with the standard Fischer controls (bullet 1+0 to classical 30+20), against the bot or between two players, chosen right where the game starts. Weaker bots manage their time like weaker players: they can lose on time in a fast game and play worse in time trouble.
 - **Undo, hint, restart, resign, move list.** The hint asks the engine for a good move and points it out. Games are saved after every move, so closing the app never loses one.
 - **Game history and review**: every finished game is kept on your device. Step through it move by move, or let the engine review it: each move is rated (best, good, inaccuracy, mistake, blunder) with an accuracy score, an advantage graph, the key moments and a short explanation of what went wrong ("leaves the knight undefended", "allows mate in two"). Delete one game, a selection or all of them, with undo.
@@ -84,6 +85,7 @@ Xakolimpo is an original work. It uses no assets, names, textures, sounds, fonts
 - Diez rivales, de _Mortal_ (≈ 400) a _Zeus_ (2800+). Los niveles bajos cometen errores humanos, no jugadas absurdas. Al empezar te pregunta cuánto sabes de ajedrez para recomendarte un nivel.
 - Dos jugadores cara a cara con el móvil sobre la mesa; cada uno tiene su menú. Arrastra las piezas con el dedo; las capturadas estallan.
 - Cuatro estilos de piezas (mármol, cerámica, lapislázuli e infantil) y tema claro u oscuro.
+- Vista en perspectiva contra el bot: el tablero se ve desde tu silla, con las piezas de pie (la vista plana sigue a un toque).
 - Reloj opcional con los controles estándar (de bala 1+0 a clásica 30+20), contra el bot o entre dos personas. Los bots flojos administran mal el tiempo, como una persona: pueden perder por tiempo y juegan peor en apuros.
 - Deshacer, pista, reiniciar, rendirse e historial de jugadas. La partida se guarda tras cada jugada.
 - Historial de partidas y revisión automática: cada jugada se califica (mejor, buena, imprecisión, error, error grave), con precisión, gráfica de ventaja, momentos clave y una explicación breve. Se puede borrar una partida, una selección o todas, con opción de deshacer.

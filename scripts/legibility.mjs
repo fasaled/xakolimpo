@@ -1,18 +1,21 @@
 // Piece legibility check (PLAN.md §4): every piece must be identifiable in a 360 px wide
 // screenshot, in greyscale and blurred. Needs a running preview server.
-// Usage: node scripts/legibility.mjs [outDir]
+// Usage: node scripts/legibility.mjs [outDir] [--perspective]
+// With --perspective the check runs on the tilted board against the bot, on the far half, where
+// pieces are smallest.
 import { chromium } from '@playwright/test';
 
-const out = process.argv[2] ?? 'artifacts/legibility';
+const args = process.argv.slice(2);
+const perspective = args.includes('--perspective');
+const out =
+  args.find((a) => !a.startsWith('--')) ?? `artifacts/legibility${perspective ? '-perspective' : ''}`;
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:4173/';
 
 // Every piece type on both square colours, both sides, in the middle of the board.
-const ROWS = [
-  { rank: 6, color: 'b' },
-  { rank: 5, color: 'w' },
-  { rank: 4, color: 'b' },
-  { rank: 3, color: 'w' },
-];
+const ROWS = (perspective ? [8, 7, 6, 5] : [6, 5, 4, 3]).map((rank, i) => ({
+  rank,
+  color: i % 2 ? 'w' : 'b',
+}));
 const TYPES = ['p', 'n', 'b', 'r', 'q', 'k', 'p', 'n'];
 const pieces = ROWS.flatMap(({ rank, color }, row) =>
   TYPES.map((type, file) => ({
@@ -29,13 +32,20 @@ const page = await browser.newPage({
   locale: 'en-US',
 });
 await page.goto(`${base}?e2e`);
-await page.getByRole('button', { name: /Two players/ }).click();
-await page.waitForTimeout(500);
+if (perspective) {
+  await page.getByRole('button', { name: /^Play the bot/ }).click();
+  await page.getByRole('button', { name: "I'm learning" }).click();
+  await page.getByRole('button', { name: /^Start/ }).click();
+} else {
+  await page.getByRole('button', { name: /^Two players/ }).click();
+  await page.getByRole('button', { name: 'Start the game' }).click();
+}
+await page.waitForTimeout(800);
 for (const style of ['marble', 'pottery', 'lapis', 'kids']) {
   await page.evaluate(
     ([list, style]) => {
       const c = window.__xakolimpo;
-      c.updateSettings({ pieceStyle: style });
+      c.updateSettings({ pieceStyle: style, view: 'perspective' });
       c.pieces = list.map((p, i) => ({ id: 10_000 + i, ...p }));
       document.querySelector('.board').style.filter = '';
     },

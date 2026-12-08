@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
   import Icon from '../components/Icon.svelte';
+  import MenuGlyph from '../components/MenuGlyph.svelte';
   import Modal from '../components/Modal.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
@@ -24,7 +25,7 @@
     <div class="actions">
       <!-- svelte-ignore a11y_autofocus -->
       <button class="btn primary" autofocus onclick={() => (c.dialog = null)}>
-        <Icon name="play" /><span>{c.t('game.resume')}</span>
+        <MenuGlyph kind="continue" /><span>{c.t('game.resume')}</span>
       </button>
       {#if c.tableMode}
         <button class="btn" disabled={!c.canUndo || over} onclick={() => c.undo()}>
@@ -36,6 +37,17 @@
         </button>
         <button class="btn" onclick={() => c.openDialog('history')}>
           <Icon name="list" /><span>{c.t('game.moves')}</span>
+        </button>
+      {/if}
+      {#if !c.tableMode}
+        {@const current = c.settings.view === 'perspective' ? 'view.perspective' : 'view.flat'}
+        {@const other = c.settings.view === 'perspective' ? 'view.flat' : 'view.perspective'}
+        <button class="btn" onclick={() => c.toggleView()}>
+          <Icon name="view" />
+          <span>
+            {c.t('game.view', { view: c.t(current).toLocaleLowerCase(c.locale) })}
+            <small>{c.t('game.viewHint', { other: c.t(other).toLocaleLowerCase(c.locale) })}</small>
+          </span>
         </button>
       {/if}
       {#if owner}
@@ -62,3 +74,11 @@
     </div>
   </div>
 </Modal>
+
+<style>
+  /* Line icons take the same slot as the chess glyph, so every title lines up. */
+  .sheet :global(.btn > .icon) {
+    box-sizing: content-box;
+    padding: 8px;
+  }
+</style>
