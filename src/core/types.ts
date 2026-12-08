@@ -34,7 +34,16 @@ export interface MoveRecord {
 }
 
 export type OutcomeReason =
-  'checkmate' | 'stalemate' | 'threefold' | 'fifty-move' | 'insufficient-material' | 'resignation';
+  | 'checkmate'
+  | 'stalemate'
+  | 'threefold'
+  | 'fifty-move'
+  | 'insufficient-material'
+  | 'resignation'
+  /** Out of time. */
+  | 'timeout'
+  /** Out of time, but the opponent could not have mated: a draw. */
+  | 'timeout-draw';
 
 export interface Outcome {
   /** Winner, or null for a draw. */

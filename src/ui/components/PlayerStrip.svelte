@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatClock } from '../../core/clock';
   import type { Color, PieceType } from '../../core/types';
   import Icon from './Icon.svelte';
   import Piece from './Piece.svelte';
@@ -14,6 +15,8 @@
     capturedLabel,
     menuLabel,
     onmenu,
+    clock = null,
+    clockLabel = '',
   }: {
     color: Color;
     name: string;
@@ -27,6 +30,10 @@
     /** Table mode: this side's own menu button. */
     menuLabel?: string;
     onmenu?: () => void;
+    /** This side's clock in a timed game. */
+    clock?: { ms: number; running: boolean; low: boolean } | null;
+    /** Accessible text for the clock ("4:59 left"). */
+    clockLabel?: string;
   } = $props();
 
   const capturedColor = $derived<Color>(color === 'w' ? 'b' : 'w');
@@ -47,6 +54,18 @@
     {/if}
   </span>
   <span class="status" aria-live="polite">{status}</span>
+  {#if clock}
+    <!-- The time is read out on demand (role="timer" is not announced every tick). -->
+    <span
+      class="clock"
+      class:running={clock.running}
+      class:low={clock.low}
+      role="timer"
+      aria-label={clockLabel}
+    >
+      {formatClock(clock.ms)}
+    </span>
+  {/if}
   {#if onmenu}
     <button class="icon-button" aria-label={menuLabel} onclick={onmenu}>
       <Icon name="menu" size={22} />
@@ -125,6 +144,37 @@
 
   .check .status {
     background: var(--danger);
+    color: var(--surface);
+  }
+
+  .clock {
+    flex: none;
+    min-inline-size: 4.6ch;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 1.15rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .clock.running {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface);
+  }
+
+  .clock.low {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+
+  .clock.running.low {
+    background: var(--danger);
+    border-color: var(--danger);
     color: var(--surface);
   }
 

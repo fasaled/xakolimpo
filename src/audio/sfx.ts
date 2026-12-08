@@ -5,7 +5,17 @@
  *  - Lyre-like plucked strings (Karplus–Strong) for check and game end.
  */
 export type SoundName =
-  'move' | 'capture' | 'check' | 'select' | 'illegal' | 'win' | 'lose' | 'draw' | 'tap' | 'promote';
+  | 'move'
+  | 'capture'
+  | 'check'
+  | 'select'
+  | 'illegal'
+  | 'win'
+  | 'lose'
+  | 'draw'
+  | 'tap'
+  | 'promote'
+  | 'lowTime';
 
 type AudioContextCtor = typeof AudioContext;
 
@@ -71,6 +81,11 @@ export class Sfx {
         break;
       case 'lose':
         [440, 349.23, 293.66].forEach((f, i) => this.pluck(t + i * 0.16, f, 0.3, 1.4));
+        break;
+      case 'lowTime':
+        // Two short high ticks: ten seconds left.
+        this.pluck(t, 1567.98, 0.22, 0.25);
+        this.pluck(t + 0.12, 1567.98, 0.22, 0.25);
         break;
       case 'draw':
         [392, 523.25].forEach((f, i) => this.pluck(t + i * 0.14, f, 0.3, 1.2));

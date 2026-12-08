@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFresh, playMove } from './helpers';
+import { openFresh, playMove, startTwoPlayers } from './helpers';
 
 test.use({ locale: 'en-US' });
 
 /** Fool's mate between two players: White's g4 lets Black mate at once. */
 async function playFoolsMate(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /^Two players On this device/ }).click();
+  await startTwoPlayers(page);
   await playMove(page, 'f2', 'f3');
   await playMove(page, 'e7', 'e5');
   await playMove(page, 'g2', 'g4');

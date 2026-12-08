@@ -9,6 +9,8 @@ import type {
   PromotionPiece,
   Square,
 } from './types';
+import { canMate } from './clock';
+import { opposite } from './types';
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -17,6 +19,8 @@ export interface SavedGame {
   initialFen: string;
   moves: string[];
   resigned?: Color;
+  /** The side whose clock ran out. */
+  flagged?: Color;
 }
 
 const UCI_RE = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
@@ -33,6 +37,7 @@ export class GameState {
   private chess: Chess;
   private records: MoveRecord[] = [];
   private resignedBy: Color | null = null;
+  private flaggedSide: Color | null = null;
 
   constructor(initialFen: string = START_FEN) {
     this.chess = new Chess(initialFen);
@@ -65,6 +70,12 @@ export class GameState {
 
   get outcome(): Outcome | null {
     if (this.resignedBy) return { winner: this.resignedBy === 'w' ? 'b' : 'w', reason: 'resignation' };
+    if (this.flaggedSide) {
+      const opponent = opposite(this.flaggedSide);
+      return canMate(this.pieces(), opponent)
+        ? { winner: opponent, reason: 'timeout' }
+        : { winner: null, reason: 'timeout-draw' };
+    }
     if (this.chess.isCheckmate()) return { winner: this.turn === 'w' ? 'b' : 'w', reason: 'checkmate' };
     if (this.chess.isStalemate()) return { winner: null, reason: 'stalemate' };
     if (this.chess.isInsufficientMaterial()) return { winner: null, reason: 'insufficient-material' };
@@ -151,8 +162,9 @@ export class GameState {
 
   /** Takes back the last move (or a resignation). */
   undo(): MoveRecord | null {
-    if (this.resignedBy) {
+    if (this.resignedBy || this.flaggedSide) {
       this.resignedBy = null;
+      this.flaggedSide = null;
       return null;
     }
     const m = this.chess.undo();
@@ -164,9 +176,15 @@ export class GameState {
     if (!this.isOver) this.resignedBy = color;
   }
 
+  /** `color` ran out of time: a loss, or a draw if the opponent has no mating material. */
+  flag(color: Color): void {
+    if (!this.isOver) this.flaggedSide = color;
+  }
+
   serialize(): SavedGame {
     const saved: SavedGame = { initialFen: this.initialFen, moves: this.records.map((r) => r.uci) };
     if (this.resignedBy) saved.resigned = this.resignedBy;
+    if (this.flaggedSide) saved.flagged = this.flaggedSide;
     return saved;
   }
 
@@ -177,6 +195,7 @@ export class GameState {
       if (!game.moveUci(uci)) throw new Error(`Illegal move in saved game: ${uci}`);
     }
     if (data.resigned) game.resign(data.resigned);
+    if (data.flagged) game.flag(data.flagged);
     return game;
   }
 

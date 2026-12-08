@@ -30,8 +30,9 @@ export async function analyzeGame(
     let value: PositionEval | null;
     if (pos.legalMoveCount === 0) {
       value = { cp: pos.inCheck ? -MATE_SCORE : 0, best: null };
-    } else if (last && outcome.reason !== 'resignation') {
-      // Drawn by repetition, the fifty-move rule or material: nothing left to play for.
+    } else if (last && !['resignation', 'timeout', 'timeout-draw'].includes(outcome.reason)) {
+      // Drawn by repetition, the fifty-move rule or material: nothing left to play for. A game lost
+      // by resignation or on time still has a position worth scoring.
       value = { cp: 0, best: null };
     } else {
       value = await evaluate(pos.fen);

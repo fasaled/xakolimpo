@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openFresh, playMove, settleScreen } from './helpers';
+import { openFresh, playMove, settleScreen, startTwoPlayers } from './helpers';
 
 // Reduced motion: nothing fades in while axe reads colours (toasts and dialogs appear at any time).
 test.use({ locale: 'en-US', reducedMotion: 'reduce' });
@@ -32,11 +32,21 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: "I'm learning" }).click();
     await audit(page, 'ladder');
 
+    await page.getByRole('button', { name: /^Clock/ }).click();
+    await audit(page, 'clock');
+    await page.getByRole('button', { name: 'Done' }).click();
+
     await page.getByRole('button', { name: 'Back' }).click();
-    await page.getByRole('button', { name: /Two players/ }).click();
+    await page.getByRole('button', { name: /^Two players On this device/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Two players' })).toBeVisible();
+    await page.getByRole('dialog').getByText('1+0', { exact: true }).click();
+    await expect(page.getByRole('radio', { name: 'Bullet 1+0' })).toBeChecked();
+    await audit(page, 'two-player start');
+    await page.getByRole('button', { name: 'Start the game' }).click();
     await settleScreen(page);
     await playMove(page, 'e2', 'e4');
-    await audit(page, 'game');
+    await playMove(page, 'e7', 'e5');
+    await audit(page, 'game with clocks');
 
     await page.getByRole('button', { name: 'White’s menu' }).click();
     await audit(page, 'game menu');
@@ -63,7 +73,7 @@ for (const scheme of ['light', 'dark'] as const) {
 
 test('every piece style passes on the board, light and dark', async ({ page }) => {
   await openFresh(page);
-  await page.getByRole('button', { name: /Two players/ }).click();
+  await startTwoPlayers(page);
   await settleScreen(page);
   await playMove(page, 'e2', 'e4');
   for (const theme of ['light', 'dark'] as const) {

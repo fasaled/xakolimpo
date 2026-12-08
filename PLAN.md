@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v0.6.0 cerrada (2026-12-08): historial y revisión automática. Siguiente iteración: v0.7 (reloj).
+> Estado: **VALIDADO** (2026-12-07). v0.7.0 cerrada (2026-12-08): reloj opcional. Siguiente iteración: v0.8 (vista en perspectiva).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -578,6 +578,37 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v0.7.0 — Reloj (2026-12-08)
+
+**Hecho**
+- Reloj opcional con incremento Fischer (`src/core/clock.ts`, puro, con el tiempo inyectado): 1+0,
+  2+1 (bala); 3+0, 3+2, 5+0, 5+3 (blitz); 10+0, 10+5, 15+10 (rápida); 30+0, 30+20 (clásica).
+  Se elige en la escalera del bot (botón «Reloj») y al empezar «Dos jugadores» (que ahora abre un
+  diálogo con el reloj y «Empezar partida»). Por defecto «Sin reloj»; se recuerda la última
+  elección (`progress.lastClock`).
+- Como en lichess, la primera jugada de cada bando es gratis: los relojes arrancan cuando ambos han
+  movido (confirmado por el usuario el 2026-12-08 frente a la regla FIDE). Se detienen fuera de la partida, con la app en segundo plano y, a dos, con cualquier
+  diálogo abierto salvo la coronación; contra el bot siguen corriendo con el menú abierto.
+- Caída de bandera (`GameState.flag`): derrota por tiempo, o tablas si el rival no tiene material
+  para dar mate (`canMate`: rey solo nunca; una pieza menor sola solo si el que se queda sin tiempo
+  tiene otras piezas con las que pueda quedar encerrado). Motivos `timeout` y `timeout-draw`.
+- Relojes en las franjas (girados con la del jugador de enfrente); el que corre, en oscuro; por
+  debajo de 10 s, décimas, rojo y un aviso sonoro y háptico una sola vez. Temporizadores de un
+  solo uso que despiertan cuando cambia lo que se ve (cada segundo o cada décima).
+- Los tiempos se guardan tras cada jugada y al pausar; la partida con reloj sobrevive a una
+  recarga. El historial guarda el control y los tiempos finales.
+- Contra el bot con reloj no hay «Pista» ni «Deshacer» (se ocultan).
+- Bot con reloj (`src/engine/timing.ts`): cada nivel tiene un hábito de tiempo por jugada (3,2 s
+  el 1 … 1 s el 10) y una capacidad de adaptarse al reloj (25 % el 1 … 100 % del 7 en adelante,
+  que gastan un treintavo de lo que queda más el 80 % del incremento y nunca más de la mitad).
+  En apuros (menos de 10 s o del 10 % inicial) todos aceleran, y los niveles con muestreo juegan
+  peor: más temperatura y más despistes, más cuanto más flojo. Los niveles 6–10 acortan su
+  `movetime` al presupuesto. Simulación del gasto (sin jugar): en 1+0 los niveles 1–5 pierden por
+  tiempo hacia la jugada 26–65 de su bando y el 6 hacia la 90; en 3+0 los 1–5 solo en partidas de
+  más de 60 jugadas; del 7 arriba, nunca. **Pendiente**: medir con partidas reales con reloj
+  (como `npm run calibrate`) cuánto bajan de fuerza en apuros; de momento los parámetros son
+  razonados, no medidos.
 
 ### v0.6.0 — Historial y revisión (2026-12-08)
 

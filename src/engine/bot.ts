@@ -6,6 +6,7 @@ import type { Rng } from './rng';
 import { pickSampled } from './sampling';
 import type { StockfishClient } from './stockfish';
 import { paceMs, STRATEGIES } from './strategies';
+import { thinkPlan, underPressure, type BotClock } from './timing';
 
 export interface BotMove {
   uci: string;
@@ -78,12 +79,16 @@ export class Bot {
     }
   }
 
-  /** Returns null if the position has no legal moves. */
-  async chooseMove(game: GameState, level: LevelId): Promise<BotMove | null> {
+  /**
+   * Returns null if the position has no legal moves. With `clock`, the bot spends time as a
+   * player of its level would (see timing.ts) instead of its fixed pace.
+   */
+  async chooseMove(game: GameState, level: LevelId, clock?: BotClock): Promise<BotMove | null> {
     const started = this.now();
     const legal = game.legalUci();
     if (legal.length === 0) return null;
     const strategy = STRATEGIES[level];
+    const plan = clock ? thinkPlan(level, clock, this.rng) : null;
     let uci: string | null = null;
     let fallback = false;
 
@@ -98,11 +103,15 @@ export class Bot {
               multipv: Math.min(strategy.multipv, legal.length),
             });
             const valid = candidates.filter((c) => legal.includes(c.uci));
-            if (valid.length > 0) uci = pickSampled(valid, strategy, this.rng);
+            const params = plan ? underPressure(strategy, plan.pressure, level) : strategy;
+            if (valid.length > 0) uci = pickSampled(valid, params, this.rng);
           } else {
+            const movetime = plan
+              ? Math.max(50, Math.min(strategy.movetime, plan.budgetMs * 0.8))
+              : strategy.movetime;
             const { best } = await engine.search({
               fen: game.fen,
-              movetime: strategy.movetime,
+              movetime,
               limitElo: strategy.kind === 'limited' ? strategy.elo : null,
             });
             if (best && legal.includes(best)) uci = best;
@@ -116,7 +125,8 @@ export class Bot {
 
     uci ??= pickRandomish(game, strategy.kind === 'random' ? strategy.greed : 0.5, this.rng);
     if (!uci) return null;
-    await this.wait(paceMs(level, this.rng) - (this.now() - started));
+    const pace = plan ? plan.budgetMs : paceMs(level, this.rng);
+    await this.wait(pace - (this.now() - started));
     return { uci, fallback };
   }
 }

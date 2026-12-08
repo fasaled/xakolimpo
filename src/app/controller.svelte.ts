@@ -1,5 +1,16 @@
-import { flushSync } from 'svelte';
+import { flushSync, untrack } from 'svelte';
 import { Sfx, type SoundName } from '../audio/sfx';
+import {
+  createClock,
+  nextTick,
+  pauseClock,
+  pressClock,
+  startClock,
+  timeControl,
+  timeLeft,
+  type ClockState,
+  type TimeControl,
+} from '../core/clock';
 import { GameState } from '../core/game';
 import { detectLocale, translate, type Locale, type MessageKey } from '../core/i18n';
 import { levelInfo, STARTING_LEVEL, type Experience, type LevelId } from '../core/levels';
@@ -11,6 +22,7 @@ import {
   type GameMode,
   type KeyValueStore,
   type Progress,
+  type SavedClock,
 } from '../core/persistence';
 import { animFactor, resolveTheme, type Settings, type Theme } from '../core/settings';
 import {
@@ -43,6 +55,8 @@ export type Dialog =
   | 'gameOver'
   | 'installIos'
   | 'confirmClearHistory'
+  | 'clock'
+  | 'localStart'
   | null;
 
 export interface Highlights {
@@ -79,6 +93,9 @@ const DRAW_PAUSE_MS = 650;
 const SCREEN_ORDER: Record<Screen, number> = { menu: 0, setup: 1, games: 1, game: 2, review: 2 };
 
 const NO_HIGHLIGHTS: Highlights = { selected: null, targets: [], lastMove: null, check: null, hint: null };
+/** A clock under this many ms shows tenths, turns red and warns once. */
+export const LOW_TIME_MS = 10_000;
+
 /** Base duration of a move's slide, before the animation-speed setting. */
 const MOVE_MS = 260;
 
@@ -169,6 +186,16 @@ export class AppController {
   /** Table mode: the side whose player opened the current dialog (it faces them). */
   dialogSide = $state<Color>('w');
 
+  /** The current game's time control and clocks; null in an untimed game. */
+  timeControl = $state<TimeControl | null>(null);
+  clock = $state<ClockState | null>(null);
+  /** The time the clocks were last drawn at; ticks move it on so the shown times update. */
+  clockNow = $state(0);
+  /** Whether the page is on screen: clocks stop while the app is in the background. */
+  private visible = $state(true);
+  private tickTimer: ReturnType<typeof setTimeout> | undefined;
+  private lowTimeWarned: Record<Color, boolean> = { w: false, b: false };
+
   /** Finished games and their review. */
   readonly history: HistoryController;
   /** Where the review screen goes back to. */
@@ -227,10 +254,25 @@ export class AppController {
         this.level = session.level;
         this.game = restored;
         this.view = buildView(restored);
+        this.restoreClock(session.clock);
       }
     }
     this.level = this.hasSavedGame ? this.level : this.progress.lastLevel;
     this.resetBoard();
+
+    document.addEventListener('visibilitychange', () => {
+      this.visible = document.visibilityState !== 'hidden';
+    });
+    // Whatever stops or starts play (screens, dialogs, the app going to the background) brings
+    // the clocks in step.
+    $effect.root(() => {
+      $effect(() => {
+        void this.screen;
+        void this.dialog;
+        void this.visible;
+        untrack(() => this.syncClock());
+      });
+    });
   }
 
   // ------------------------------------------------------------------ i18n
@@ -341,6 +383,16 @@ export class AppController {
     this.persistence.saveProgress(this.progress);
   }
 
+  /** The time control chosen for new games (remembered), or null for no clock. */
+  get clockChoice(): TimeControl | null {
+    return timeControl(this.progress.lastClock);
+  }
+
+  setClockChoice(id: string | null): void {
+    this.progress = { ...this.progress, lastClock: timeControl(id)?.id ?? null };
+    this.persistence.saveProgress(this.progress);
+  }
+
   startBotGame(level: LevelId, choice: ColorChoice): void {
     const color: Color = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice;
     this.progress = { ...this.progress, lastLevel: level, lastColor: choice };
@@ -368,6 +420,7 @@ export class AppController {
     this.cancelBot();
     this.game = new GameState();
     this.archivedId = null;
+    this.setUpClock(this.clockChoice);
     this.suggestion = null;
     this.engineNotice = null;
     this.save();
@@ -501,6 +554,7 @@ export class AppController {
     this.announcement = describeMove(record, this.t);
     this.selected = null;
     this.view = buildView(this.game);
+    this.pressClock(record.color);
     this.save();
     const { pieces, captured } = this.board.apply(record);
     if (dropped) this.snapOnce();
@@ -552,7 +606,15 @@ export class AppController {
     const token = ++this.botToken;
     this.botThinking = true;
     try {
-      const move = await this.bot.chooseMove(this.game, this.level);
+      const clock = this.clock;
+      const botClock = clock
+        ? {
+            remaining: timeLeft(clock, this.game.turn, performance.now()),
+            increment: clock.increment,
+            initial: clock.initial,
+          }
+        : undefined;
+      const move = await this.bot.chooseMove(this.game, this.level, botClock);
       if (token !== this.botToken || this.screen !== 'game') return;
       if (move?.fallback) this.engineNotice = 'engine.failed';
       const record = move ? this.game.moveUci(move.uci) : null;
@@ -569,7 +631,12 @@ export class AppController {
   }
 
   get canHint(): boolean {
-    return this.mode === 'bot' && this.canPlay && !this.hintPending;
+    return this.mode === 'bot' && !this.timed && this.canPlay && !this.hintPending;
+  }
+
+  /** A game with a clock. Against the bot it has no hint and no undo. */
+  get timed(): boolean {
+    return this.clock !== null;
   }
 
   /** Asks the engine for the best move and points it out: the piece is selected, its target ringed. */
@@ -601,6 +668,7 @@ export class AppController {
   get canUndo(): boolean {
     if (this.view.plies === 0) return false;
     if (this.mode === 'local') return true;
+    if (this.timed) return false;
     // Against the bot there must be a human move to take back.
     return this.game.history.some((m) => m.color === this.humanColor);
   }
@@ -630,6 +698,7 @@ export class AppController {
     this.resetBoard();
     this.refreshHighlights();
     this.feedback('tap', 0);
+    this.syncClock();
     this.maybeBotTurn();
   }
 
@@ -667,6 +736,7 @@ export class AppController {
   private finishGame(): void {
     const outcome = this.game.outcome;
     if (!outcome) return;
+    this.syncClock();
     this.persistence.clearSession();
     this.hasSavedGame = false;
     this.archiveGame(outcome);
@@ -711,6 +781,8 @@ export class AppController {
       outcome: { ...outcome },
       finalFen: this.game.fen,
     };
+    const clock = this.savedClock();
+    if (clock) entry.clock = clock;
     this.archivedId = entry.id;
     void this.history
       .archive(entry)
@@ -772,12 +844,116 @@ export class AppController {
 
   private save(): void {
     if (this.game.isOver) return;
+    const clock = this.savedClock();
     this.persistence.saveSession({
       mode: this.mode,
       humanColor: this.humanColor,
       level: this.level,
       game: this.game.serialize(),
+      ...(clock ? { clock } : {}),
     });
+  }
+
+  // ----------------------------------------------------------------- clock
+
+  private setUpClock(control: TimeControl | null): void {
+    clearTimeout(this.tickTimer);
+    this.timeControl = control;
+    this.clock = control ? createClock(control) : null;
+    this.lowTimeWarned = { w: false, b: false };
+    this.clockNow = performance.now();
+  }
+
+  private restoreClock(saved: SavedClock | undefined): void {
+    const control = timeControl(saved?.control);
+    this.setUpClock(control);
+    if (this.clock && saved) {
+      this.clock = { ...this.clock, remaining: { ...saved.remaining } };
+      this.lowTimeWarned = { w: saved.remaining.w < LOW_TIME_MS, b: saved.remaining.b < LOW_TIME_MS };
+    }
+  }
+
+  private savedClock(): SavedClock | null {
+    const { clock, timeControl: control } = this;
+    if (!clock || !control) return null;
+    const now = performance.now();
+    return { control: control.id, remaining: { w: timeLeft(clock, 'w', now), b: timeLeft(clock, 'b', now) } };
+  }
+
+  /**
+   * Clocks run on the game screen, in view, while the game is on. Each side's first move is free
+   * (the clocks start once both have moved). In a two-player game an open menu pauses them;
+   * against the bot they keep running.
+   */
+  private get clockShouldRun(): boolean {
+    if (!this.clock || this.screen !== 'game' || !this.visible || this.game.isOver) return false;
+    if (this.game.history.length < 2) return false;
+    if (this.mode === 'local' && this.dialog !== null && this.dialog !== 'promotion') return false;
+    return true;
+  }
+
+  /** Starts or stops the clocks to match the state of play. */
+  private syncClock(): void {
+    const clock = this.clock;
+    if (!clock) return;
+    const now = performance.now();
+    const want = this.clockShouldRun ? this.game.turn : null;
+    if (clock.running !== want) {
+      this.clock = want ? startClock(clock, want, now) : pauseClock(clock, now);
+      if (!want) this.save();
+    }
+    this.clockNow = now;
+    this.scheduleTick();
+  }
+
+  /** The mover's clock stops and gains the increment; then the right clock runs. */
+  private pressClock(mover: Color): void {
+    const clock = this.clock;
+    if (!clock) return;
+    if (clock.running === mover) this.clock = pressClock(clock, mover, performance.now(), false);
+    this.syncClock();
+  }
+
+  /** Wakes up when the shown time next changes (whole seconds, tenths at the end) or the flag falls. */
+  private scheduleTick(): void {
+    clearTimeout(this.tickTimer);
+    const clock = this.clock;
+    if (!clock?.running) return;
+    const side = clock.running;
+    const left = timeLeft(clock, side, performance.now());
+    if (left <= 0) {
+      this.timeOut(side);
+      return;
+    }
+    if (left < LOW_TIME_MS && !this.lowTimeWarned[side]) {
+      this.lowTimeWarned[side] = true;
+      if (this.mode === 'local' || side === this.humanColor) this.feedback('lowTime', 30);
+    }
+    this.tickTimer = setTimeout(
+      () => {
+        this.clockNow = performance.now();
+        this.scheduleTick();
+      },
+      nextTick(left) + 1,
+    );
+  }
+
+  private timeOut(side: Color): void {
+    if (this.game.isOver) return;
+    this.cancelBot();
+    this.pendingPromotion = null;
+    if (this.dialog === 'promotion') this.dialog = null;
+    this.game.flag(side);
+    this.view = buildView(this.game);
+    this.finishGame();
+  }
+
+  /** What a player strip shows of a clock, or null in an untimed game. */
+  clockView(color: Color): { ms: number; running: boolean; low: boolean } | null {
+    const clock = this.clock;
+    if (!clock) return null;
+    const ms = timeLeft(clock, color, this.clockNow);
+    return { ms, running: clock.running === color, low: ms < LOW_TIME_MS };
   }
 
   /** Puts the board in sync with the game without animating. */

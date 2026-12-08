@@ -104,6 +104,10 @@
           {/each}
         </div>
       </fieldset>
+      <button class="btn clock-choice" onclick={() => c.openDialog('clock', 'w')}>
+        <Icon name="clock" />
+        <span>{c.t('clock.label')}<small>{c.clockChoice?.id ?? c.t('clock.none')}</small></span>
+      </button>
       <button class="btn primary center start" onclick={() => c.startBotGame(level, color)}>
         <span>{c.t('setup.start')}<small>{c.levelName(level)} {c.levelLabel(level)}</small></span>
       </button>

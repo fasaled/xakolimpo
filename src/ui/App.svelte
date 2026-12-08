@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { AppController } from '../app/controller.svelte';
+  import ClockDialog from './dialogs/ClockDialog.svelte';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
   import GameMenuDialog from './dialogs/GameMenuDialog.svelte';
   import GameOverDialog from './dialogs/GameOverDialog.svelte';
@@ -37,6 +38,7 @@
 <PromotionDialog controller={c} />
 <GameOverDialog controller={c} />
 <InstallDialog controller={c} />
+<ClockDialog controller={c} />
 <ConfirmDialog
   controller={c}
   kind="confirmResign"

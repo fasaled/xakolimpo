@@ -27,7 +27,7 @@
       <Icon name="bot" />
       <span>{c.t('menu.vsBot')}<small>{c.t('menu.vsBotHint')}</small></span>
     </button>
-    <button class="btn" onclick={() => c.startLocalGame()}>
+    <button class="btn" onclick={() => c.openDialog('localStart', 'w')}>
       <Icon name="two" />
       <span>{c.t('menu.vsHuman')}<small>{c.t('menu.vsHumanHint')}</small></span>
     </button>

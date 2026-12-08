@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.use({ locale: 'en-US' });
-import { dragPiece, openFresh, playMove, plies, tapSquare, waitForPlies } from './helpers';
+import { dragPiece, openFresh, playMove, plies, tapSquare, waitForPlies, startTwoPlayers } from './helpers';
 
 test('plays a game against the bot and keeps it after a reload', async ({ page }) => {
   await openFresh(page);
@@ -27,7 +27,7 @@ test('plays a game against the bot and keeps it after a reload', async ({ page }
 
 test('two players on one device, with an illegal tap ignored', async ({ page }) => {
   await openFresh(page);
-  await page.getByRole('button', { name: /Two players/ }).click();
+  await startTwoPlayers(page);
   await tapSquare(page, 'e2');
   await tapSquare(page, 'e5'); // not a legal target: the selection is dropped
   expect(await plies(page)).toBe(0);
@@ -44,7 +44,7 @@ test('two players on one device, with an illegal tap ignored', async ({ page }) 
 
 test('drags a piece with the finger and captures', async ({ page }) => {
   await openFresh(page);
-  await page.getByRole('button', { name: /Two players/ }).click();
+  await startTwoPlayers(page);
   await dragPiece(page, 'e2', 'e4');
   await waitForPlies(page, 1);
   await dragPiece(page, 'd7', 'd5', true);
@@ -59,7 +59,7 @@ test('drags a piece with the finger and captures', async ({ page }) => {
 
 test('table mode: each side opens its own menu, facing them', async ({ page }) => {
   await openFresh(page);
-  await page.getByRole('button', { name: /Two players/ }).click();
+  await startTwoPlayers(page);
   await playMove(page, 'e2', 'e4');
   await page.getByRole('button', { name: 'Black’s menu' }).click();
   const dialog = page.getByRole('dialog');
@@ -82,7 +82,7 @@ test('table mode: each side opens its own menu, facing them', async ({ page }) =
 
 test("fool's mate ends the game with a result dialog", async ({ page }) => {
   await openFresh(page);
-  await page.getByRole('button', { name: /Two players/ }).click();
+  await startTwoPlayers(page);
   await playMove(page, 'f2', 'f3');
   await playMove(page, 'e7', 'e5');
   await playMove(page, 'g2', 'g4');

@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { openFresh, playMove } from './helpers';
+import { openFresh, playMove, startTwoPlayers } from './helpers';
 
 test.use({ locale: 'en-US' });
 
 test('checkmate: the beaten king falls before the result is shown', async ({ page }) => {
   await openFresh(page);
-  await page.getByRole('button', { name: /Two players/ }).click();
+  await startTwoPlayers(page);
   await playMove(page, 'f2', 'f3');
   await playMove(page, 'e7', 'e5');
   await playMove(page, 'g2', 'g4');

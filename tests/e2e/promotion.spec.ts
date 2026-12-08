@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { dragPiece, openFresh, playMove, tapSquare, waitForPlies } from './helpers';
+import { dragPiece, openFresh, playMove, tapSquare, waitForPlies, startTwoPlayers } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -16,7 +16,7 @@ const SETUP: [string, string][] = [
 
 async function reachPromotion(page: import('@playwright/test').Page): Promise<void> {
   await openFresh(page);
-  await page.getByRole('button', { name: /Two players/ }).click();
+  await startTwoPlayers(page);
   for (const [from, to] of SETUP) await playMove(page, from, to);
 }
 

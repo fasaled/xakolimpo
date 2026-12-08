@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
+  import { formatClock } from '../../core/clock';
   import { levelInfo } from '../../core/levels';
   import type { Color } from '../../core/types';
   import Board from '../components/Board.svelte';
@@ -36,6 +37,10 @@
       capturedLabel: c.t('game.captured'),
       menuLabel: c.t('game.menuOf', { side: c.sideName(color) }),
       onmenu: c.tableMode ? () => c.openDialog('gameMenu', color) : undefined,
+      clock: c.clockView(color),
+      clockLabel: c.clockView(color)
+        ? c.t('clock.left', { time: formatClock(c.clockView(color)?.ms ?? 0) })
+        : '',
     };
   }
 </script>
@@ -52,10 +57,12 @@
     <PlayerStrip {...strip(bottom)} />
     {#if !c.tableMode}
       <nav class="bar" aria-label={c.t('game.menu')}>
-        <button disabled={!c.canUndo} onclick={() => c.undo()}>
-          <Icon name="undo" />{c.t('game.undo')}
-        </button>
-        {#if c.mode === 'bot'}
+        {#if !(c.timed && c.mode === 'bot')}
+          <button disabled={!c.canUndo} onclick={() => c.undo()}>
+            <Icon name="undo" />{c.t('game.undo')}
+          </button>
+        {/if}
+        {#if c.mode === 'bot' && !c.timed}
           <button disabled={!c.canHint} aria-busy={c.hintPending} onclick={() => void c.showHint()}>
             <Icon name="hint" />{c.t('game.hint')}
           </button>

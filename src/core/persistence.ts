@@ -1,4 +1,5 @@
 import { GameState, type SavedGame } from './game';
+import { timeControl } from './clock';
 import { isLevelId, type LevelId } from './levels';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './settings';
 import type { Color } from './types';
@@ -33,6 +34,20 @@ export interface Session {
   humanColor: Color;
   level: LevelId;
   game: SavedGame;
+  clock?: SavedClock;
+}
+
+/** A game's clock between visits: its control and the time each side had left (stopped). */
+export interface SavedClock {
+  control: string;
+  remaining: Record<Color, number>;
+}
+
+export function isSavedClock(raw: unknown): raw is SavedClock {
+  if (!raw || typeof raw !== 'object') return false;
+  const c = raw as Partial<SavedClock>;
+  const ok = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+  return timeControl(c.control) !== null && ok(c.remaining?.w) && ok(c.remaining?.b);
 }
 
 export interface LevelRecord {
@@ -49,6 +64,8 @@ export interface Progress {
   onboardingDone: boolean;
   lastLevel: LevelId;
   lastColor: ColorChoice;
+  /** The last time control chosen (an id such as "5+3"), or null for no clock. */
+  lastClock: string | null;
   levels: Partial<Record<LevelId, LevelRecord>>;
 }
 
@@ -56,6 +73,7 @@ export const EMPTY_PROGRESS: Progress = {
   onboardingDone: false,
   lastLevel: 2,
   lastColor: 'w',
+  lastClock: null,
   levels: {},
 };
 
@@ -101,6 +119,7 @@ export class Persistence {
       if (!isLevelId(raw.level)) return null;
       if (!Array.isArray(raw.game?.moves) || typeof raw.game.initialFen !== 'string') return null;
       GameState.deserialize(raw.game); // validates every move
+      if (raw.clock !== undefined && !isSavedClock(raw.clock)) delete raw.clock;
       return raw;
     } catch {
       return null;
@@ -122,6 +141,7 @@ export class Persistence {
       onboardingDone: raw.onboardingDone === true,
       lastLevel: isLevelId(raw.lastLevel) ? raw.lastLevel : EMPTY_PROGRESS.lastLevel,
       lastColor: ['w', 'b', 'random'].includes(raw.lastColor) ? raw.lastColor : 'w',
+      lastClock: timeControl(raw.lastClock) ? raw.lastClock : null,
       levels: raw.levels && typeof raw.levels === 'object' ? raw.levels : {},
     };
   }

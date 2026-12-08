@@ -1,5 +1,6 @@
 import { GameState, type SavedGame } from './game';
 import { isLevelId, type LevelId } from './levels';
+import { isSavedClock, type SavedClock } from './persistence';
 import type { GameMode } from './persistence';
 import type { Color, Outcome, OutcomeReason, PieceOnSquare, PieceType, Square } from './types';
 
@@ -33,6 +34,8 @@ export interface ArchivedGame {
   outcome: Outcome;
   /** The final position (for the list's thumbnail); always rebuilt from the moves when read. */
   finalFen: string;
+  /** Timed games: the control and the time each side had left at the end. */
+  clock?: SavedClock;
   review?: StoredReview;
 }
 
@@ -57,6 +60,8 @@ const REASONS: readonly OutcomeReason[] = [
   'fifty-move',
   'insufficient-material',
   'resignation',
+  'timeout',
+  'timeout-draw',
 ];
 
 function isColor(v: unknown): v is Color {
@@ -92,6 +97,7 @@ export function sanitizeArchived(raw: unknown): ArchivedGame | null {
   const g = r.game;
   if (!g || typeof g.initialFen !== 'string' || !Array.isArray(g.moves)) return null;
   if (g.resigned !== undefined && !isColor(g.resigned)) return null;
+  if (g.flagged !== undefined && !isColor(g.flagged)) return null;
   let outcome: Outcome | null;
   let finalFen: string;
   try {
@@ -104,6 +110,7 @@ export function sanitizeArchived(raw: unknown): ArchivedGame | null {
   if (!outcome || !REASONS.includes(outcome.reason)) return null;
   const game: SavedGame = { initialFen: g.initialFen, moves: g.moves.map(String) };
   if (g.resigned) game.resigned = g.resigned;
+  if (g.flagged) game.flagged = g.flagged;
   const entry: ArchivedGame = {
     id: r.id,
     endedAt: r.endedAt,
@@ -114,6 +121,7 @@ export function sanitizeArchived(raw: unknown): ArchivedGame | null {
     outcome,
     finalFen,
   };
+  if (isSavedClock(r.clock)) entry.clock = { control: r.clock.control, remaining: { ...r.clock.remaining } };
   const review = sanitizeReview(r.review, g.moves.length + 1);
   if (review) entry.review = review;
   return entry;
