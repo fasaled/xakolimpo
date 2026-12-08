@@ -1,6 +1,9 @@
 export type Quality = 'low' | 'medium' | 'high';
 export type AnimSpeed = 'slow' | 'normal' | 'fast';
 export type LanguagePref = 'auto' | 'es' | 'en';
+/** Olympus by day or by night; 'auto' follows the system's light/dark preference. */
+export type ThemePref = 'auto' | 'day' | 'night';
+export type Theme = 'day' | 'night';
 
 export interface Settings {
   sound: boolean;
@@ -9,6 +12,7 @@ export interface Settings {
   animSpeed: AnimSpeed;
   showLegal: boolean;
   language: LanguagePref;
+  theme: ThemePref;
   /** Hot-seat: rotate the camera to the side to move. */
   hotseatRotate: boolean;
 }
@@ -20,6 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
   animSpeed: 'normal',
   showLegal: true,
   language: 'auto',
+  theme: 'auto',
   hotseatRotate: true,
 };
 
@@ -39,8 +44,14 @@ export function sanitizeSettings(raw: unknown): Settings {
     animSpeed: oneOf(r.animSpeed, ['slow', 'normal', 'fast'], d.animSpeed),
     showLegal: bool(r.showLegal, d.showLegal),
     language: oneOf(r.language, ['auto', 'es', 'en'], d.language),
+    theme: oneOf(r.theme, ['auto', 'day', 'night'], d.theme),
     hotseatRotate: bool(r.hotseatRotate, d.hotseatRotate),
   };
+}
+
+export function resolveTheme(pref: ThemePref, systemPrefersDark: boolean): Theme {
+  if (pref === 'auto') return systemPrefersDark ? 'night' : 'day';
+  return pref;
 }
 
 /** Multiplier applied to animation durations. */

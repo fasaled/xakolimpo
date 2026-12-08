@@ -1,6 +1,6 @@
 {
   "name": "xakolimpo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Voxel Greek-mythology 3D chess. Mobile-first, offline PWA.",
   "license": "GPL-3.0-or-later",
@@ -22,7 +22,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "icons": "pwa-assets-generator",
-    "licenses:check": "node scripts/check-licenses.mjs"
+    "licenses:check": "node scripts/check-licenses.mjs",
+    "check": "npm run licenses:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e"
   },
   "dependencies": {
     "chess.js": "1.4.0",

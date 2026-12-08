@@ -3,11 +3,27 @@
   import Icon from '../components/Icon.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
+  let heading: HTMLHeadingElement;
+
+  // Keep the 3D wordmark over the heading as the layout changes.
+  $effect(() => {
+    const place = () => {
+      const r = heading.getBoundingClientRect();
+      c.placeLogo({ top: r.top, bottom: r.bottom, width: Math.min(r.width, window.innerWidth * 0.9) });
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(heading);
+    return () => {
+      observer.disconnect();
+      c.placeLogo(null);
+    };
+  });
 </script>
 
 <main class="menu">
   <header class="title">
-    <h1>Xakolimpo</h1>
+    <h1 bind:this={heading}>Xakolimpo</h1>
     <p>{c.t('app.tagline')}</p>
   </header>
 
@@ -58,6 +74,13 @@
       0 3px 0 var(--obsidian),
       0 -3px 0 var(--obsidian),
       3px 6px 0 var(--obsidian);
+  }
+
+  /* When the voxel wordmark is drawn in the 3D scene, the heading stays for screen readers
+     and keeps its space, but is not painted twice. */
+  :global(:root[data-webgl]) h1 {
+    color: transparent;
+    text-shadow: none;
   }
 
   .title p {

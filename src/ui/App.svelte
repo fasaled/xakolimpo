@@ -27,7 +27,9 @@
       return;
     }
     c.attachScene(scene);
+    document.documentElement.dataset.webgl = 'on';
     return () => {
+      delete document.documentElement.dataset.webgl;
       c.detachScene();
       scene.dispose();
     };

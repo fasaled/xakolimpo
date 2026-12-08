@@ -8,6 +8,7 @@
   <img src="docs/screenshots/menu.png" width="240" alt="Main menu over the voxel board">
   <img src="docs/screenshots/levels.png" width="240" alt="Opponent ladder with an Elo estimate next to every level">
   <img src="docs/screenshots/game.png" width="240" alt="A game in progress with the legal moves of a pawn highlighted">
+  <img src="docs/screenshots/night.png" width="240" alt="The same game by night, under a starry sky">
 </p>
 
 ## Features
@@ -19,6 +20,8 @@
 - **Works offline** and installs as an app on Android and iOS. Updates are only applied when you choose, and never interrupt a game.
 - **Private by design**: no accounts, no analytics, no network requests while you play. Everything runs on your device.
 - **Spanish and English**, picked from your browser language, with a manual override.
+- **Olympus by day or by night**: the sky, lighting and stars follow your system's light/dark setting, or your choice.
+- **Original voxel art**: Olympus (marble and gold) against the Underworld (obsidian and Styx fire), a temple board with coordinates, floating ruins and braziers. Every model is generated from code.
 - Settings for sound, haptics, graphics quality, animation speed and legal-move hints. Respects `prefers-reduced-motion`.
 
 ## How it works
@@ -45,13 +48,11 @@ npm run build        # production build in dist/
 npm run preview      # serve dist/ on http://localhost:4173
 ```
 
-Checks (all run in CI):
+Checks (run locally before every commit; there is no CI):
 
 ```sh
-npm run lint && npm run typecheck && npm test && npm run build
 npx playwright install chromium   # once
-npm run test:e2e                  # mobile end-to-end tests (Pixel 7 and iPhone viewports)
-npm run licenses:check            # dependency licences are GPL-3.0 compatible
+npm run check                     # licences, lint, typecheck, unit tests, build and mobile e2e tests
 ```
 
 `dist/` is a plain static site with relative paths: it can be served from any static host or sub-path, with no special headers.

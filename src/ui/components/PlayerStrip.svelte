@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Color, PieceType } from '../../core/types';
+  import type { LevelId } from '../../core/levels';
+  import { LEVEL_PIXELS, pixelPath } from '../pixels';
   import PieceIcon from './PieceIcon.svelte';
 
   let {
@@ -12,6 +14,7 @@
     captured,
     capturedLabel,
     position,
+    level,
   }: {
     color: Color;
     name: string;
@@ -23,13 +26,23 @@
     captured: PieceType[];
     capturedLabel: string;
     position: 'top' | 'bottom';
+    /** For the bot: its level's sigil instead of a king. */
+    level?: LevelId;
   } = $props();
 
   const capturedColor = $derived<Color>(color === 'w' ? 'b' : 'w');
 </script>
 
 <section class="strip {position}" class:active class:check data-color={color} aria-label={name}>
-  <span class="sigil"><PieceIcon type="k" {color} size={30} /></span>
+  <span class="sigil">
+    {#if level}
+      <svg width="28" height="28" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges">
+        <path d={pixelPath(LEVEL_PIXELS[level])} fill={color === 'w' ? 'var(--marble)' : 'var(--styx)'} />
+      </svg>
+    {:else}
+      <PieceIcon type="k" {color} size={30} />
+    {/if}
+  </span>
   <span class="who">
     <span class="name">
       {name}{#if detail}<span class="detail">{detail}</span>{/if}

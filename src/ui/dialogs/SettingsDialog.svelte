@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
-  import type { AnimSpeed, LanguagePref, Quality } from '../../core/settings';
+  import type { AnimSpeed, LanguagePref, Quality, ThemePref } from '../../core/settings';
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
   import Segmented from '../components/Segmented.svelte';
@@ -41,6 +41,17 @@
         options={onOff}
         value={s.showLegal}
         onchange={(v) => c.updateSettings({ showLegal: v === true })}
+      />
+      <Segmented
+        legend={c.t('settings.theme')}
+        name="theme"
+        options={[
+          { value: 'auto', label: c.t('settings.theme.auto') },
+          { value: 'day', label: c.t('settings.theme.day') },
+          { value: 'night', label: c.t('settings.theme.night') },
+        ]}
+        value={s.theme}
+        onchange={(v) => c.updateSettings({ theme: v as ThemePref })}
       />
       <Segmented
         legend={c.t('settings.quality')}

@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v0.1.0 cerrada; siguiente iteración: v0.2 (arte).
+> Estado: **VALIDADO** (2026-12-07). v0.2.0 cerrada (2026-12-08); siguiente iteración: v0.3 (animación y game feel).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -26,7 +26,7 @@ Ajedrez 3D de estética voxel ambientado en la mitología griega. PWA móvil-fir
 | Persistencia | `localStorage` (FEN inicial + lista de jugadas + config), con versión de esquema | Datos pequeños y síncronos: se guarda tras cada jugada y se restaura al abrir | IndexedDB (innecesario por ahora) |
 | Tests | **Vitest** (unidad/integración) + **Playwright** (e2e en viewport móvil, incluido offline) | Rápidos, nativos de Vite; Playwright emula Pixel/iPhone y permite capturas para README | Jest (peor integración con Vite), Cypress (más pesado) |
 | Calidad | ESLint (flat config) + Prettier + `tsc`/`svelte-check` | Estándar | — |
-| CI | **GitHub Actions**: lint → typecheck → test → build → e2e en cada push/PR | Gratis, integrado | — |
+| Comprobaciones | **En local**, sin CI: licencias → lint → typecheck → test → build → e2e antes de cada commit | Aplicación personal; sin coste ni mantenimiento de CI | GitHub Actions (descartado por decisión del usuario) |
 | Despliegue | **Vercel** construyendo desde el código fuente (`npm run build` → `dist/`), conectado al repo de GitHub | Decisión del usuario. **Sin dependencias ni configuración específicas de Vercel** (ni `@vercel/*`, ni analíticas): `dist/` sirve igual en cualquier hosting estático | GitHub Pages (propuesta inicial) |
 | i18n | Módulo propio mínimo (diccionarios tipados es/en); idioma automático según `navigator.languages`, con cambio manual en Ajustes que se guarda | Dos idiomas no justifican una librería; con tipos, una clave que falte da error de compilación | i18next (demasiado para 2 idiomas) |
 
@@ -96,7 +96,7 @@ un bot mínimo en JS, sin Stockfish (nivel 1 y respaldo mientras se descarga el 
   En móvil, con poco tiempo por jugada, la fuerza real será algo menor; se compensa en la
   calibración.
 - Por debajo de 1320 no hay ancla oficial. **Calibración automática**: un script (`npm run
-  calibrate`, fuera de CI por duración) juega cientos de partidas rápidas entre niveles
+  calibrate`, aparte de los tests por duración) juega cientos de partidas rápidas entre niveles
   adyacentes y contra `UCI_Elo 1320`, calcula las diferencias de Elo (modelo logístico) y ajusta
   temperatura y despistes hasta que la escalera quede espaciada unos 200 puntos. Los
   resultados se guardan en `src/engine/levels.ts` y se documentan aquí.
@@ -256,6 +256,18 @@ Descartadas: `web-games`/`mobile-games` (sickn33), demasiado genéricas y sin na
 cubran las anteriores; `game-ux-ui-skill` (SillyToolValley), su método consiste en copiar
 pantallas de juegos ya publicados, lo que choca con «inspirado en, nunca copiado».
 
+**Instalación (no se versionan; `.claude/skills/` está en `.gitignore`).** Versiones auditadas:
+- `majidmanzarpour/threejs-game-skills` @ `8cbda8b` (MIT): copiar solo las seis carpetas de la tabla.
+- `gamedev-skills/awesome-gamedev-agent-skills` @ `38c4a02` (Apache-2.0): copiar solo las seis de la tabla.
+- Copiar también sus ficheros LICENSE junto a las skills y anotar la procedencia en
+  `.claude/skills/SOURCES.md`.
+- Auditoría del 2026-12-07: sin instrucciones maliciosas. **Edición obligatoria** tras instalar:
+  en `threejs-aaa-graphics-builder/SKILL.md`, borrar el párrafo que ordena sondear credenciales
+  de APIs y usar por defecto generadores externos de pago.
+- Si se instala otra versión, repetir la auditoría antes de usarlas.
+- `frontend-design`, `modern-web-guidance` y `webapp-testing` son plugins de Claude Code a nivel
+  de usuario: hay que tenerlos instalados en cada ordenador.
+
 Las instrucciones del usuario y este plan prevalecen sobre las de las skills. Por ejemplo, la
 pauta de `threejs-game-director` de «no cerrar turno hasta llegar al nivel premium» no se aplica:
 mandan las iteraciones validadas.
@@ -266,7 +278,7 @@ mandan las iteraciones validadas.
 - Dependencias previstas y compatibilidad con GPL-3:
   - Stockfish (GPL-3) ✔ — se distribuye su WASM; incluimos aviso, licencia y enlace al código fuente correspondiente. Verificar también la licencia de la red NNUE incluida.
   - chess.js (BSD-2) ✔, Three.js (MIT) ✔, Svelte (MIT) ✔, Workbox (MIT) ✔, fuente OFL ✔.
-- `THIRD_PARTY_NOTICES.md` generado/revisado en CI (comprobación de licencias de dependencias de producción con una lista permitida).
+- `THIRD_PARTY_NOTICES.md` revisado en local con `npm run licenses:check` (comprobación de licencias de dependencias de producción con una lista permitida).
 - `ASSETS.md` documenta el origen de cada asset (casi todo generado por código).
 - Nada de nombres, texturas, sonidos, fuentes ni logos de Minecraft/Mojang.
 
@@ -282,7 +294,7 @@ mandan las iteraciones validadas.
 | Peculiaridades de iOS (sin aviso de instalación, audio solo tras gesto, sin `navigator.vibrate`) | Pantalla de ayuda «Añadir a pantalla de inicio» en iOS; desbloqueo de audio en primer toque; la háptica será solo Android (limitación de la plataforma) |
 | Legibilidad de piezas voxel a tamaño pequeño | Siluetas validadas con capturas a 360 px antes de añadir detalle; cámara y escala ajustadas para vertical |
 | Cachés de SW que rompen una partida | Actualización solo por acción del usuario; estado persistido y versionado |
-| Licencias de dependencias | Comprobación automática en CI + aviso de terceros |
+| Licencias de dependencias | `npm run licenses:check` en local + aviso de terceros |
 
 ## 7. Hoja de ruta
 
@@ -290,7 +302,7 @@ Cada iteración cierra con: tests en verde, build limpia, revisión visual en vi
 móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
 
 - **v0.1 — Jugable de punta a punta** (arte provisional)
-  Andamiaje (Vite/TS/Svelte/Three), licencias, README/CONTRIBUTING, CI. Núcleo de reglas
+  Andamiaje (Vite/TS/Svelte/Three), licencias, README/CONTRIBUTING. Núcleo de reglas
   con tests (perft, posiciones especiales, tablas). Tablero 3D y piezas voxel provisionales,
   tocar-tocar con resaltado de jugadas legales y último movimiento, indicador de turno y jaque.
   Bot (Stockfish en worker + muestreo guiado + bot mínimo; los 10 niveles con Elo provisional), elección de color. Hot-seat con
@@ -326,13 +338,68 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
 10. CSP solo en la build (meta inyectada por plugin de Vite): `default-src 'self'`,
     `'wasm-unsafe-eval'` para Stockfish. En dev no se aplica porque rompe el HMR.
 11. Pantallas de arranque de iOS solo en vertical, y fuera del precache (iOS las lee al instalar).
+12. **Sin CI** (2026-12-07): aplicación personal; todas las comprobaciones se hacen en local antes
+    de cada commit. Repo en GitHub, privado hasta terminar el desarrollo.
+13. (v0.2) Legibilidad medida con `scripts/legibility.mjs`: todas las piezas en el centro del
+    tablero, captura a 360 px de ancho, en gris y desenfocada. Se repite en cada cambio de arte.
+14. (v0.2) La niebla empieza detrás del tablero (se calcula con la distancia de la cámara): antes
+    aclaraba las piezas del fondo, que son las negras.
+15. (v0.2) Casillas claras de arenisca (`#DCC084`), más oscuras que el mármol: en gris las piezas
+    blancas ya no se funden con ellas. Las oscuras siguen siendo verde serpentina.
+16. (v0.2) El rey conserva la cruz (legibilidad); el tema va en la corona: laurel en las blancas y
+    corona de pinchos de bronce en las negras.
+17. (v0.2) El entorno (islas, ruinas, braseros) solo anima llamas y motas mientras la cámara gira
+    en el menú; en partida la escena sigue siendo estática y se dibuja bajo demanda.
+18. (v0.2) Tema de día y de noche (`Ajustes › Cielo`: automático según el sistema, día o noche).
+    Cambian el cielo, la luz, las estrellas, el fondo de los menús y el `theme-color`; los
+    paneles siguen siendo de mármol para que se lean igual.
+19. (v0.2) El logotipo en vóxeles se dibuja en la escena, unido a la cámara, encima del `<h1>`
+    real (que se mantiene para lectores de pantalla y como respaldo sin WebGL).
+
+## 8 bis. Cómo retomar el trabajo (otro ordenador o sesión nueva)
+
+1. `git clone https://github.com/fasaled/xakolimpo.git` (repo **privado** hasta terminar el desarrollo).
+2. Node.js ≥ 22. Luego `npm install` y `npx playwright install chromium`. El motor
+   (`public/engine/`) se copia solo desde `node_modules` al hacer `npm run dev` o `npm run build`.
+3. Reinstalar las skills de agente según §4 ter (opcional, pero se usan como guía).
+4. Comprobar que todo está en verde: `npm run check`.
+5. Siguiente iteración: la primera de §7 que no figure en el registro (§9). Empezar por la
+   lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v0.2.0 — Arte (2026-12-08)
+
+**Hecho**
+- Piezas definitivas (dirección A): hoplita con casco de visera en T y penacho, columna dórica,
+  Pegaso con alas y crin de oro / corcel de Hades con crin del Estigia y bridas de bronce, oráculo
+  con mitra, diadema, rey con laurel (blancas) o corona de pinchos (negras). Base con anillo de
+  oro y banda sombreada que las separa de la casilla. Un 7 % más grandes.
+- Tablero: casillas de arenisca y serpentina, coordenadas en relieve en el marco (orientadas a
+  cada jugador), greca en los laterales y borde interior teñido con el color del turno.
+- Jugadas legales en fuego del Estigia con borde oscuro, más grandes (se ven en ambas casillas).
+- Entorno: islas flotantes con ruinas de templo, braseros con fuego de oro (lado blanco) y del
+  Estigia (lado negro), motas de luz en el menú, estrellas de noche.
+- Cámara: el tablero ocupa todo el ancho (antes encuadraba el plinto entero); niebla corregida.
+- Logotipo «XAKOLIMPO» en vóxeles sobre el menú, anclado al título real.
+- Tema de día y de noche (escena y UI), con ajuste nuevo.
+- Sello pixelado para cada nivel (brote, cayado, escudo, antorcha, espada, estrella, monte,
+  ojo, templo, rayo), también en la franja del bot durante la partida.
+- `scripts/legibility.mjs` (prueba de legibilidad) y capturas de noche en `scripts/screenshots.mjs`.
+- Tests: 65 unitarios y los 5 flujos e2e × 2 dispositivos, en verde.
+
+**Pendiente / conocido**
+- Arrastrar piezas, captura que estalla en vóxeles, secuencia de final, búho y tutorial (v0.3).
+- De noche, las piezas negras sobre casillas oscuras tienen menos contraste que de día (las
+  salvan los ribetes del Estigia); revisar en dispositivo real.
+- El bundle principal sube a ~201 kB gzip (antes ~190): dividir Three.js en v1.0.
+- Iconos de la PWA sin cambios desde la v0.1 (siguen siendo válidos con el arte nuevo).
+- Prueba en dispositivos reales pendiente.
 
 ### v0.1.0 — Jugable de punta a punta (2026-12-07)
 
 **Hecho**
-- Andamiaje Vite 8 + Svelte 5 + TS 6 + Three.js; ESLint/Prettier; CI en GitHub Actions
+- Andamiaje Vite 8 + Svelte 5 + TS 6 + Three.js; ESLint/Prettier; comprobaciones en local
   (licencias, lint, typecheck, unit, build, e2e).
 - Núcleo `GameState` sobre chess.js con todas las reglas y fin de partida; perft en 5 posiciones.
 - Bot: Stockfish 19 lite (un hilo, WASM) en worker; escalera de 10 niveles (aleatorio sesgado,

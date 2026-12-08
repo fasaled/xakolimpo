@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
-  import { levelInfo } from '../../core/levels';
+  import { levelInfo, type LevelId } from '../../core/levels';
   import type { Color } from '../../core/types';
   import Icon from '../components/Icon.svelte';
   import PlayerStrip from '../components/PlayerStrip.svelte';
@@ -12,10 +12,10 @@
   );
   const top = $derived<Color>(bottom === 'w' ? 'b' : 'w');
 
-  function nameOf(color: Color): { name: string; detail?: string } {
+  function nameOf(color: Color): { name: string; detail?: string; level?: LevelId } {
     if (c.mode === 'local') return { name: c.sideName(color) };
     if (color === c.humanColor) return { name: c.t('game.you') };
-    return { name: c.levelName(c.level), detail: levelInfo(c.level).eloLabel };
+    return { name: c.levelName(c.level), detail: levelInfo(c.level).eloLabel, level: c.level };
   }
 
   function statusOf(color: Color): string {

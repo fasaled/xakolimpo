@@ -22,8 +22,10 @@ npm run dev
 Before opening a pull request, run:
 
 ```sh
-npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e
+npm run check
 ```
+
+There is no CI: these checks run locally.
 
 - Rule changes in `src/core/` or `src/engine/` need unit tests (Vitest).
 - Critical user flows are covered by Playwright tests in mobile viewports (`tests/e2e/`).

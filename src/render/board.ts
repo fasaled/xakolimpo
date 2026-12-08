@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { createRng } from '../engine/rng';
 import { PALETTE } from './palette';
+import { COORD_GLYPHS, type Glyph } from './glyphs';
 import { meshVoxels, VoxelGrid } from './voxel';
 
 /**
@@ -63,16 +64,52 @@ function frameAndPlinth(): VoxelGrid {
   g.box(2, 2, 2, N - 3, 3, N - 3, PALETTE.plinth);
   g.box(4, 4, 4, N - 5, 7, N - 5, PALETTE.frame);
   g.box(8, 6, 8, N - 9, 7, N - 9, null); // the tiles sit here
-  // Gold border with a simple key pattern on the frame's top.
+  // Greek key band on the frame's outer faces, between two gold lines; the top line
+  // also edges the frame's upper surface, where the coordinates are.
   for (let u = 4; u < N - 4; u++) {
     for (let v = 0; v < 4; v++) {
-      const onPattern = v === 0 || v === 3 ? u % 2 === 0 : (u + v) % 4 < 2;
-      if (!onPattern) continue;
-      g.set(u, 7, 4 + v, PALETTE.gold);
-      g.set(u, 7, N - 5 - v, PALETTE.gold);
-      g.set(4 + v, 7, u, PALETTE.gold);
-      g.set(N - 5 - v, 7, u, PALETTE.gold);
+      const on = v === 0 || v === 3 || (v === 2 ? u % 4 < 2 : (u + 2) % 4 < 2);
+      const color = on ? PALETTE.gold : PALETTE.frameEdge;
+      g.set(u, 4 + v, 4, color);
+      g.set(u, 4 + v, N - 5, color);
+      g.set(4, 4 + v, u, color);
+      g.set(N - 5, 4 + v, u, color);
     }
+  }
+  return g;
+}
+
+/**
+ * Raised file and rank labels on the frame, like a real board: files along the near
+ * and far edges, ranks along the left and right, each upright for the player nearest.
+ */
+function coordinates(): VoxelGrid {
+  const step = 0.0625;
+  const n = 144; // covers -4.5..4.5
+  const g = new VoxelGrid(n, 1, n);
+  const cell = (w: number) => Math.floor((w + 4.5) / step);
+  const stamp = (glyph: Glyph, wx: number, wz: number, flipped: boolean) => {
+    const cx = cell(wx);
+    const cz = cell(wz);
+    glyph.forEach((row, r) =>
+      [...row].forEach((ch, c) => {
+        if (ch !== '#') return;
+        // Seen from +Z (white), "up" on screen is -Z; black sees it turned 180°.
+        const x = flipped ? cx + 1 - c : cx - 1 + c;
+        const z = flipped ? cz + 2 - r : cz - 2 + r;
+        g.set(x, 0, z, PALETTE.coordinates);
+      }),
+    );
+  };
+  for (let i = 0; i < 8; i++) {
+    const file = COORD_GLYPHS['abcdefgh'[i]!]!;
+    const rank = COORD_GLYPHS[String(i + 1)]!;
+    const { x } = squareCenter(i, 0);
+    const { z } = squareCenter(0, i);
+    stamp(file, x, 4.25, false);
+    stamp(file, x, -4.25, true);
+    stamp(rank, -4.25, z, false);
+    stamp(rank, 4.25, z, true);
   }
   return g;
 }
@@ -109,7 +146,11 @@ export function buildBoardWorld(): BoardWorld {
   plinth.position.y = -1;
   plinth.receiveShadow = true;
   group.add(plinth);
-  disposables.push(plinthGeometry, voxelMaterial);
+  const coordsGeometry = meshVoxels(coordinates(), { voxelSize: 0.0625, jitter: 0 });
+  const coords = new Mesh(coordsGeometry, voxelMaterial);
+  coords.scale.y = 0.5; // a low relief
+  group.add(coords);
+  disposables.push(plinthGeometry, coordsGeometry, voxelMaterial);
 
   const tileTexture = noiseTexture(16, 7, 0.86, 1);
   const tileGeometry = new BoxGeometry(1, 0.25, 1);

@@ -8,12 +8,15 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
   Raycaster,
   RingGeometry,
+  Shape,
+  ShapeGeometry,
+  Path,
   Scene,
   Vector2,
   Vector3,
@@ -31,6 +34,8 @@ import {
   type Square,
 } from '../core/types';
 import { buildBoardWorld, skyTexture, squareCenter, type BoardWorld } from './board';
+import { buildEnvironment, type Environment } from './environment';
+import { buildLogo } from './logo';
 import { PALETTE } from './palette';
 import { disposePieceGeometries, pieceGeometry } from './pieces';
 import { easeInOutCubic, easeOutBack, easeOutCubic, Tweens } from './tween';
@@ -46,6 +51,24 @@ const NO_HIGHLIGHTS: Highlights = { selected: null, targets: [], lastMove: null,
 
 const PIXEL_RATIO: Record<Quality, number> = { low: 1, medium: 1.5, high: 2 };
 const SHADOW_SIZE: Record<Quality, number> = { low: 0, medium: 1024, high: 2048 };
+
+/** Scene lighting and sky for each theme (PLAN.md §4 bis: Olympus by day and by night). */
+const THEMES = {
+  day: {
+    skyTop: PALETTE.sky,
+    skyBottom: PALETTE.skyLight,
+    hemi: [0xdff2ff, 0x9c8a66, 1.15],
+    sun: [0xfff1d6, 2.6],
+  },
+  night: {
+    skyTop: PALETTE.nightTop,
+    skyBottom: PALETTE.nightBottom,
+    hemi: [0xa9b2ff, 0x4a3f6a, 1.3],
+    sun: [0xcfdcff, 2.2],
+  },
+} as const;
+
+export type SceneTheme = keyof typeof THEMES;
 
 const ELEVATION = (57 * Math.PI) / 180;
 const FOV = 38;
@@ -66,9 +89,13 @@ export class BoardScene {
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(FOV, 1, 0.1, 100);
-  private readonly sun = new DirectionalLight(0xfff1d6, 2.1);
+  private readonly sun = new DirectionalLight(0xfff1d6, 2.6);
+  private readonly hemi = new HemisphereLight(0xdff2ff, 0x9c8a66, 1.15);
   private readonly world: BoardWorld;
-  private readonly sky: Texture;
+  private readonly environment: Environment;
+  private readonly logo = buildLogo();
+  private readonly skies: Record<SceneTheme, Texture>;
+  private readonly turnEdge: Mesh<ShapeGeometry, MeshBasicMaterial>;
   private readonly piecesGroup = new Group();
   private readonly overlayGroup = new Group();
   private readonly pieceMaterial = new MeshLambertMaterial({ vertexColors: true });
@@ -86,22 +113,28 @@ export class BoardScene {
   private animFactor = 1;
   private checkPulseUntil = 0;
   private checkSquare: Square | null = null;
+  private logoVisible = false;
+  /** Where the logo goes, in CSS pixels relative to the canvas (the page heading's box). */
+  private logoAnchor: { centerY: number; height: number; maxWidth: number } | null = null;
   private pointerStart: { x: number; y: number; id: number } | null = null;
   private disposed = false;
 
   constructor(private readonly container: HTMLElement) {
     this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'default' });
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.shadowMap.type = PCFShadowMap;
     const canvas = this.renderer.domElement;
     canvas.classList.add('board-canvas');
     canvas.setAttribute('aria-hidden', 'true');
     container.appendChild(canvas);
 
-    this.sky = skyTexture(PALETTE.sky, PALETTE.skyLight);
-    this.scene.background = this.sky;
-    this.scene.fog = new Fog(new ThreeColor(PALETTE.skyLight), 16, 34);
+    this.skies = {
+      day: skyTexture(THEMES.day.skyTop, THEMES.day.skyBottom),
+      night: skyTexture(THEMES.night.skyTop, THEMES.night.skyBottom),
+    };
+    this.scene.background = this.skies.day;
+    this.scene.fog = new Fog(new ThreeColor(PALETTE.skyLight), 30, 60);
 
-    this.scene.add(new HemisphereLight(0xdff2ff, 0x9c8a66, 1.5));
+    this.scene.add(this.hemi);
     this.sun.position.set(-4, 10, 6);
     const shadowCam = this.sun.shadow.camera;
     shadowCam.left = shadowCam.bottom = -6;
@@ -112,7 +145,19 @@ export class BoardScene {
     this.scene.add(this.sun);
 
     this.world = buildBoardWorld();
-    this.scene.add(this.world.group, this.piecesGroup, this.overlayGroup);
+    this.environment = buildEnvironment();
+    this.turnEdge = createTurnEdge();
+    this.scene.add(
+      this.world.group,
+      this.environment.group,
+      this.turnEdge,
+      this.piecesGroup,
+      this.overlayGroup,
+    );
+    // The logo rides with the camera so it stays put on screen while the board orbits.
+    this.logo.mesh.visible = false;
+    this.camera.add(this.logo.mesh);
+    this.scene.add(this.camera);
 
     canvas.addEventListener('pointerdown', this.handlePointerDown);
     canvas.addEventListener('pointerup', this.handlePointerUp);
@@ -148,6 +193,47 @@ export class BoardScene {
   /** Multiplier for animation durations; 0 disables animation (reduced motion). */
   setAnimFactor(factor: number): void {
     this.animFactor = factor;
+  }
+
+  /** Day or night sky and lighting. */
+  setTheme(theme: SceneTheme): void {
+    const t = THEMES[theme];
+    this.scene.background = this.skies[theme];
+    (this.scene.fog as Fog).color.setHex(t.skyBottom);
+    this.hemi.color.setHex(t.hemi[0]);
+    this.hemi.groundColor.setHex(t.hemi[1]);
+    this.hemi.intensity = t.hemi[2];
+    this.sun.color.setHex(t.sun[0]);
+    this.sun.intensity = t.sun[1];
+    this.environment.setNight(theme === 'night');
+    this.requestRender();
+  }
+
+  /** Tints the board's inner edge with the colour of the side to move (null: neutral). */
+  setTurn(color: Color | null): void {
+    this.turnEdge.material.color.setHex(
+      color === 'w' ? PALETTE.gold : color === 'b' ? PALETTE.styx : PALETTE.frameEdge,
+    );
+    this.requestRender();
+  }
+
+  /** Places the wordmark over a page element (the menu's heading), in viewport pixels. */
+  setLogoAnchor(rect: { top: number; bottom: number; width: number } | null): void {
+    const canvasTop = this.renderer.domElement.getBoundingClientRect().top;
+    this.logoAnchor = rect && {
+      centerY: (rect.top + rect.bottom) / 2 - canvasTop,
+      height: rect.bottom - rect.top,
+      maxWidth: rect.width,
+    };
+    this.updateCamera();
+    this.requestRender();
+  }
+
+  /** Shows the voxel wordmark (main menu only). */
+  setLogoVisible(visible: boolean): void {
+    this.logoVisible = visible;
+    this.updateCamera();
+    this.requestRender();
   }
 
   /** Slowly circles the board (menu backdrop). */
@@ -306,7 +392,15 @@ export class BoardScene {
     }
     if (h.selected) add(k.square, k.selected, h.selected, 0.006);
     if (h.check) add(k.square, k.check, h.check, 0.008);
-    for (const t of h.targets) add(t.capture ? k.ring : k.dot, k.target, t.square, 0.01);
+    for (const t of h.targets) {
+      if (t.capture) {
+        add(k.ringOuter, k.targetEdge, t.square, 0.01);
+        add(k.ring, k.target, t.square, 0.012);
+      } else {
+        add(k.dotOuter, k.targetEdge, t.square, 0.01);
+        add(k.dot, k.target, t.square, 0.012);
+      }
+    }
 
     if (h.check && h.check !== this.checkSquare)
       this.checkPulseUntil = performance.now() + 1600 * Math.max(this.animFactor, 0);
@@ -360,7 +454,8 @@ export class BoardScene {
   private updateCamera(): void {
     const vHalf = (FOV * Math.PI) / 360;
     const hHalf = Math.atan(Math.tan(vHalf) * this.camera.aspect);
-    const boardHalf = 4.75;
+    // The tiles plus most of the frame (coordinates included); the outer plinth may crop.
+    const boardHalf = 4.45;
     // Distance so the board fits the width, and its (foreshortened) depth fits the height.
     const byWidth = boardHalf / Math.tan(hHalf) + boardHalf * Math.cos(ELEVATION);
     const byHeight =
@@ -374,6 +469,21 @@ export class BoardScene {
     );
     this.camera.lookAt(0, 0.15, 0);
     this.camera.updateProjectionMatrix();
+    // Fog only softens the distant scenery, never the board.
+    const fog = this.scene.fog as Fog;
+    fog.near = d + 6;
+    fog.far = d + 40;
+    if (this.logoVisible && this.logoAnchor) {
+      // Convert the anchor box from pixels to the plane L units in front of the camera.
+      const L = 4;
+      const halfH = L * Math.tan(vHalf);
+      const px = (2 * halfH) / Math.max(1, this.container.clientHeight); // world units per pixel
+      const a = this.logoAnchor;
+      const width = Math.min(a.height * 1.15 * this.logo.aspect, a.maxWidth) * px;
+      this.logo.mesh.scale.setScalar(width);
+      this.logo.mesh.position.set(0, halfH - a.centerY * px, -L);
+    }
+    this.logo.mesh.visible = this.logoVisible && this.logoAnchor !== null;
   }
 
   readonly requestRender = (): void => {
@@ -386,7 +496,11 @@ export class BoardScene {
     const dt = this.lastFrame ? Math.min(0.1, (now - this.lastFrame) / 1000) : 0;
     this.lastFrame = now;
     this.tweens.step(now);
-    if (this.idleOrbit) this.azimuth += dt * 0.12;
+    if (this.idleOrbit) {
+      this.azimuth += dt * 0.12;
+      this.environment.update(now);
+      this.logo.mesh.rotation.x = 0.06 * Math.sin(now / 1400);
+    }
 
     const pulsing = this.checkSquare !== null && now < this.checkPulseUntil;
     this.overlay.check.opacity = pulsing ? 0.45 + 0.3 * Math.sin(now / 90) : 0.6;
@@ -446,20 +560,55 @@ export class BoardScene {
     canvas.removeEventListener('webglcontextlost', this.handleContextLost);
     canvas.removeEventListener('webglcontextrestored', this.requestRender);
     this.world.dispose();
+    this.environment.dispose();
+    this.logo.dispose();
+    this.turnEdge.geometry.dispose();
+    this.turnEdge.material.dispose();
     this.overlay.dispose();
     this.pieceMaterial.dispose();
-    this.sky.dispose();
+    this.skies.day.dispose();
+    this.skies.night.dispose();
     disposePieceGeometries();
     this.renderer.dispose();
     canvas.remove();
   }
 }
 
+/** A thin strip around the tiles, tinted with the colour of the side to move. */
+function createTurnEdge(): Mesh<ShapeGeometry, MeshBasicMaterial> {
+  const outer = 4.1;
+  const inner = 4.0;
+  const shape = new Shape()
+    .moveTo(-outer, -outer)
+    .lineTo(outer, -outer)
+    .lineTo(outer, outer)
+    .lineTo(-outer, outer)
+    .closePath();
+  shape.holes.push(
+    new Path()
+      .moveTo(-inner, -inner)
+      .lineTo(-inner, inner)
+      .lineTo(inner, inner)
+      .lineTo(inner, -inner)
+      .closePath(),
+  );
+  const geometry = new ShapeGeometry(shape).rotateX(-Math.PI / 2);
+  const mesh = new Mesh(geometry, new MeshBasicMaterial({ color: PALETTE.frameEdge, fog: false }));
+  mesh.position.y = 0.004;
+  return mesh;
+}
+
+/**
+ * Overlay shapes: last move and selection in gold, legal targets in Styx fire with a dark
+ * edge (so they read on both square colours), check in ember.
+ */
 function createOverlayKit() {
   const flat = <T extends BufferGeometry>(g: T) => g.rotateX(-Math.PI / 2) as T;
   const square = flat(new PlaneGeometry(1, 1));
-  const dot = flat(new CircleGeometry(0.15, 4)).rotateY(Math.PI / 4);
-  const ring = flat(new RingGeometry(0.4, 0.5, 4, 1)).rotateY(Math.PI / 4);
+  const dot = flat(new CircleGeometry(0.16, 4)).rotateY(Math.PI / 4);
+  const dotOuter = flat(new CircleGeometry(0.24, 4)).rotateY(Math.PI / 4);
+  const ring = flat(new RingGeometry(0.4, 0.48, 4, 1)).rotateY(Math.PI / 4);
+  const ringOuter = flat(new RingGeometry(0.36, 0.52, 4, 1)).rotateY(Math.PI / 4);
   const mat = (color: number, opacity: number) =>
     new MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, fog: false });
   const kit = {
@@ -469,10 +618,13 @@ function createOverlayKit() {
     last: mat(PALETTE.gold, 0.42),
     selected: mat(PALETTE.gold, 0.7),
     check: mat(PALETTE.ember, 0.6),
-    target: mat(0x1e2a5a, 0.5),
+    target: mat(PALETTE.styx, 1),
+    targetEdge: mat(PALETTE.obsidian, 0.85),
+    dotOuter,
+    ringOuter,
     dispose() {
-      [square, dot, ring].forEach((g) => g.dispose());
-      [kit.last, kit.selected, kit.check, kit.target].forEach((m) => m.dispose());
+      [square, dot, ring, dotOuter, ringOuter].forEach((g) => g.dispose());
+      [kit.last, kit.selected, kit.check, kit.target, kit.targetEdge].forEach((m) => m.dispose());
     },
   };
   return kit;

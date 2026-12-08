@@ -23,7 +23,8 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 ## Tests
 - Toda regla o cambio en `core/` y `engine/` lleva test (Vitest).
 - Flujos de usuario críticos con Playwright en viewport móvil (Pixel 7 y iPhone).
-- Antes de cerrar trabajo: `npm run lint && npm run typecheck && npm test && npm run build`.
+- Sin CI (decisión del usuario): todas las comprobaciones se hacen en local. Antes de cada commit
+  o de cerrar trabajo: `npm run check` (licencias, lint, typecheck, unit, build y e2e).
 
 ## Skills de agente
 - Hay skills de terceros en `.claude/skills/` (ignoradas por git; procedencia en `SOURCES.md`). Úsalas como guía: UI de juego, game feel, gráficos, VFX, perfilado y QA. Ignora sus referencias a skills no instaladas (generadores de assets por API, Godot o Unity). Mandan este fichero y `PLAN.md`.

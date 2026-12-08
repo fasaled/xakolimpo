@@ -1,9 +1,10 @@
 // Captures README screenshots from a running preview server (npm run build && npm run preview).
-// Usage: node scripts/screenshots.mjs [outDir] [locale]
+// Usage: node scripts/screenshots.mjs [outDir] [locale] [light|dark]
 import { chromium, devices } from '@playwright/test';
 
 const out = process.argv[2] ?? 'docs/screenshots';
 const locale = process.argv[3] ?? 'en-US';
+const colorScheme = process.argv[4] === 'dark' ? 'dark' : 'light';
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:4173/';
 const es = locale.startsWith('es');
 const label = {
@@ -13,7 +14,7 @@ const label = {
 };
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ ...devices['Pixel 7'], locale });
+const page = await browser.newPage({ ...devices['Pixel 7'], locale, colorScheme });
 await page.goto(`${base}?e2e`);
 await page.waitForTimeout(2000);
 await page.screenshot({ path: `${out}/menu.png` });

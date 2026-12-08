@@ -14,6 +14,8 @@
   --olive: #6bcb3b;
   --ember: #ff4136;
   --panel: rgb(245 247 255 / 0.96);
+  /* Wash behind full-screen menus, over the 3D scene. */
+  --wash: linear-gradient(rgb(59 167 240 / 0.55), rgb(191 230 255 / 0.35));
 
   --font-text: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --font-display: 'Pixelify Sans', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
@@ -71,6 +73,13 @@
   background: var(--sky);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Olympus by night: the scene turns to a starry violet sky; panels stay marble for legibility. */
+:root[data-theme='night'] {
+  --sky: #1b1547;
+  --wash: linear-gradient(rgb(15 11 46 / 0.6), rgb(58 47 122 / 0.4));
+  color-scheme: light;
 }
 
 *,

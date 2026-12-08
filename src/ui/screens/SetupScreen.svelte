@@ -4,6 +4,7 @@
   import { LEVELS, STARTING_LEVEL, type Experience, type LevelId } from '../../core/levels';
   import type { ColorChoice } from '../../core/persistence';
   import Icon from '../components/Icon.svelte';
+  import { LEVEL_PIXELS, pixelPath } from '../pixels';
   import PieceIcon from '../components/PieceIcon.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
@@ -60,7 +61,12 @@
             }}
           >
             <input type="radio" name="level" value={info.id} bind:group={level} />
-            <span class="sigil" aria-hidden="true">{info.id}</span>
+            <span class="sigil" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 12 12" shape-rendering="crispEdges">
+                <path d={pixelPath(LEVEL_PIXELS[info.id])} fill="currentColor" />
+              </svg>
+              <span class="num">{info.id}</span>
+            </span>
             <span class="text">
               <span class="name">
                 {c.levelName(info.id)}
@@ -118,7 +124,7 @@
     gap: 0.75rem;
     padding: calc(var(--safe-top) + 0.5rem) calc(var(--safe-right) + 0.75rem)
       calc(var(--safe-bottom) + 0.75rem) calc(var(--safe-left) + 0.75rem);
-    background: linear-gradient(rgb(59 167 240 / 0.55), rgb(191 230 255 / 0.35));
+    background: var(--wash);
   }
 
   .bar {
@@ -201,6 +207,7 @@
 
   /* Numbers use the legible text face: pixel digits are ambiguous (2/Z, 5/S). */
   .sigil {
+    position: relative;
     display: grid;
     place-items: center;
     block-size: 2.4rem;
@@ -210,6 +217,18 @@
     color: #fff;
     background: var(--aegean);
     border: 3px solid var(--obsidian);
+  }
+
+  .num {
+    position: absolute;
+    inset: auto -7px -7px auto;
+    min-inline-size: 1.15rem;
+    padding: 0 0.2rem;
+    font-size: 0.72rem;
+    line-height: 1.15rem;
+    text-align: center;
+    background: var(--obsidian);
+    color: #fff;
   }
 
   .rung.selected .sigil {

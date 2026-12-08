@@ -11,7 +11,7 @@ import {
   type KeyValueStore,
   type Progress,
 } from '../core/persistence';
-import { animFactor, type Settings } from '../core/settings';
+import { animFactor, resolveTheme, type Settings, type Theme } from '../core/settings';
 import {
   opposite,
   type Color,
@@ -105,6 +105,8 @@ export class AppController {
   private pendingPromotion: { from: Square; to: Square } | null = null;
   private applyUpdate: (() => void) | null = null;
   private readonly reducedMotion: MediaQueryList;
+  private readonly darkScheme: MediaQueryList;
+  theme = $state<Theme>('day');
   private readonly browserLanguages: readonly string[];
 
   constructor(store: KeyValueStore, languages: readonly string[] = navigator.languages) {
@@ -117,6 +119,9 @@ export class AppController {
     this.bot = new Bot(startBundledEngine, createRng());
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.reducedMotion.addEventListener('change', () => this.applySettingsToScene());
+    this.darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+    this.darkScheme.addEventListener('change', () => this.applyTheme());
+    this.applyTheme();
 
     const session = this.persistence.loadSession();
     if (session) {
@@ -158,6 +163,11 @@ export class AppController {
     this.refreshHighlights();
   }
 
+  /** The menu heading's box, so the 3D wordmark can sit exactly over it. */
+  placeLogo(rect: { top: number; bottom: number; width: number } | null): void {
+    this.scene?.setLogoAnchor(rect);
+  }
+
   detachScene(): void {
     this.scene = null;
   }
@@ -166,6 +176,17 @@ export class AppController {
     if (!this.scene) return;
     this.scene.setQuality(this.settings.quality);
     this.scene.setAnimFactor(animFactor(this.settings.animSpeed, this.reducedMotion.matches));
+    this.scene.setTheme(this.theme);
+  }
+
+  /** Applies day or night to the page (CSS, browser chrome colour) and the scene. */
+  private applyTheme(): void {
+    this.theme = resolveTheme(this.settings.theme, this.darkScheme.matches);
+    document.documentElement.dataset.theme = this.theme;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', this.theme === 'night' ? '#1b1547' : '#0B6E7F');
+    this.scene?.setTheme(this.theme);
   }
 
   /** The side the camera looks from. */
@@ -193,6 +214,7 @@ export class AppController {
 
   openSetup(): void {
     this.screen = 'setup';
+    this.refreshHighlights();
     // Start fetching the engine while the player chooses.
     void this.bot.preload();
   }
@@ -443,6 +465,7 @@ export class AppController {
     this.locale = this.resolveLocale();
     document.documentElement.lang = this.locale;
     this.sfx.enabled = this.settings.sound;
+    this.applyTheme();
     this.applySettingsToScene();
     if ('hotseatRotate' in patch && this.mode === 'local' && this.screen === 'game') {
       void this.scene?.setOrientation(this.viewerColor(), true);
@@ -483,6 +506,8 @@ export class AppController {
     if (!this.scene) return;
     const last = lastOverride ?? this.game.lastMove;
     const inGame = this.screen === 'game';
+    this.scene.setLogoVisible(this.screen === 'menu');
+    this.scene.setTurn(inGame && !this.game.isOver ? this.game.turn : null);
     const targets =
       inGame && this.selected && this.settings.showLegal
         ? this.game.legalTargets(this.selected).map((square) => ({

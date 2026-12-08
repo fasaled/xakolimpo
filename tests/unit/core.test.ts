@@ -8,7 +8,7 @@ import {
   suggestLevel,
   type KeyValueStore,
 } from '../../src/core/persistence';
-import { animFactor, DEFAULT_SETTINGS, sanitizeSettings } from '../../src/core/settings';
+import { animFactor, DEFAULT_SETTINGS, sanitizeSettings, resolveTheme } from '../../src/core/settings';
 
 class MemoryStore implements KeyValueStore {
   data = new Map<string, string>();
@@ -53,6 +53,14 @@ describe('settings', () => {
       sound: false,
       language: 'en',
     });
+  });
+
+  it('keeps a valid theme and resolves automatic to the system preference', () => {
+    expect(sanitizeSettings({ theme: 'night' }).theme).toBe('night');
+    expect(sanitizeSettings({ theme: 'dusk' }).theme).toBe('auto');
+    expect(resolveTheme('auto', true)).toBe('night');
+    expect(resolveTheme('auto', false)).toBe('day');
+    expect(resolveTheme('day', true)).toBe('day');
   });
 
   it('reduced motion disables animation', () => {
