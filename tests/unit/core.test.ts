@@ -61,6 +61,8 @@ describe('settings', () => {
     expect(sanitizeSettings({ theme: 'dusk' }).theme).toBe('auto');
     expect(sanitizeSettings({ pieceStyle: 'lapis' }).pieceStyle).toBe('lapis');
     expect(sanitizeSettings({ pieceStyle: 'kids' }).pieceStyle).toBe('kids');
+    expect(sanitizeSettings({ owl: false }).owl).toBe(false);
+    expect(sanitizeSettings({ owl: 'no' }).owl).toBe(true);
     expect(resolveTheme('auto', true)).toBe('dark');
     expect(resolveTheme('auto', false)).toBe('light');
     expect(resolveTheme('light', true)).toBe('light');

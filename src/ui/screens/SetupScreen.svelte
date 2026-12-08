@@ -4,6 +4,7 @@
   import { LEVELS, STARTING_LEVEL, type Experience, type LevelId } from '../../core/levels';
   import type { ColorChoice } from '../../core/persistence';
   import Icon from '../components/Icon.svelte';
+  import Owl from '../components/Owl.svelte';
   import Piece from '../components/Piece.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
@@ -38,7 +39,10 @@
 
   {#if !c.progress.onboardingDone}
     <section class="onboarding" aria-labelledby="onboarding-q">
-      <h2 id="onboarding-q">{c.t('onboarding.question')}</h2>
+      <div class="ask">
+        {#if c.settings.owl}<Owl size={64} />{/if}
+        <h2 id="onboarding-q">{c.t('onboarding.question')}</h2>
+      </div>
       <div class="answers">
         {#each experiences as e (e)}
           <button class="btn" onclick={() => answer(e)}>{c.t(`onboarding.${e}`)}</button>
@@ -139,6 +143,12 @@
 
   .onboarding h2 {
     font-size: 1.5rem;
+  }
+
+  .ask {
+    display: flex;
+    align-items: center;
+    gap: 12px;
   }
 
   .answers {

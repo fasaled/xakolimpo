@@ -206,6 +206,14 @@ describe('history, undo and serialization', () => {
     expect(() => GameState.deserialize({ initialFen: START_FEN, moves: ['e2e5'] })).toThrow();
   });
 
+  it('names a UCI move in standard notation without playing it', () => {
+    const game = new GameState();
+    expect(game.sanOf('g1f3')).toBe('Nf3');
+    expect(game.sanOf('e2e5')).toBeNull();
+    expect(game.history).toHaveLength(0);
+    expect(new GameState('8/1P5k/8/8/8/8/8/K7 w - - 0 1').sanOf('b7b8n')).toBe('b8=N');
+  });
+
   it('parses UCI strings', () => {
     expect(parseUci('e7e8q')).toEqual({ from: 'e7', to: 'e8', promotion: 'q' });
     expect(parseUci('e2e4')).toEqual({ from: 'e2', to: 'e4' });

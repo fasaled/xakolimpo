@@ -12,6 +12,9 @@ export interface BotMove {
   fallback: boolean;
 }
 
+/** Thinking time for a hint, at full strength. */
+export const HINT_MOVETIME_MS = 600;
+
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, Math.max(0, ms)));
 
 /**
@@ -40,6 +43,21 @@ export class Bot {
   async newGame(): Promise<void> {
     const engine = await this.preload();
     await engine?.newGame().catch(() => undefined);
+  }
+
+  /** The engine's best move for the side to play, for the hint button; null without engine or moves. */
+  async hint(game: GameState): Promise<string | null> {
+    const legal = game.legalUci();
+    if (legal.length === 0) return null;
+    const engine = await this.preload();
+    if (!engine?.alive) return null;
+    try {
+      const { best } = await engine.search({ fen: game.fen, movetime: HINT_MOVETIME_MS, limitElo: null });
+      return best && legal.includes(best) ? best : null;
+    } catch (error) {
+      console.warn('Hint search failed', error);
+      return null;
+    }
   }
 
   /** Returns null if the position has no legal moves. */

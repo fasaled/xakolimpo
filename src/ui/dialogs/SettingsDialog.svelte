@@ -83,6 +83,13 @@
         onchange={(v) => c.updateSettings({ showLegal: v === true })}
       />
       <Segmented
+        legend={c.t('settings.owl')}
+        name="owl"
+        options={onOff}
+        value={s.owl}
+        onchange={(v) => c.updateSettings({ owl: v === true })}
+      />
+      <Segmented
         legend={c.t('settings.animSpeed')}
         name="animSpeed"
         options={[

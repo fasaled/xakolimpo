@@ -4,7 +4,8 @@
  *  - Stone "clacks" for moves and captures (filtered noise + a low thump).
  *  - Lyre-like plucked strings (Karplus–Strong) for check and game end.
  */
-export type SoundName = 'move' | 'capture' | 'check' | 'select' | 'illegal' | 'win' | 'lose' | 'draw' | 'tap';
+export type SoundName =
+  'move' | 'capture' | 'check' | 'select' | 'illegal' | 'win' | 'lose' | 'draw' | 'tap' | 'promote';
 
 type AudioContextCtor = typeof AudioContext;
 
@@ -61,6 +62,9 @@ export class Sfx {
       case 'check':
         this.pluck(t, 659.25, 0.35, 0.9);
         this.pluck(t + 0.09, 987.77, 0.3, 0.9);
+        break;
+      case 'promote':
+        [783.99, 1046.5, 1318.51].forEach((f, i) => this.pluck(t + i * 0.06, f, 0.28, 0.9));
         break;
       case 'win':
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.pluck(t + i * 0.11, f, 0.32, 1.4));

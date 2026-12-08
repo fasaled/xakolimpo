@@ -16,9 +16,9 @@
 
 <svelte:window onpointerdown={() => c.userGesture()} onkeydown={() => c.userGesture()} />
 
-{#if c.screen === 'menu'}
+{#if c.shownScreen === 'menu'}
   <MenuScreen controller={c} />
-{:else if c.screen === 'setup'}
+{:else if c.shownScreen === 'setup'}
   <SetupScreen controller={c} />
 {:else}
   <GameScreen controller={c} />

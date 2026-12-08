@@ -208,6 +208,28 @@ describe('Stockfish client and bot (fake engine)', () => {
     expect(started).toBe(false);
   });
 
+  it('hints the engine move at full strength', async () => {
+    const worker = fakeEngine('g1f3');
+    const bot = instantBot(async () => {
+      const c = new StockfishClient(worker);
+      await c.init(1000);
+      return c;
+    });
+    expect(await bot.hint(new GameState())).toBe('g1f3');
+    expect(worker.sent).toContain('setoption name UCI_LimitStrength value false');
+  });
+
+  it('gives no hint without an engine, after illegal output or with no moves', async () => {
+    expect(await instantBot(() => Promise.reject(new Error('x'))).hint(new GameState())).toBeNull();
+    const confused = instantBot(async () => {
+      const c = new StockfishClient(fakeEngine('e2e5'));
+      await c.init(1000);
+      return c;
+    });
+    expect(await confused.hint(new GameState())).toBeNull();
+    expect(await confused.hint(new GameState('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'))).toBeNull();
+  });
+
   it('returns null when there are no legal moves', async () => {
     const bot = instantBot(() => Promise.reject(new Error('x')));
     expect(await bot.chooseMove(new GameState('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'), 1)).toBeNull();

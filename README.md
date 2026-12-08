@@ -17,7 +17,9 @@
 - **Ten opponents from ≈ 400 to 2800+ Elo**, from _Mortal_ to _Zeus_. The weak levels make human-like mistakes instead of random blunders. A short question on first launch suggests where to start, and the game suggests moving up or down as you win or lose.
 - **Two players on one device, face to face**: the phone lies flat between you, Black's pieces and strip face the top player, and each side has its own menu that opens towards them and pauses the game.
 - **Tap or drag**: tap a piece and its square, or drag it with your finger. Captured pieces shatter.
-- **Undo, restart, resign, move list.** Games are saved after every move, so closing the app never loses one.
+- **Undo, hint, restart, resign, move list.** The hint asks the engine for a good move and points it out. Games are saved after every move, so closing the app never loses one.
+- **Athena's owl** asks how much chess you know to suggest a level, and has a word for you when a game against the bot ends. It can be switched off in Settings.
+- **Game feel**: pieces lift as they slide and knights jump, check throbs, a promoted pawn pops into its new piece, and a beaten king topples over.
 - **Works offline** and installs as an app on Android and iOS. Updates are only applied when you choose, and never interrupt a game.
 - **Private by design**: no accounts, no analytics, no network requests while you play. Everything runs on your device.
 - **Spanish and English**, picked from your browser language, with a manual override.
@@ -78,7 +80,9 @@ Xakolimpo is an original work. It uses no assets, names, textures, sounds, fonts
 - Diez rivales, de _Mortal_ (≈ 400) a _Zeus_ (2800+). Los niveles bajos cometen errores humanos, no jugadas absurdas. Al empezar te pregunta cuánto sabes de ajedrez para recomendarte un nivel.
 - Dos jugadores cara a cara con el móvil sobre la mesa; cada uno tiene su menú. Arrastra las piezas con el dedo; las capturadas estallan.
 - Cuatro estilos de piezas (mármol, cerámica, lapislázuli e infantil) y tema claro u oscuro.
-- Deshacer, reiniciar, rendirse e historial de jugadas. La partida se guarda tras cada jugada.
+- Deshacer, pista, reiniciar, rendirse e historial de jugadas. La partida se guarda tras cada jugada.
+- El búho de Atenea te pregunta cuánto sabes para recomendarte un nivel y comenta el resultado contra el bot. Se puede desactivar en Ajustes.
+- Animaciones cuidadas: el caballo salta, el jaque late, el peón coronado se transforma y el rey vencido cae.
 - Sin cuentas, sin analíticas y sin peticiones de red mientras juegas.
 - Interfaz en español e inglés (automática según el navegador, con opción de cambiarla).
 

@@ -7,6 +7,7 @@ Every visual and sound asset in Xakolimpo is original and made for this project,
 | Pieces (hoplite pawn, Doric column rook, winged horse knight, mitre bishop, diadem queen, crowned king) and their capture shards | `src/ui/pieces.ts` | Hand-drawn SVG paths | Xakolimpo contributors | CC BY-SA 4.0 |
 | Board frame, four colour styles, Greek key band | `src/ui/styles.css`, `src/ui/components/Board.svelte` | Original CSS | Xakolimpo contributors | CC BY-SA 4.0 (design), GPL-3.0 (code) |
 | Menu illustration (Doric temple on Mount Olympus) | `src/ui/components/Hero.svelte` | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
+| Athena's owl (three moods, olive sprig) | `src/ui/components/Owl.svelte` | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
 | Line icons | `src/ui/components/Icon.svelte` | Hand-drawn SVG paths | Xakolimpo contributors | CC BY-SA 4.0 |
 | App icon (flat hoplite pawn on a marble disc) | `assets/icon.svg` → `public/*.png` (`npm run icons`) | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
 | Favicon | `public/favicon.svg` | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |

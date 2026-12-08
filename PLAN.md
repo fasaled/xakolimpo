@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v0.3.0 cerrada (2026-12-08): rediseño 2D, ver §4 quater. Siguiente iteración: v0.4 (game feel, búho y tutorial).
+> Estado: **VALIDADO** (2026-12-07). v0.4.0 cerrada (2026-12-08): game feel, búho y pista. Siguiente iteración: v0.5 (UX y pulido).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -321,6 +321,8 @@ mandan las iteraciones validadas.
 | Peculiaridades de iOS (sin aviso de instalación, audio solo tras gesto, sin `navigator.vibrate`) | Pantalla de ayuda «Añadir a pantalla de inicio» en iOS; desbloqueo de audio en primer toque; la háptica será solo Android (limitación de la plataforma) |
 | Legibilidad de piezas voxel a tamaño pequeño | Siluetas validadas con capturas a 360 px antes de añadir detalle; cámara y escala ajustadas para vertical |
 | Cachés de SW que rompen una partida | Actualización solo por acción del usuario; estado persistido y versionado |
+| La revisión automática es lenta en móviles modestos | Tiempo fijo por posición, análisis progresivo en el worker, resultado guardado; se puede cancelar |
+| El reloj se desincroniza o se pierde al cerrar la app | Tiempos guardados tras cada jugada; pausa en segundo plano; cálculo con marcas de tiempo (`performance.now()`), no contando ticks |
 | Licencias de dependencias | `npm run licenses:check` en local + aviso de terceros |
 
 ## 7. Hoja de ruta
@@ -342,10 +344,70 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
 - **v0.4 — Animación y game feel** (lo que quede): arrastrar, arcos de movimiento, capturas (la pieza se
   rompe en vóxeles), pulso de jaque, secuencia de final, transiciones de menús, háptica,
   diseño sonoro completo, `prefers-reduced-motion`.
-- **v0.5 — UX y pulido**: calibración automática del Elo, botón «Pista», modo mesa, revisión de partida en el historial,
-  autodetección de calidad, accesibilidad, ayuda de instalación en iOS.
+- **v0.5 — UX y pulido**: calibración automática del Elo, autodetección de calidad,
+  accesibilidad, ayuda de instalación en iOS. (La revisión de partidas pasa a la v0.6.)
+- **v0.6 — Historial y revisión** (§7 bis): historial completo de partidas con borrado de una,
+  de una selección o de todas; repaso jugada a jugada y revisión automática con explicaciones,
+  offline y en segundo plano.
+- **v0.7 — Reloj** (§7 bis): partidas con reloj opcional (bala, blitz, rápida, clásica), contra
+  el bot y entre dos personas, elegido al empezar la partida; el bot gestiona el tiempo según su
+  nivel. Va después de la v0.5 porque necesita los niveles ya calibrados.
 - **v1.0 — Publicación**: auditoría de rendimiento (Lighthouse, dispositivos reales), capturas
   y demo en el README, revisión de licencias, despliegue final.
+
+## 7 bis. Historial, revisión y reloj (añadido el 2026-12-08, propuesta)
+
+### Historial (v0.6)
+- Cada partida terminada se guarda: fecha, modo, nivel y color, resultado y motivo, jugadas
+  (UCI), control de tiempo y relojes. Se guarda en **IndexedDB** (API nativa, sin dependencias):
+  `localStorage` se queda corto con cientos de partidas. Un registro ocupa menos de 1 KB.
+- Pantalla «Partidas» desde el menú principal: lista por fecha, de la más reciente a la más
+  antigua, con rival, resultado, número de jugadas y miniatura de la posición final.
+- Borrado: **una** (menú de la fila o deslizar), **selección** (modo selección con casillas y
+  «Borrar N») y **todas** (con confirmación). Tras borrar, aviso con «Deshacer» durante unos
+  segundos en lugar de pedir confirmación para una sola.
+- Abrir una partida: tablero con controles anterior/siguiente, inicio/fin y lista de jugadas
+  pulsable.
+
+### Revisión automática (v0.6)
+- **Solo con la partida terminada** (decisión del usuario, 2026-12-08): nunca durante una
+  partida en curso. Se ofrece desde el diálogo de resultado y desde el historial.
+- **Offline y ágil**: Stockfish lite (el mismo worker) analiza cada posición con un tiempo fijo
+  pequeño (~100–150 ms). Una partida de 40 jugadas se revisa en unos 10 s en un móvil medio. Los
+  resultados aparecen poco a poco mientras se analiza, se puede seguir navegando y se guardan
+  con la partida para no repetir el análisis.
+- Cada jugada se clasifica por lo que cambia la probabilidad de ganar (a partir de la
+  evaluación): mejor, buena, imprecisión, error o error grave. También se muestran la gráfica de
+  la ventaja, la mejor jugada (con flecha) y los momentos clave.
+- **Explicaciones con plantillas, no con IA**: se deducen de la línea del motor y de las reglas.
+  Por ejemplo, «había mate en 2», «dejas el caballo sin defender», «pierde la dama tras …», «no
+  aprovechas la captura de la torre», «permite una horquilla». Son explicaciones honestas pero
+  limitadas: no sustituyen a un entrenador.
+- Si el motor no está disponible, solo se ofrece el repaso jugada a jugada.
+
+### Reloj (v0.7)
+- **Opcional y a mano**: se elige en la misma pantalla en la que se empieza la partida (la
+  escalera del bot y el inicio de «Dos jugadores»), no en Ajustes. Por defecto, «Sin reloj», y
+  se recuerda la última elección.
+- Controles estándar, con incremento Fischer (minutos + segundos por jugada):
+  - **Bala**: 1+0, 2+1.
+  - **Blitz**: 3+0, 3+2, 5+0, 5+3.
+  - **Rápida**: 10+0, 10+5, 15+10.
+  - **Clásica**: 30+0, 30+20.
+- Perder por tiempo sigue las reglas: si al rival no le queda material para dar mate, son tablas.
+- Relojes en las franjas de jugador (en modo mesa, girados hacia cada uno). Por debajo de 10 s
+  se muestran las décimas y el reloj se tiñe de rojo, con un aviso sonoro opcional. Se actualiza
+  con temporizadores de un solo uso, sin bucles `requestAnimationFrame`.
+- Una partida en curso nunca se pierde: se guardan los tiempos tras cada jugada. Si la app pasa a
+  segundo plano, el reloj se pausa.
+- **Bot con reloj**: el tiempo que piensa sale de su nivel y del reloj que le queda. Los niveles
+  altos reparten bien el tiempo (una fracción del restante más el incremento). Los bajos piensan
+  más despacio, lo administran peor y, con poco tiempo, juegan peor: más temperatura y más
+  despistes en el muestreo. Así un bot flojo puede perder por tiempo o hundirse en los apuros,
+  como una persona. Se ajusta con partidas automáticas entre niveles, igual que la calibración
+  del Elo.
+- Decidido (2026-12-08): en partidas con reloj no hay «Pista» ni «Deshacer» contra el bot. Entre
+  dos personas se puede pausar desde el menú.
 
 ## 8. Decisiones tomadas (2026-12-07)
 
@@ -358,8 +420,8 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
 5. Idiomas: **español e inglés**, automático según el navegador y con cambio manual. Desde la v0.1.
 6. Skills de la comunidad: instaladas en `.claude/skills/` (ignorado por git). Procedencia en
    `.claude/skills/SOURCES.md`.
-7. Búho de Atenea y tutorial guiado: **sí**. El tutorial con el búho llega en la v0.3; la pregunta
-   del nivel de entrada, en la v0.1 (sin búho todavía).
+7. Búho de Atenea: **sí**, como mascota (pregunta de nivel y resultado). El tutorial guiado se
+   descartó el 2026-12-08 (ver registro de la v0.4).
 8. Números (Elo, nivel) en Atkinson Hyperlegible, no en Pixelify Sans: los dígitos pixel son
    ambiguos (2/Z, 5/S). Pixelify solo para títulos y nombres.
 9. La escalera de niveles se ordena de fácil a difícil (1 arriba) y se desplaza hasta el nivel
@@ -396,6 +458,30 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v0.4.0 — Animación, game feel, búho y pista (2026-12-08)
+
+**Hecho**
+- Coronación arreglada: el diálogo se abría durante el `pointerup` y el cierre ligero nativo de
+  Chrome lo cerraba al instante (el peón volvía atrás). Los `Modal` se abren en la tarea siguiente.
+- Al deslizar, la pieza se eleva y se asienta; el caballo salta más alto, con sombra.
+- Pulso en la casilla del rey al dar jaque (dos latidos, luego quieto).
+- Coronación: el peón viaja como peón y se convierte al llegar, con un anillo dorado y sonido propio.
+- Final decisivo (mate o abandono): el rey vencido cae y el del ganador brilla; el diálogo de
+  resultado espera 1,3 s para que se vea. Con `prefers-reduced-motion`, sin animación.
+- Transiciones entre pantallas con la View Transitions API (deslizamiento hacia delante o atrás).
+  El controlador separa `screen` (lógica, inmediata) de `shownScreen` (lo que se ve).
+- «Pista» (solo contra el bot): Stockfish a plena fuerza, 600 ms; selecciona la pieza, rodea la
+  casilla de destino y la franja del jugador dice «Pista: Cf3». Se anula al mover o deshacer.
+- Búho de Atenea (SVG original, tres expresiones): en la pregunta de nivel y en el resultado
+  contra el bot. Ajuste «Búho de Atenea» (sí/no).
+- Tutorial guiado **descartado** (decisión del usuario, 2026-12-08): quien sabe jugar entiende el
+  tablero y los botones con nombre sin ayuda, y unos pasos sobre la interfaz no enseñan ajedrez.
+  Si algún día hace falta, sería un modo que enseñe a jugar, no la interfaz.
+- Tests: 72 unitarios; e2e nuevos de coronación, mate y pista (11 flujos × 2 dispositivos).
+
+**Pendiente**
+- «Reiniciar» sigue en el menú de ambos jugadores en modo mesa.
 
 ### v0.3.0 — Rediseño 2D (2026-12-08)
 

@@ -1,3 +1,4 @@
+import { flushSync } from 'svelte';
 import { Sfx, type SoundName } from '../audio/sfx';
 import { GameState } from '../core/game';
 import { detectLocale, translate, type Locale, type MessageKey } from '../core/i18n';
@@ -35,6 +36,8 @@ export interface Highlights {
   targets: { square: Square; capture: boolean }[];
   lastMove: { from: Square; to: Square } | null;
   check: Square | null;
+  /** The move suggested by the hint button. */
+  hint: { from: Square; to: Square } | null;
 }
 
 /** A captured piece breaking apart where it stood, after `delay` ms (when the attacker lands). */
@@ -46,7 +49,22 @@ export interface CaptureEffect {
   delay: number;
 }
 
-const NO_HIGHLIGHTS: Highlights = { selected: null, targets: [], lastMove: null, check: null };
+/**
+ * A passing look of one piece, by id: lifted while it slides (a knight hops higher), the pop of a
+ * fresh promotion, and at the end the fallen king and the victor's glowing one.
+ */
+export type PieceFx = 'lift' | 'hop' | 'promote' | 'fallen' | 'victor';
+
+/** How long the promotion pop lasts, in ms; keep in step with Board.svelte. */
+const PROMOTE_MS = 600;
+/** Pause between a decisive end and the game-over dialog, so the king's fall can be seen. */
+const END_PAUSE_MS = 1300;
+const DRAW_PAUSE_MS = 650;
+
+/** Depth of each screen, for the direction of the slide between them. */
+const SCREEN_ORDER: Record<Screen, number> = { menu: 0, setup: 1, game: 2 };
+
+const NO_HIGHLIGHTS: Highlights = { selected: null, targets: [], lastMove: null, check: null, hint: null };
 /** Base duration of a move's slide, before the animation-speed setting. */
 const MOVE_MS = 260;
 
@@ -98,6 +116,8 @@ function buildView(game: GameState): GameView {
 
 export class AppController {
   screen = $state<Screen>('menu');
+  /** The screen on view: follows `screen`, inside a view transition where the browser has them. */
+  shownScreen = $state<Screen>('menu');
   dialog = $state<Dialog>(null);
   settings = $state<Settings>() as Settings;
   progress = $state<Progress>() as Progress;
@@ -120,6 +140,10 @@ export class AppController {
   pieces = $state<BoardPiece[]>([]);
   highlights = $state<Highlights>(NO_HIGHLIGHTS);
   effects = $state<CaptureEffect[]>([]);
+  pieceFx = $state<Record<number, PieceFx>>({});
+  /** The engine's suggestion for the human's move, until a move is played. */
+  hint = $state<{ from: Square; to: Square; san: string } | null>(null);
+  hintPending = $state(false);
   /** Move duration in ms (0 with reduced motion). */
   moveMs = $state(MOVE_MS);
   /** True when the next piece update must not animate (new game, undo, a dropped drag). */
@@ -138,6 +162,8 @@ export class AppController {
   private botToken = 0;
   /** Counts applied moves, so only the latest move's follow-up (bot reply, game end) runs. */
   private moveSeq = 0;
+  /** Bumped whenever a hint goes stale, so a late answer is dropped. */
+  private hintSeq = 0;
   private pendingPromotion: { from: Square; to: Square } | null = null;
   private applyUpdate: (() => void) | null = null;
   private readonly reducedMotion: MediaQueryList;
@@ -231,13 +257,16 @@ export class AppController {
     this.cancelBot();
     this.dialog = null;
     this.selected = null;
+    this.clearHint();
     this.screen = 'menu';
+    this.showScreen();
     this.hasSavedGame = !this.game.isOver && this.game.history.length > 0;
     this.refreshHighlights();
   }
 
   openSetup(): void {
     this.screen = 'setup';
+    this.showScreen();
     // Start fetching the engine while the player chooses.
     void this.bot.preload();
   }
@@ -285,11 +314,32 @@ export class AppController {
 
   private enterGameScreen(): void {
     this.screen = 'game';
+    this.showScreen();
     this.dialog = null;
     this.selected = null;
     this.view = buildView(this.game);
     this.dialogSide = 'w';
     this.refreshHighlights();
+  }
+
+  /**
+   * Brings `shownScreen` in step with `screen`. The game logic reads `screen` at once; only the
+   * picture waits for the transition (a slide forwards or back, CSS in styles.css).
+   */
+  private showScreen(): void {
+    const from = this.shownScreen;
+    if (from === this.screen) return;
+    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
+    if (!doc.startViewTransition || this.reducedMotion.matches) {
+      this.shownScreen = this.screen;
+      return;
+    }
+    document.documentElement.dataset.nav =
+      SCREEN_ORDER[this.screen] < SCREEN_ORDER[from] ? 'back' : 'forward';
+    doc.startViewTransition(() => {
+      this.shownScreen = this.screen;
+      flushSync();
+    });
   }
 
   // ------------------------------------------------------------------ play
@@ -382,13 +432,17 @@ export class AppController {
   private async afterMove(record: MoveRecord): Promise<void> {
     const dropped = this.dropped;
     this.dropped = false;
+    this.clearHint();
     this.selected = null;
     this.view = buildView(this.game);
     this.save();
     const { pieces, captured } = this.board.apply(record);
     if (dropped) this.snapOnce();
-    this.pieces = pieces;
+    const moverId = pieces.find((p) => p.square === record.to)?.id;
+    // A promoting pawn travels as a pawn and is crowned when it lands.
+    this.pieces = record.promotion ? pieces.map((p) => (p.id === moverId ? { ...p, type: 'p' } : p)) : pieces;
     const slide = dropped ? 0 : this.moveMs;
+    if (moverId !== undefined && slide > 0) this.setFx(moverId, record.piece === 'n' ? 'hop' : 'lift', slide);
     if (captured) {
       // The victim breaks apart as the attacker arrives.
       this.effects = [...this.effects, { ...captured, id: ++this.effectId, delay: Math.round(slide * 0.6) }];
@@ -398,6 +452,7 @@ export class AppController {
     const token = this.botToken;
     const seq = ++this.moveSeq;
     await new Promise((resolve) => setTimeout(resolve, slide));
+    if (record.promotion && moverId !== undefined) this.crown(moverId);
     if (token !== this.botToken || seq !== this.moveSeq) return;
     if (record.givesCheck && !this.game.isOver) this.feedback('check', 0);
     if (this.game.isOver) {
@@ -405,6 +460,16 @@ export class AppController {
       return;
     }
     this.maybeBotTurn();
+  }
+
+  /** Swaps a promoted pawn for its new piece, unless the board has moved on (undo, new game). */
+  private crown(id: number): void {
+    const shown = this.pieces.find((p) => p.id === id);
+    const real = this.board.pieces.find((p) => p.id === id);
+    if (!shown || !real || shown.type === real.type) return;
+    this.pieces = this.pieces.map((p) => (p.id === id ? { ...p, type: real.type } : p));
+    this.setFx(id, 'promote', this.moveMs > 0 ? PROMOTE_MS : 0);
+    this.feedback('promote', 20);
   }
 
   /** Called by the board when a capture effect has finished. */
@@ -435,6 +500,36 @@ export class AppController {
   private cancelBot(): void {
     this.botToken++;
     this.botThinking = false;
+  }
+
+  get canHint(): boolean {
+    return this.mode === 'bot' && this.canPlay && !this.hintPending;
+  }
+
+  /** Asks the engine for the best move and points it out: the piece is selected, its target ringed. */
+  async showHint(): Promise<void> {
+    if (!this.canHint) return;
+    const seq = ++this.hintSeq;
+    this.hintPending = true;
+    const uci = await this.bot.hint(this.game);
+    if (seq !== this.hintSeq) return;
+    this.hintPending = false;
+    const san = uci ? this.game.sanOf(uci) : null;
+    if (!uci || !san) {
+      this.engineNotice = 'hint.unavailable';
+      return;
+    }
+    const from = uci.slice(0, 2) as Square;
+    this.hint = { from, to: uci.slice(2, 4) as Square, san };
+    this.selected = from;
+    this.feedback('select', 8);
+    this.refreshHighlights();
+  }
+
+  private clearHint(): void {
+    this.hintSeq++;
+    this.hintPending = false;
+    this.hint = null;
   }
 
   get canUndo(): boolean {
@@ -519,9 +614,18 @@ export class AppController {
       this.suggestion = null;
       this.feedback(outcome.winner ? 'win' : 'draw', 0);
     }
+    if (outcome.winner) {
+      // The beaten king falls and the winner's glows before the result is shown.
+      const king = (color: Color) => this.board.pieces.find((p) => p.type === 'k' && p.color === color)?.id;
+      const fallen = king(opposite(outcome.winner));
+      const victor = king(outcome.winner);
+      if (fallen !== undefined) this.setFx(fallen, 'fallen');
+      if (victor !== undefined) this.setFx(victor, 'victor');
+    }
+    const pause = outcome.winner && this.moveMs > 0 ? END_PAUSE_MS : DRAW_PAUSE_MS;
     setTimeout(() => {
       if (this.screen === 'game' && this.game.isOver) this.dialog = 'gameOver';
-    }, 650);
+    }, pause);
   }
 
   playSuggested(): void {
@@ -574,7 +678,20 @@ export class AppController {
   private resetBoard(): void {
     this.snapOnce();
     this.effects = [];
+    this.pieceFx = {};
+    this.clearHint();
     this.pieces = this.board.reset(this.game.pieces());
+  }
+
+  /** Gives a piece a look; with `ms`, only for that long (unless something replaced it). */
+  private setFx(id: number, fx: PieceFx, ms?: number): void {
+    this.pieceFx = { ...this.pieceFx, [id]: fx };
+    if (ms === undefined) return;
+    setTimeout(() => {
+      if (this.pieceFx[id] !== fx) return;
+      const { [id]: _done, ...rest } = this.pieceFx;
+      this.pieceFx = rest;
+    }, ms);
   }
 
   /** Turns piece transitions off for the next render only. */
@@ -606,6 +723,7 @@ export class AppController {
       targets,
       lastMove: inGame && last ? { from: last.from, to: last.to } : null,
       check: inGame && this.game.inCheck ? this.game.kingSquare(this.game.turn) : null,
+      hint: inGame && this.hint ? { from: this.hint.from, to: this.hint.to } : null,
     };
   }
 

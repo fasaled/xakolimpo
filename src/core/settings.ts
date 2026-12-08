@@ -16,6 +16,8 @@ export interface Settings {
   language: LanguagePref;
   theme: ThemePref;
   pieceStyle: PieceStyle;
+  /** Athena's owl: guides the first game and comments on results. */
+  owl: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'auto',
   theme: 'auto',
   pieceStyle: 'marble',
+  owl: true,
 };
 
 const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
@@ -49,6 +52,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     language: oneOf(r.language, ['auto', 'es', 'en'], d.language),
     theme: oneOf(theme, ['auto', 'light', 'dark'], d.theme),
     pieceStyle: oneOf(r.pieceStyle, PIECE_STYLES, d.pieceStyle),
+    owl: bool(r.owl, d.owl),
   };
 }
 

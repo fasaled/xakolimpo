@@ -22,8 +22,15 @@
   let dialog: HTMLDialogElement;
 
   $effect(() => {
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      // Open in a later task: a dialog shown while a press is still being handled (a promotion
+      // chosen on pointerup) would take that release as a tap outside and light-dismiss itself.
+      const timer = setTimeout(() => {
+        if (!dialog.open) dialog.showModal();
+      });
+      return () => clearTimeout(timer);
+    }
+    if (!open && dialog.open) dialog.close();
   });
 
   // Light dismiss: native `closedby="any"` where supported, this fallback elsewhere (Safari).

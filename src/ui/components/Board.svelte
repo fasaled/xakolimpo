@@ -133,6 +133,7 @@
           if (e.detail === 0) c.tapSquare(s.square);
         }}
       >
+        {#if c.highlights.hint?.to === s.square}<span class="hint-ring"></span>{/if}
         {#if s.col === 0}<span class="rank">{s.square[1]}</span>{/if}
         {#if s.row === 7}<span class="file">{s.square[0]}</span>{/if}
       </button>
@@ -141,8 +142,9 @@
     {#each c.pieces as p (p.id)}
       {@const at = cell(p.square)}
       {@const dragged = drag?.id === p.id}
+      {@const fx = dragged ? undefined : c.pieceFx[p.id]}
       <div
-        class="piece"
+        class="piece {fx ?? ''}"
         class:dragged
         class:turned={turned(p.color)}
         style:--col={dragged && drag ? drag.x - 0.5 : at.col}
@@ -228,6 +230,28 @@
 
   .square.check {
     background-image: radial-gradient(circle, rgb(214 60 48 / 0.85) 0 30%, rgb(214 60 48 / 0) 72%);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 100%;
+  }
+
+  /* The threat throbs twice when check is given, then stays still. */
+  @media (prefers-reduced-motion: no-preference) {
+    .square.check {
+      animation: check-pulse 0.55s ease-out 2;
+    }
+  }
+
+  @keyframes check-pulse {
+    0% {
+      background-size: 45%;
+    }
+    55% {
+      background-size: 135%;
+    }
+    100% {
+      background-size: 100%;
+    }
   }
 
   .square.target::before {
@@ -253,6 +277,28 @@
     inset: 0;
     background: var(--last);
     box-shadow: inset 0 0 0 3px var(--target);
+  }
+
+  /* The hint's target: a gold ring that breathes a few times. */
+  .hint-ring {
+    position: absolute;
+    inset: 5%;
+    border-radius: 50%;
+    border: 3px dashed var(--gold);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hint-ring {
+      animation: hint-breathe 0.9s ease-in-out 4 alternate;
+    }
+  }
+
+  @keyframes hint-breathe {
+    to {
+      scale: 0.82;
+    }
   }
 
   .rank,
@@ -302,5 +348,105 @@
 
   .piece.turned :global(svg) {
     rotate: 180deg;
+  }
+
+  /* Sliding: the piece rises and settles; a knight jumps. Lasts as long as the slide. */
+  .piece.lift,
+  .piece.hop {
+    z-index: 4;
+  }
+
+  .piece.lift :global(svg) {
+    animation: lift var(--move) ease-in-out;
+  }
+
+  .piece.hop :global(svg) {
+    animation: hop var(--move) ease-in-out;
+  }
+
+  @keyframes lift {
+    50% {
+      scale: 1.12;
+      filter: drop-shadow(0 5px 3px rgb(0 0 0 / 0.22));
+    }
+  }
+
+  @keyframes hop {
+    50% {
+      scale: 1.26;
+      translate: 0 -14%;
+      filter: drop-shadow(0 12px 5px rgb(0 0 0 / 0.2));
+    }
+  }
+
+  /* Promotion: the new piece pops out of a golden ring. 600 ms, as PROMOTE_MS. */
+  .piece.promote::after {
+    content: '';
+    position: absolute;
+    inset: 6%;
+    border-radius: 50%;
+    border: 3px solid var(--gold);
+    opacity: 0;
+    animation: crown-ring 600ms ease-out;
+  }
+
+  .piece.promote :global(svg) {
+    animation: crown 600ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  @keyframes crown {
+    0% {
+      scale: 0.55;
+      filter: brightness(1.8);
+    }
+    100% {
+      scale: 1;
+      filter: none;
+    }
+  }
+
+  @keyframes crown-ring {
+    0% {
+      scale: 0.4;
+      opacity: 0.95;
+    }
+    100% {
+      scale: 1.55;
+      opacity: 0;
+    }
+  }
+
+  /* The end: the beaten king topples over and the winner's shines. */
+  .piece :global(svg) {
+    transition:
+      rotate 0.7s cubic-bezier(0.55, 0, 0.8, 1.25),
+      translate 0.7s ease-in,
+      filter 0.7s;
+  }
+
+  .piece.fallen :global(svg) {
+    rotate: 78deg;
+    translate: 8% 14%;
+    filter: grayscale(0.55) brightness(0.92);
+  }
+
+  .piece.turned.fallen :global(svg) {
+    rotate: 258deg;
+    translate: -8% -14%;
+  }
+
+  .piece.victor :global(svg) {
+    filter: drop-shadow(0 0 0.9cqw var(--gold)) drop-shadow(0 0 0.3cqw var(--gold));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .piece :global(svg) {
+      transition: none;
+    }
+
+    .piece.promote :global(svg),
+    .piece.promote::after {
+      animation: none;
+    }
   }
 </style>

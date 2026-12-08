@@ -2,6 +2,7 @@
   import type { AppController } from '../../app/controller.svelte';
   import { levelInfo } from '../../core/levels';
   import Modal from '../components/Modal.svelte';
+  import Owl from '../components/Owl.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
 
@@ -11,6 +12,14 @@
     if (outcome.winner === null) return c.t('over.draw');
     if (c.mode === 'bot') return outcome.winner === c.humanColor ? c.t('over.youWin') : c.t('over.youLose');
     return outcome.winner === 'w' ? c.t('over.whiteWins') : c.t('over.blackWins');
+  });
+  /** Against the bot the owl has a word for the player. */
+  const owl = $derived.by(() => {
+    if (!outcome || c.mode !== 'bot' || !c.settings.owl) return null;
+    if (outcome.winner === null) return { mood: 'idle', line: c.t('over.owl.draw') } as const;
+    return outcome.winner === c.humanColor
+      ? ({ mood: 'happy', line: c.t('over.owl.win') } as const)
+      : ({ mood: 'sorry', line: c.t('over.owl.loss') } as const);
   });
   const suggestion = $derived(
     c.suggestion ? { name: c.levelName(c.suggestion), elo: levelInfo(c.suggestion).elo } : null,
@@ -28,6 +37,12 @@
     <h1 id="game-over-title">{headline}</h1>
     {#if outcome}
       <p class="lead">{c.t(`over.reason.${outcome.reason}`)}</p>
+    {/if}
+    {#if owl}
+      <div class="owl-says">
+        <Owl size={48} mood={owl.mood} />
+        <p>{owl.line}</p>
+      </div>
     {/if}
     {#if suggestion && c.suggestion}
       <p class="suggestion">
@@ -55,6 +70,20 @@
   h1 {
     font-size: 1.8rem;
     margin-block-start: 8px;
+  }
+
+  .owl-says {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .owl-says p {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
   }
 
   .suggestion {

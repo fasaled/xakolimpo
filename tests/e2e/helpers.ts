@@ -33,6 +33,7 @@ export async function tapSquare(page: Page, square: string): Promise<void> {
  * the table (`facingTop`), so the finger ends just past the target square.
  */
 export async function dragPiece(page: Page, from: string, to: string, facingTop = false): Promise<void> {
+  await settleScreen(page);
   const a = await page.locator(`[data-square="${from}"]`).boundingBox();
   const b = await page.locator(`[data-square="${to}"]`).boundingBox();
   if (!a || !b) throw new Error('Square not on screen');
@@ -57,4 +58,13 @@ export function plies(page: Page): Promise<number> {
 
 export async function waitForPlies(page: Page, n: number, timeout = 20_000): Promise<void> {
   await page.waitForFunction((target) => window.__xakolimpo.view.plies >= target, n, { timeout });
+}
+
+/** Waits for a screen change to finish sliding: until then the page does not take raw pointer input. */
+export async function settleScreen(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      Boolean(document.querySelector('.board')) &&
+      !document.documentElement.matches(':active-view-transition'),
+  );
 }

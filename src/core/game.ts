@@ -110,6 +110,16 @@ export class GameState {
       .some((m) => m.to === input.to && (m.promotion ?? undefined) === (input.promotion ?? undefined));
   }
 
+  /** Standard notation (Nf3) of a legal move given in UCI form (g1f3), or null if it is illegal. */
+  sanOf(uci: string): string | null {
+    const input = parseUci(uci);
+    if (!input || this.isOver) return null;
+    const move = this.chess
+      .moves({ square: input.from, verbose: true })
+      .find((m) => m.to === input.to && (m.promotion ?? undefined) === (input.promotion ?? undefined));
+    return move?.san ?? null;
+  }
+
   legalUci(): string[] {
     if (this.isOver) return [];
     return this.chess.moves({ verbose: true }).map((m) => m.lan);

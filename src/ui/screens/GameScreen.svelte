@@ -21,6 +21,7 @@
     if (c.view.outcome || c.view.turn !== color) return '';
     if (c.view.inCheck) return c.t('game.check');
     if (c.mode === 'bot' && color !== c.humanColor) return c.t('game.thinking');
+    if (c.hint) return c.t('hint.move', { san: c.hint.san });
     return c.t('game.yourTurn');
   }
 
@@ -53,6 +54,11 @@
         <button disabled={!c.canUndo} onclick={() => c.undo()}>
           <Icon name="undo" />{c.t('game.undo')}
         </button>
+        {#if c.mode === 'bot'}
+          <button disabled={!c.canHint} aria-busy={c.hintPending} onclick={() => void c.showHint()}>
+            <Icon name="hint" />{c.t('game.hint')}
+          </button>
+        {/if}
         <button onclick={() => c.openDialog('history')}><Icon name="list" />{c.t('game.moves')}</button>
         <button onclick={() => c.openDialog('gameMenu')}><Icon name="menu" />{c.t('game.menu')}</button>
       </nav>
@@ -103,7 +109,8 @@
 
   .bar {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
     gap: 8px;
     padding: 0 12px 12px;
   }
