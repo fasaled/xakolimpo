@@ -48,7 +48,7 @@ describe('i18n', () => {
 describe('settings', () => {
   it('sanitizes stored values and keeps valid ones', () => {
     expect(sanitizeSettings(null)).toEqual(DEFAULT_SETTINGS);
-    expect(sanitizeSettings({ quality: 'ultra', sound: false, language: 'en' })).toEqual({
+    expect(sanitizeSettings({ pieceStyle: 'ultra', sound: false, language: 'en' })).toEqual({
       ...DEFAULT_SETTINGS,
       sound: false,
       language: 'en',
@@ -56,11 +56,14 @@ describe('settings', () => {
   });
 
   it('keeps a valid theme and resolves automatic to the system preference', () => {
-    expect(sanitizeSettings({ theme: 'night' }).theme).toBe('night');
+    expect(sanitizeSettings({ theme: 'dark' }).theme).toBe('dark');
+    expect(sanitizeSettings({ theme: 'night' }).theme).toBe('dark'); // stored by v0.2
     expect(sanitizeSettings({ theme: 'dusk' }).theme).toBe('auto');
-    expect(resolveTheme('auto', true)).toBe('night');
-    expect(resolveTheme('auto', false)).toBe('day');
-    expect(resolveTheme('day', true)).toBe('day');
+    expect(sanitizeSettings({ pieceStyle: 'lapis' }).pieceStyle).toBe('lapis');
+    expect(sanitizeSettings({ pieceStyle: 'kids' }).pieceStyle).toBe('kids');
+    expect(resolveTheme('auto', true)).toBe('dark');
+    expect(resolveTheme('auto', false)).toBe('light');
+    expect(resolveTheme('light', true)).toBe('light');
   });
 
   it('reduced motion disables animation', () => {
@@ -73,8 +76,8 @@ describe('persistence', () => {
   it('round-trips settings and sessions', () => {
     const store = new MemoryStore();
     const p = new Persistence(store);
-    p.saveSettings({ ...DEFAULT_SETTINGS, quality: 'high' });
-    expect(p.loadSettings().quality).toBe('high');
+    p.saveSettings({ ...DEFAULT_SETTINGS, pieceStyle: 'pottery' });
+    expect(p.loadSettings().pieceStyle).toBe('pottery');
 
     const game = new GameState();
     game.moveUci('e2e4');

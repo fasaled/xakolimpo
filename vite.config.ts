@@ -54,7 +54,7 @@ export default defineConfig({
         id: './',
         name: 'Xakolimpo',
         short_name: 'Xakolimpo',
-        description: 'Voxel Greek-mythology chess. Play offline against the gods or a friend.',
+        description: 'Chess on Mount Olympus. Play offline against the gods or a friend.',
         lang: 'es',
         start_url: './',
         scope: './',

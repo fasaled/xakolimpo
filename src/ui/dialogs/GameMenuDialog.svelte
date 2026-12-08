@@ -5,26 +5,58 @@
 
   let { controller: c }: { controller: AppController } = $props();
   const over = $derived(c.view.outcome !== null);
+  /** Table mode: settings and leaving belong to the phone's owner, who sees it the right way up. */
+  const owner = $derived(!c.dialogFlipped);
+  const winnerKey = $derived(c.resigningSide === 'w' ? 'over.blackWins' : 'over.whiteWins');
 </script>
 
-<Modal open={c.dialog === 'gameMenu'} labelledby="game-menu-title" onclose={() => (c.dialog = null)}>
-  <div class="panel">
-    <div class="greca"></div>
-    <h1 id="game-menu-title">{c.t('game.menu')}</h1>
-    <button class="icon-button close" aria-label={c.t('game.close')} onclick={() => (c.dialog = null)}>
-      <Icon name="close" />
-    </button>
+<Modal
+  open={c.dialog === 'gameMenu'}
+  labelledby="game-menu-title"
+  facingTop={c.dialogFlipped}
+  onclose={() => (c.dialog = null)}
+>
+  <div class="sheet">
+    <p class="eyebrow">{c.t('game.paused')}</p>
+    <h1 id="game-menu-title">
+      {c.tableMode ? c.t('game.menuOf', { side: c.sideName(c.dialogSide) }) : c.t('game.menu')}
+    </h1>
     <div class="actions">
-      <button class="block wide" onclick={() => (c.dialog = 'settings')}>
-        <Icon name="settings" />{c.t('menu.settings')}
+      <!-- svelte-ignore a11y_autofocus -->
+      <button class="btn primary" autofocus onclick={() => (c.dialog = null)}>
+        <Icon name="play" /><span>{c.t('game.resume')}</span>
       </button>
-      <button class="block wide" onclick={() => (c.dialog = 'confirmRestart')}>{c.t('game.restart')}</button>
-      {#if !over}
-        <button class="block danger wide" onclick={() => (c.dialog = 'confirmResign')}>
-          {c.t('game.resign')}
+      {#if c.tableMode}
+        <button class="btn" disabled={!c.canUndo || over} onclick={() => c.undo()}>
+          <Icon name="undo" />
+          <span>
+            {c.t('game.undoLast')}
+            {#if c.lastSan}<small>{c.t('game.undoHint', { san: c.lastSan })}</small>{/if}
+          </span>
+        </button>
+        <button class="btn" onclick={() => c.openDialog('history')}>
+          <Icon name="list" /><span>{c.t('game.moves')}</span>
         </button>
       {/if}
-      <button class="block aegean wide" onclick={() => c.goToMenu()}>{c.t('game.exit')}</button>
+      {#if owner}
+        <button class="btn" onclick={() => c.openDialog('settings')}>
+          <Icon name="settings" /><span>{c.t('menu.settings')}</span>
+        </button>
+      {/if}
+      <button class="btn" onclick={() => c.openDialog('confirmRestart')}>
+        <Icon name="restart" /><span>{c.t('game.restart')}</span>
+      </button>
+      {#if !over}
+        <button class="btn danger" onclick={() => c.openDialog('confirmResign')}>
+          <Icon name="flag" />
+          <span>{c.t('game.resignSide')}<small>{c.t(winnerKey)}</small></span>
+        </button>
+      {/if}
+      {#if owner}
+        <button class="btn" onclick={() => c.goToMenu()}>
+          <Icon name="exit" /><span>{c.t('game.exit')}<small>{c.t('game.exitHint')}</small></span>
+        </button>
+      {/if}
     </div>
   </div>
 </Modal>

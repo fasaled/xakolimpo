@@ -1,7 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import type { AppController } from '../app/controller.svelte';
-  import { BoardScene } from '../render/scene';
   import ConfirmDialog from './dialogs/ConfirmDialog.svelte';
   import GameMenuDialog from './dialogs/GameMenuDialog.svelte';
   import GameOverDialog from './dialogs/GameOverDialog.svelte';
@@ -14,35 +12,9 @@
   import SetupScreen from './screens/SetupScreen.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
-  let stage: HTMLDivElement;
-  let sceneFailed = $state(false);
-
-  onMount(() => {
-    let scene: BoardScene;
-    try {
-      scene = new BoardScene(stage);
-    } catch (error) {
-      console.error('WebGL unavailable', error);
-      sceneFailed = true;
-      return;
-    }
-    c.attachScene(scene);
-    document.documentElement.dataset.webgl = 'on';
-    return () => {
-      delete document.documentElement.dataset.webgl;
-      c.detachScene();
-      scene.dispose();
-    };
-  });
 </script>
 
 <svelte:window onpointerdown={() => c.userGesture()} onkeydown={() => c.userGesture()} />
-
-<div class="stage" class:in-game={c.screen === 'game'} bind:this={stage}>
-  {#if sceneFailed}
-    <p class="no-webgl">WebGL ✕</p>
-  {/if}
-</div>
 
 {#if c.screen === 'menu'}
   <MenuScreen controller={c} />
@@ -74,36 +46,3 @@
   onconfirm={() => c.restart()}
 />
 <Toasts controller={c} />
-
-<style>
-  .stage {
-    position: fixed;
-    inset: 0;
-    touch-action: none;
-    transition: inset 0.35s ease-out;
-  }
-
-  .stage.in-game {
-    inset: var(--hud-top) 0 var(--hud-bottom) 0;
-  }
-
-  .stage :global(.board-canvas) {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-  }
-
-  .no-webgl {
-    position: absolute;
-    inset: auto 0 50% 0;
-    text-align: center;
-    font-family: var(--font-display);
-    color: #fff;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .stage {
-      transition: none;
-    }
-  }
-</style>

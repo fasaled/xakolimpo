@@ -1,47 +1,38 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
+  import Hero from '../components/Hero.svelte';
   import Icon from '../components/Icon.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
-  let heading: HTMLHeadingElement;
-
-  // Keep the 3D wordmark over the heading as the layout changes.
-  $effect(() => {
-    const place = () => {
-      const r = heading.getBoundingClientRect();
-      c.placeLogo({ top: r.top, bottom: r.bottom, width: Math.min(r.width, window.innerWidth * 0.9) });
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(heading);
-    return () => {
-      observer.disconnect();
-      c.placeLogo(null);
-    };
-  });
 </script>
 
 <main class="menu">
-  <header class="title">
-    <h1 bind:this={heading}>Xakolimpo</h1>
+  <header class="brand">
+    <h1>Xakolimpo</h1>
     <p>{c.t('app.tagline')}</p>
   </header>
 
-  <nav class="panel actions-panel" aria-label="Xakolimpo">
-    <div class="greca"></div>
+  <Hero />
+  <span class="meander" aria-hidden="true"></span>
+
+  <nav class="actions" aria-label="Xakolimpo">
     {#if c.hasSavedGame}
-      <button class="block primary wide" onclick={() => c.continueGame()}>{c.t('menu.continue')}</button>
+      <button class="btn primary" onclick={() => c.continueGame()}>
+        <Icon name="play" />
+        <span>{c.t('menu.continue')}<small>{c.continueHint}</small></span>
+      </button>
     {/if}
-    <button class="block wide {c.hasSavedGame ? 'aegean' : 'primary'}" onclick={() => c.openSetup()}>
-      {c.t('menu.vsBot')}
+    <button class="btn" class:primary={!c.hasSavedGame} onclick={() => c.openSetup()}>
+      <Icon name="bot" />
+      <span>{c.t('menu.vsBot')}<small>{c.t('menu.vsBotHint')}</small></span>
     </button>
-    <button class="block aegean wide two-players" onclick={() => c.startLocalGame()}>
-      <span>{c.t('menu.vsHuman')}</span>
-      <small>{c.t('menu.vsHumanHint')}</small>
+    <button class="btn" onclick={() => c.startLocalGame()}>
+      <Icon name="two" />
+      <span>{c.t('menu.vsHuman')}<small>{c.t('menu.vsHumanHint')}</small></span>
     </button>
-    <button class="block wide" onclick={() => (c.dialog = 'settings')}>
+    <button class="btn" onclick={() => c.openDialog('settings', 'w')}>
       <Icon name="settings" />
-      {c.t('menu.settings')}
+      <span>{c.t('menu.settings')}</span>
     </button>
   </nav>
 </main>
@@ -50,64 +41,36 @@
   .menu {
     position: fixed;
     inset: 0;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    padding: calc(var(--safe-top) + 1.5rem) calc(var(--safe-right) + 1rem) calc(var(--safe-bottom) + 1rem)
-      calc(var(--safe-left) + 1rem);
-    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    inline-size: min(100%, 30rem);
+    margin-inline: auto;
+    padding: calc(var(--safe-top) + 28px) calc(var(--safe-right) + 20px) calc(var(--safe-bottom) + 20px)
+      calc(var(--safe-left) + 20px);
+    overflow-y: auto;
   }
 
-  .title {
-    text-align: center;
-    color: #fff;
+  .brand {
+    display: grid;
+    gap: 6px;
   }
 
   h1 {
-    font-family: var(--font-display);
-    font-size: clamp(2.6rem, 13vw, 4.2rem);
-    letter-spacing: 0.02em;
-    line-height: 1;
-    color: var(--gold);
-    text-shadow:
-      3px 0 0 var(--obsidian),
-      -3px 0 0 var(--obsidian),
-      0 3px 0 var(--obsidian),
-      0 -3px 0 var(--obsidian),
-      3px 6px 0 var(--obsidian);
+    font-size: 2.2rem;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
   }
 
-  /* When the voxel wordmark is drawn in the 3D scene, the heading stays for screen readers
-     and keeps its space, but is not painted twice. */
-  :global(:root[data-webgl]) h1 {
-    color: transparent;
-    text-shadow: none;
-  }
-
-  .title p {
-    margin-block-start: 0.6rem;
-    font-weight: 700;
+  .brand p {
+    color: var(--muted);
     font-size: 1.05rem;
-    text-shadow: 0 2px 0 var(--aegean-dark);
   }
 
-  .actions-panel {
-    grid-row: 3;
+  .actions {
     display: grid;
-    gap: 0.7rem;
-    inline-size: min(100%, 26rem);
-    margin-inline: auto;
-    pointer-events: auto;
-  }
-
-  .two-players {
-    flex-direction: column;
-    gap: 0.15rem;
-  }
-
-  .two-players small {
-    font-family: var(--font-text);
-    font-size: 0.85rem;
-    font-weight: 400;
-    text-shadow: none;
+    gap: 10px;
+    margin-block-start: 8px;
   }
 </style>

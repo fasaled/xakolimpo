@@ -1,18 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
-  <!-- Xakolimpo app icon: a voxel pawn (hoplite) on a temple step, Aegean sky. CC BY-SA 4.0 -->
-  <rect width="32" height="32" fill="#3BA7F0"/>
-  <rect y="20" width="32" height="12" fill="#0FA3B8"/>
-  <rect y="22" width="32" height="2" fill="#0B6E7F"/>
-  <!-- cloud -->
-  <path fill="#FFFFFF" d="M3 6h5v1h2v2H2V7h1zM22 4h4v1h2v2h-8V5h2z"/>
-  <!-- plinth -->
-  <path fill="#3A2A6B" d="M7 24h18v3H7z"/>
-  <path fill="#F5F7FF" d="M8 25h16v1H8z"/>
-  <!-- pawn outline -->
-  <path fill="#3A2A6B" d="M13 5h6v1h1v5h-1v1h1v2h-1v4h1v1h1v2h1v2H10v-2h1v-2h1v-1h1v-4h-1v-2h1v-1h-1V6h1z"/>
-  <!-- pawn body -->
-  <path fill="#F5F7FF" d="M14 6h4v5h-4zM14 12h4v1h-4zM14 14h4v4h-4zM13 19h6v1h-6zM12 21h8v1h-8z"/>
-  <!-- gold trim and crest -->
-  <path fill="#FFC233" d="M15 3h2v3h-2zM13 13h6v1h-6zM12 20h8v1h-8zM11 22h10v1H11z"/>
-  <path fill="#DDE3F0" d="M17 7h1v4h-1zM17 15h1v3h-1z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Xakolimpo app icon: the hoplite pawn on a marble square under an Aegean sky. CC BY-SA 4.0 -->
+  <rect width="512" height="512" fill="#0e5e6f"/>
+  <circle cx="256" cy="236" r="170" fill="#efe7d6"/>
+  <g transform="translate(256 248) scale(2.9) translate(-50 -70)">
+    <path fill="#fbf7ee" stroke="#1b2b34" stroke-width="3.2" stroke-linejoin="round" d="M20 114h60c3 0 4-2 3-5l-3-6H20l-3 6c-1 3 0 5 3 5z"/>
+    <path fill="#c8962e" stroke="#1b2b34" stroke-width="2.4" stroke-linejoin="round" d="M24 103h52l-2-5H26z"/>
+    <path fill="#fbf7ee" stroke="#1b2b34" stroke-width="3.2" stroke-linejoin="round" d="M33 98c3-12 7-20 10-26h14c3 6 7 14 10 26z"/>
+    <path fill="#c8962e" stroke="#1b2b34" stroke-width="2.4" stroke-linejoin="round" d="M35 71a15 4.5 0 1 0 30 0a15 4.5 0 1 0 -30 0z"/>
+    <path fill="#fbf7ee" stroke="#1b2b34" stroke-width="3.2" stroke-linejoin="round" d="M37 55a13 13 0 1 0 26 0a13 13 0 1 0 -26 0z"/>
+    <path fill="none" stroke="#c8962e" stroke-width="3" stroke-linecap="round" d="M44 54h12M50 54v8"/>
+    <path fill="#c8962e" stroke="#1b2b34" stroke-width="2.4" stroke-linejoin="round" d="M37 47c2-14 22-18 30-4c-7-1-13 0-19 4z"/>
+  </g>
 </svg>

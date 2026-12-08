@@ -15,9 +15,10 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 
 ## Código
 - TypeScript estricto. Idioma del código, identificadores, comentarios y commits: **inglés**. Documentación de proyecto (`PLAN.md`, este fichero) en español; README en inglés con sección en español.
-- `src/core` no importa nada de DOM, Three.js ni Svelte. La lógica de reglas pasa siempre por `GameState`, nunca por chess.js directamente desde fuera de `core/`.
+- `src/core` no importa nada de DOM ni Svelte. La lógica de reglas pasa siempre por `GameState`, nunca por chess.js directamente desde fuera de `core/`.
 - Render bajo demanda: no dejar bucles `requestAnimationFrame` corriendo sin animación activa.
-- Liberar geometrías/materiales/texturas de Three.js al desmontar.
+- Tablero y piezas en SVG/HTML plano (v0.3, sin Three.js): animaciones con transiciones CSS y
+  temporizadores de un solo uso; respetar `prefers-reduced-motion`.
 - Formato y lint: Prettier + ESLint; no desactivar reglas sin comentario justificándolo.
 
 ## Tests

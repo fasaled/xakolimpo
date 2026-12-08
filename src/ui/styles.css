@@ -1,86 +1,243 @@
-/* Xakolimpo design tokens (PLAN.md §4 bis). */
+/* Xakolimpo design tokens (PLAN.md §4 quater): egunsaio's interface with Greek accents. */
 :root {
-  --aegean: #0fa3b8;
-  --aegean-dark: #0b6e7f;
-  --sky: #3ba7f0;
-  --sky-light: #bfe6ff;
-  --marble: #f5f7ff;
-  --marble-shade: #dde3f0;
-  --gold: #ffc233;
-  --gold-deep: #d99a12;
-  --obsidian: #3a2a6b;
-  --obsidian-deep: #24194a;
-  --styx: #2ee6c5;
-  --olive: #6bcb3b;
-  --ember: #ff4136;
-  --panel: rgb(245 247 255 / 0.96);
-  /* Wash behind full-screen menus, over the 3D scene. */
-  --wash: linear-gradient(rgb(59 167 240 / 0.55), rgb(191 230 255 / 0.35));
+  --bg: #eef2f2;
+  --surface: #fff;
+  --surface-2: #f6f8f8;
+  --ink: #1b2b34;
+  --muted: #5b6b75;
+  --line: #dce3e7;
+  --on-primary: #fff;
+  --danger: #a93c33;
+  --scrim: rgb(27 43 52 / 0.45);
+  --shadow: 0 12px 32px rgb(27 43 52 / 0.18);
 
   --font-text: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
-  --font-display: 'Pixelify Sans', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-
-  --hud-top: calc(var(--safe-top) + 64px);
-  --hud-bottom: calc(var(--safe-bottom) + 136px);
   --target-size: 44px;
-
-  /* Stepped "pixel" corners: 3px steps match the 3px borders. */
-  --pixel-corners: polygon(
-    0 3px,
-    3px 3px,
-    3px 0,
-    calc(100% - 3px) 0,
-    calc(100% - 3px) 3px,
-    100% 3px,
-    100% calc(100% - 3px),
-    calc(100% - 3px) calc(100% - 3px),
-    calc(100% - 3px) 100%,
-    3px 100%,
-    3px calc(100% - 3px),
-    0 calc(100% - 3px)
-  );
-  --pixel-corners-lg: polygon(
-    0 6px,
-    3px 6px,
-    3px 3px,
-    6px 3px,
-    6px 0,
-    calc(100% - 6px) 0,
-    calc(100% - 6px) 3px,
-    calc(100% - 3px) 3px,
-    calc(100% - 3px) 6px,
-    100% 6px,
-    100% calc(100% - 6px),
-    calc(100% - 3px) calc(100% - 6px),
-    calc(100% - 3px) calc(100% - 3px),
-    calc(100% - 6px) calc(100% - 3px),
-    calc(100% - 6px) 100%,
-    6px 100%,
-    6px calc(100% - 3px),
-    3px calc(100% - 3px),
-    3px calc(100% - 6px),
-    0 calc(100% - 6px)
-  );
+  --radius: 8px;
 
   color-scheme: light;
   font-family: var(--font-text);
-  color: var(--obsidian);
-  background: var(--sky);
+  color: var(--ink);
+  background: var(--bg);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Olympus by night: the scene turns to a starry violet sky; panels stay marble for legibility. */
-:root[data-theme='night'] {
-  --sky: #1b1547;
-  --wash: linear-gradient(rgb(15 11 46 / 0.6), rgb(58 47 122 / 0.4));
-  color-scheme: light;
+:root[data-theme='dark'] {
+  --bg: #0f1a1f;
+  --surface: #15232a;
+  --surface-2: #192a32;
+  --ink: #e4ecee;
+  --muted: #9fb0b8;
+  --line: #263a43;
+  --danger: #f08b80;
+  --scrim: rgb(0 0 0 / 0.55);
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
 }
+
+/* ------------------------------------------------- piece and board styles */
+
+/* Marble and bronze (default): marble with gold details against dark bronze. */
+:root,
+[data-style='marble'] {
+  --primary: #0e5e6f;
+  --primary-hover: #0a4b59;
+  --primary-soft: #e1f0ee;
+  --accent: #b5562f;
+  --gold: #c8962e;
+  --sky: linear-gradient(#cfe6ec, #f3efe4);
+  --sq-light: #efe7d6;
+  --sq-dark: #8fa39a;
+  --frame: #e3d9c4;
+  --frame-line: #b9a888;
+  --w-fill: #fbf7ee;
+  --w-line: #1b2b34;
+  --w-detail: #c8962e;
+  --b-fill: #2b3a4a;
+  --b-line: #121c25;
+  --b-detail: #d9a441;
+  --last: rgb(200 150 46 / 0.35);
+  --target: #0e5e6f;
+}
+
+/* Attic pottery: terracotta figures against black glaze. */
+[data-style='pottery'] {
+  --primary: #9c3f1e;
+  --primary-hover: #7f3216;
+  --primary-soft: #f6e4da;
+  --accent: #9c3f1e;
+  --gold: #b9772f;
+  --sky: linear-gradient(#f3dcc6, #f6ecdc);
+  --sq-light: #f0dfc2;
+  --sq-dark: #6f7a62;
+  --frame: #e7d2ad;
+  --frame-line: #1d1a17;
+  --w-fill: #d9774a;
+  --w-line: #1d1a17;
+  --w-detail: #f6e7c8;
+  --b-fill: #1d1a17;
+  --b-line: #000;
+  --b-detail: #d9774a;
+  --last: rgb(217 119 74 / 0.35);
+  --target: #1d1a17;
+}
+
+/* Ivory and lapis lazuli. */
+[data-style='lapis'] {
+  --primary: #2c4f9e;
+  --primary-hover: #213d7c;
+  --primary-soft: #e3e9f7;
+  --accent: #2c4f9e;
+  --gold: #c99a2e;
+  --sky: linear-gradient(#d9e3f6, #f5f1e6);
+  --sq-light: #f3eee2;
+  --sq-dark: #7fa9b0;
+  --frame: #e6e0d0;
+  --frame-line: #2c4f9e;
+  --w-fill: #fffaf0;
+  --w-line: #22304a;
+  --w-detail: #c99a2e;
+  --b-fill: #2c4f9e;
+  --b-line: #16264d;
+  --b-detail: #f2c75c;
+  --last: rgb(201 154 46 / 0.35);
+  --target: #2c4f9e;
+}
+
+/* Kids: bright but harmonious. Butter yellow against violet on cream and mint, coral accents. */
+[data-style='kids'] {
+  --primary: #d9513c;
+  --primary-hover: #bb3f2c;
+  --primary-soft: #ffe6df;
+  --accent: #f08a4b;
+  --gold: #ffb627;
+  --sky: linear-gradient(#bfe3ff, #ffe9f0);
+  --sq-light: #fff4dc;
+  --sq-dark: #8fd3c1;
+  --frame: #ffc9b8;
+  --frame-line: #3b2a4a;
+  --w-fill: #ffd85e;
+  --w-line: #3b2a4a;
+  --w-detail: #ff7a6b;
+  --b-fill: #6a4fc9;
+  --b-line: #2a1a4f;
+  --b-detail: #7fe3c7;
+  --last: rgb(255 182 39 / 0.45);
+  --target: #d9513c;
+}
+
+:root[data-theme='light'][data-style='kids'] {
+  --bg: #fff3ea;
+  --surface-2: #fff8f2;
+  --line: #f3d9cc;
+}
+
+/* Dark interface: lighter primaries on dark surfaces; the board keeps its colours. */
+:root[data-theme='dark'] {
+  --primary: #62b6c4;
+  --primary-hover: #82c7d3;
+  --primary-soft: #183a42;
+  --on-primary: #06232a;
+  --sky: linear-gradient(#1d3a45, #2a3a3c);
+  --frame: #2b3a3d;
+  --frame-line: #6d7f78;
+}
+
+:root[data-theme='dark'][data-style='pottery'] {
+  --primary: #e59a74;
+  --primary-hover: #efb08f;
+  --primary-soft: #3d2418;
+  --on-primary: #2a1206;
+  --accent: #e59a74;
+  --sky: linear-gradient(#3a2a22, #2e2823);
+  --frame: #3a3027;
+  --frame-line: #8f7b60;
+}
+
+:root[data-theme='dark'][data-style='lapis'] {
+  --primary: #93acec;
+  --primary-hover: #adc0f2;
+  --primary-soft: #1e2b4d;
+  --on-primary: #0b1633;
+  --accent: #93acec;
+  --sky: linear-gradient(#1c2747, #262c3a);
+  --frame: #262f45;
+  --frame-line: #6c7fae;
+}
+
+:root[data-theme='dark'][data-style='kids'] {
+  --primary: #ff9a7a;
+  --primary-hover: #ffb39a;
+  --primary-soft: #45251f;
+  --on-primary: #2e0f08;
+  --accent: #ffa36b;
+  --sky: linear-gradient(#2a2f5a, #3a2843);
+  --frame: #3d2f4f;
+  --frame-line: #a493c9;
+}
+
+:root[data-theme='dark'] {
+  --focus: var(--primary);
+}
+
+:root {
+  --focus: var(--primary);
+}
+
+/* Piece colours by side; shapes carry their role as a class (see src/ui/pieces.ts). */
+.piece-art {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.12));
+}
+
+.piece-art.side-w {
+  --fill: var(--w-fill);
+  --stroke: var(--w-line);
+  --detail: var(--w-detail);
+}
+
+.piece-art.side-b {
+  --fill: var(--b-fill);
+  --stroke: var(--b-line);
+  --detail: var(--b-detail);
+}
+
+.piece-art .body {
+  fill: var(--fill);
+  stroke: var(--stroke);
+  stroke-width: 3.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.piece-art .detail {
+  fill: var(--detail);
+  stroke: var(--stroke);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+
+.piece-art .line {
+  fill: none;
+  stroke: var(--detail);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.piece-art .eye {
+  fill: var(--stroke);
+}
+
+/* ------------------------------------------------------------------ base */
 
 *,
 *::before,
@@ -129,8 +286,8 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--styx);
-  outline-offset: 3px;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .visually-hidden {
@@ -142,93 +299,114 @@ button {
   white-space: nowrap;
 }
 
-/* ------------------------------------------------------------ blocks */
+/* --------------------------------------------------------------- buttons */
 
-.block {
-  --bg: var(--marble);
-  --fg: var(--obsidian);
-  display: inline-flex;
+.btn {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-block-size: 52px;
-  min-inline-size: var(--target-size);
-  padding: 0.6rem 1.1rem 0.75rem;
-  border: 3px solid var(--obsidian);
-  border-bottom-width: 7px;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--font-display);
-  font-size: 1.15rem;
+  gap: 12px;
+  min-block-size: 56px;
+  inline-size: 100%;
+  padding: 8px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1.05rem;
   font-weight: 700;
-  line-height: 1.1;
-  clip-path: var(--pixel-corners);
-  box-shadow:
-    inset 3px 3px 0 rgb(255 255 255 / 0.5),
-    inset -3px -3px 0 rgb(0 0 0 / 0.16);
+  line-height: 1.2;
+  text-align: start;
   transition:
-    transform 80ms ease-out,
-    border-bottom-width 80ms ease-out,
-    filter 120ms;
+    background-color 120ms,
+    border-color 120ms,
+    scale 80ms;
 }
 
-.block:active:not(:disabled) {
-  /* Sink without changing the box height, so nothing around it moves. */
-  transform: translateY(3px);
-  border-bottom-width: 4px;
-  padding-block-end: calc(0.75rem + 3px);
+.btn small {
+  display: block;
+  margin-block-start: 2px;
+  font-size: 0.88rem;
+  font-weight: 400;
+  color: var(--muted);
 }
 
-.block:disabled {
-  filter: grayscale(0.7) opacity(0.55);
+.btn:active:not(:disabled) {
+  scale: 0.98;
+}
+
+.btn:disabled {
+  opacity: 0.5;
   cursor: default;
 }
 
-.block.primary {
-  --bg: var(--gold);
+.btn.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
 }
 
-.block.aegean {
-  --bg: var(--aegean);
-  --fg: #fff;
-  text-shadow: 0 2px 0 var(--aegean-dark);
+.btn.primary small {
+  color: color-mix(in srgb, var(--on-primary) 82%, transparent);
 }
 
-.block.danger {
-  --bg: var(--ember);
-  --fg: #fff;
-  text-shadow: 0 2px 0 #a31d14;
+.btn.danger {
+  color: var(--danger);
 }
 
-.block.wide {
-  inline-size: 100%;
+.btn.center {
+  justify-content: center;
+  text-align: center;
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--primary) 40%, var(--line));
+  }
+
+  .btn.primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
 }
 
 .icon-button {
-  position: relative;
   display: inline-grid;
   place-items: center;
   min-block-size: var(--target-size);
   min-inline-size: var(--target-size);
   padding: 0;
-  border: 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.icon-button.bare {
+  border-color: transparent;
   background: transparent;
 }
 
-/* ----------------------------------------------------------- dialogs */
+/* --------------------------------------------------------------- dialogs */
 
 dialog {
   border: 0;
   padding: 0;
-  max-inline-size: min(30rem, calc(100vw - 1.5rem));
-  max-block-size: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 1.5rem);
+  inline-size: min(30rem, 100vw);
+  max-inline-size: 100vw;
+  max-block-size: calc(100dvh - var(--safe-top) - 2rem);
+  margin: auto auto 0;
   background: transparent;
-  color: var(--obsidian);
+  color: var(--ink);
   opacity: 0;
-  transition-property: opacity, transform, display, overlay;
+  transition-property: opacity, translate, display, overlay;
   transition-duration: 0.22s;
   transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
+}
+
+/* Table mode: a dialog for the player across the table opens at the top, facing them. */
+dialog.facing-top {
+  margin: 0 auto auto;
+  rotate: 180deg;
 }
 
 dialog:modal {
@@ -243,10 +421,10 @@ dialog[open] {
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(0) scale(1);
+    translate: 0 0;
 
     @starting-style {
-      transform: translateY(24px) scale(0.96);
+      translate: 0 40px;
     }
   }
 }
@@ -254,17 +432,17 @@ dialog[open] {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgb(36 25 74 / 0);
+  background-color: rgb(0 0 0 / 0);
   transition-property: background-color, display, overlay;
   transition-duration: 0.22s;
   transition-behavior: allow-discrete;
 }
 
 dialog[open]::backdrop {
-  background-color: rgb(36 25 74 / 0.45);
+  background-color: var(--scrim);
 
   @starting-style {
-    background-color: rgb(36 25 74 / 0);
+    background-color: rgb(0 0 0 / 0);
   }
 }
 
@@ -275,47 +453,54 @@ dialog[open]::backdrop {
   }
 }
 
-.panel {
+/* A bottom sheet. */
+.sheet {
   position: relative;
-  background: var(--panel);
-  border: 3px solid var(--obsidian);
-  clip-path: var(--pixel-corners-lg);
-  padding: 1.25rem 1.25rem 1.1rem;
-  box-shadow: inset 0 -6px 0 var(--marble-shade);
-}
-
-/* The meander band marks the top edge of modal panels. */
-.greca {
-  block-size: 9px;
-  margin: -1.25rem -1.25rem 1rem;
-  background:
-    linear-gradient(var(--gold) 0 0) top / 100% 3px no-repeat,
-    repeating-linear-gradient(
-        90deg,
-        var(--gold) 0 3px,
-        transparent 3px 9px,
-        var(--gold) 9px 12px,
-        transparent 12px 12px
-      )
-      bottom / 100% 6px no-repeat;
-  background-color: var(--aegean-dark);
-}
-
-.panel h1 {
-  font-family: var(--font-display);
-  font-size: 1.6rem;
-  line-height: 1.15;
-  margin-block-end: 0.5rem;
-}
-
-.panel .actions {
   display: grid;
-  gap: 0.6rem;
-  margin-block-start: 1rem;
+  gap: 8px;
+  padding: 20px 16px calc(var(--safe-bottom) + 16px);
+  background: var(--bg);
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--shadow);
 }
 
-.panel .close {
+dialog.facing-top .sheet {
+  padding-block-end: calc(var(--safe-top) + 16px);
+}
+
+.sheet h1 {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.sheet .lead {
+  color: var(--muted);
+  margin-block-end: 4px;
+}
+
+.sheet .eyebrow {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.sheet .close {
   position: absolute;
-  inset-block-start: 14px;
-  inset-inline-end: 8px;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+}
+
+.sheet .actions {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+/* The Greek key, as a band. */
+.meander {
+  display: block;
+  inline-size: 100%;
+  block-size: 12px;
+  background: var(--accent);
+  mask: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="12" height="12"%3E%3Cpath d="M0 11H12M10 11V1H2V8H7V4H5" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="square"/%3E%3C/svg%3E')
+    0 0 / 12px 12px repeat-x;
 }

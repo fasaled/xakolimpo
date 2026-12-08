@@ -22,7 +22,7 @@ const pieces = ROWS.flatMap(({ rank, color }, row) =>
   })),
 );
 
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch();
 const page = await browser.newPage({
   viewport: { width: 360, height: 740 },
   deviceScaleFactor: 2,
@@ -30,18 +30,23 @@ const page = await browser.newPage({
 });
 await page.goto(`${base}?e2e`);
 await page.getByRole('button', { name: /Two players/ }).click();
-await page.waitForTimeout(800);
-await page.evaluate((list) => {
-  const c = window.__xakolimpo;
-  c.scene.setPieces(list);
-  c.scene.setHighlights();
-}, pieces);
-await page.waitForTimeout(400);
-await page.screenshot({ path: `${out}/colour.png` });
-await page.evaluate(() => {
-  document.querySelector('canvas').style.filter = 'grayscale(1) blur(1.5px)';
-});
-await page.waitForTimeout(100);
-await page.screenshot({ path: `${out}/grey-blur.png` });
+await page.waitForTimeout(500);
+for (const style of ['marble', 'pottery', 'lapis', 'kids']) {
+  await page.evaluate(
+    ([list, style]) => {
+      const c = window.__xakolimpo;
+      c.updateSettings({ pieceStyle: style });
+      c.pieces = list.map((p, i) => ({ id: 10_000 + i, ...p }));
+      document.querySelector('.board').style.filter = '';
+    },
+    [pieces, style],
+  );
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: `${out}/${style}-colour.png` });
+  await page.evaluate(() => {
+    document.querySelector('.board').style.filter = 'grayscale(1) blur(1.5px)';
+  });
+  await page.screenshot({ path: `${out}/${style}-grey-blur.png` });
+}
 await browser.close();
 console.log(`Legibility shots in ${out}/`);

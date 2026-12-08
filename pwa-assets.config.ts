@@ -1,19 +1,19 @@
 import { createAppleSplashScreens, defineConfig, minimal2023Preset } from '@vite-pwa/assets-generator/config';
 
-// Generates the PWA icons in public/ from the original pixel-art source (npm run icons).
+// Generates the PWA icons in public/ from the original SVG source (npm run icons).
 export default defineConfig({
   headLinkOptions: { preset: '2023' },
   preset: {
     ...minimal2023Preset,
     png: { compressionLevel: 9, quality: 90 },
-    maskable: { ...minimal2023Preset.maskable, padding: 0.15, resizeOptions: { background: '#3BA7F0' } },
-    apple: { ...minimal2023Preset.apple, padding: 0.1, resizeOptions: { background: '#3BA7F0' } },
+    maskable: { ...minimal2023Preset.maskable, padding: 0.15, resizeOptions: { background: '#0e5e6f' } },
+    apple: { ...minimal2023Preset.apple, padding: 0.1, resizeOptions: { background: '#0e5e6f' } },
     transparent: { ...minimal2023Preset.transparent, padding: 0 },
     // iOS standalone launch screens (portrait game; iOS needs one image per screen size).
     appleSplashScreens: createAppleSplashScreens(
       {
         padding: 0.35,
-        resizeOptions: { background: '#3BA7F0', fit: 'contain' },
+        resizeOptions: { background: '#0e5e6f', fit: 'contain' },
         linkMediaOptions: { log: true, addMediaScreen: true, basePath: './', xhtml: false },
         png: { compressionLevel: 9, quality: 80 },
       },

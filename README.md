@@ -1,35 +1,36 @@
 # Xakolimpo
 
-**Voxel chess on Mount Olympus.** A mobile-first 3D chess game you can install on your phone and play offline: against a bot with ten clearly labelled levels, or against a friend on the same device.
+**Chess on Mount Olympus.** A mobile-first chess game you can install on your phone and play offline: against a bot with ten clearly labelled levels, or against a friend on the same device.
 
 > Demo: _coming soon_ (the build deploys to any static host).
 
 <p align="center">
-  <img src="docs/screenshots/menu.png" width="240" alt="Main menu over the voxel board">
+  <img src="docs/screenshots/menu.png" width="240" alt="Main menu with a Doric temple on Mount Olympus">
   <img src="docs/screenshots/levels.png" width="240" alt="Opponent ladder with an Elo estimate next to every level">
   <img src="docs/screenshots/game.png" width="240" alt="A game in progress with the legal moves of a pawn highlighted">
-  <img src="docs/screenshots/night.png" width="240" alt="The same game by night, under a starry sky">
+  <img src="docs/screenshots/dark.png" width="240" alt="The same game with the dark interface and the pottery style">
 </p>
 
 ## Features
 
 - **Complete rules**: castling, en passant, promotion with a piece picker, check, checkmate, stalemate, threefold repetition, the fifty-move rule and insufficient material.
 - **Ten opponents from ≈ 400 to 2800+ Elo**, from _Mortal_ to _Zeus_. The weak levels make human-like mistakes instead of random blunders. A short question on first launch suggests where to start, and the game suggests moving up or down as you win or lose.
-- **Two players on one device**, with the board turning to face whoever moves (can be switched off).
+- **Two players on one device, face to face**: the phone lies flat between you, Black's pieces and strip face the top player, and each side has its own menu that opens towards them and pauses the game.
+- **Tap or drag**: tap a piece and its square, or drag it with your finger. Captured pieces shatter.
 - **Undo, restart, resign, move list.** Games are saved after every move, so closing the app never loses one.
 - **Works offline** and installs as an app on Android and iOS. Updates are only applied when you choose, and never interrupt a game.
 - **Private by design**: no accounts, no analytics, no network requests while you play. Everything runs on your device.
 - **Spanish and English**, picked from your browser language, with a manual override.
-- **Olympus by day or by night**: the sky, lighting and stars follow your system's light/dark setting, or your choice.
-- **Original voxel art**: Olympus (marble and gold) against the Underworld (obsidian and Styx fire), a temple board with coordinates, floating ruins and braziers. Every model is generated from code.
-- Settings for sound, haptics, graphics quality, animation speed and legal-move hints. Respects `prefers-reduced-motion`.
+- **Four piece styles**: marble and bronze, Attic pottery, ivory and lapis lazuli, and a bright one for kids. Light and dark interface.
+- **Original flat art**: Staunton silhouettes with small Greek details (hoplite helmet, Doric column, winged horse), drawn in SVG.
+- Settings for sound, haptics, animation speed and legal-move hints. Respects `prefers-reduced-motion`.
 
 ## How it works
 
 | Part | Technology |
 | --- | --- |
 | UI | [Svelte 5](https://svelte.dev) + TypeScript, native `<dialog>` |
-| 3D | [Three.js](https://threejs.org), voxel models meshed at runtime from code (no model files) |
+| Board | Plain HTML buttons and SVG pieces, animated with CSS |
 | Rules | [chess.js](https://github.com/jhlywa/chess.js), wrapped in `src/core/game.ts` and checked with perft tests |
 | Bot | [Stockfish 19](https://stockfishchess.org) (WebAssembly, single-threaded lite build) in a Web Worker |
 | Offline | [vite-plugin-pwa](https://vite-pwa-org.netlify.app) / Workbox |
@@ -62,19 +63,21 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions.
 ## Licence
 
 - Code: [GPL-3.0-or-later](LICENSE).
-- Original art (icons, pixel art and voxel designs): [CC BY-SA 4.0](assets/LICENSE). See [ASSETS.md](ASSETS.md).
+- Original art (pieces, icons and illustrations): [CC BY-SA 4.0](assets/LICENSE). See [ASSETS.md](ASSETS.md).
 - Third-party components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Xakolimpo is an original work inspired by voxel games in general. It uses no assets, names, textures, sounds, fonts or logos from Minecraft or Mojang.
+Xakolimpo is an original work. It uses no assets, names, textures, sounds, fonts or logos from Minecraft or Mojang.
 
 ---
 
 ## En español
 
-**Ajedrez vóxel en el Olimpo.** Un juego de ajedrez 3D pensado para el móvil: se instala como una app y funciona sin conexión. Puedes jugar contra un bot con diez niveles, cada uno con su Elo aproximado, o contra otra persona en el mismo dispositivo.
+**Ajedrez en el Olimpo.** Un juego de ajedrez pensado para el móvil: se instala como una app y funciona sin conexión. Puedes jugar contra un bot con diez niveles, cada uno con su Elo aproximado, o contra otra persona en el mismo dispositivo.
 
 - Reglas completas: enroque, captura al paso, coronación con selector, jaque, mate, ahogado, triple repetición, regla de los 50 movimientos y material insuficiente.
 - Diez rivales, de _Mortal_ (≈ 400) a _Zeus_ (2800+). Los niveles bajos cometen errores humanos, no jugadas absurdas. Al empezar te pregunta cuánto sabes de ajedrez para recomendarte un nivel.
+- Dos jugadores cara a cara con el móvil sobre la mesa; cada uno tiene su menú. Arrastra las piezas con el dedo; las capturadas estallan.
+- Cuatro estilos de piezas (mármol, cerámica, lapislázuli e infantil) y tema claro u oscuro.
 - Deshacer, reiniciar, rendirse e historial de jugadas. La partida se guarda tras cada jugada.
 - Sin cuentas, sin analíticas y sin peticiones de red mientras juegas.
 - Interfaz en español e inglés (automática según el navegador, con opción de cambiarla).

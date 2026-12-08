@@ -13,7 +13,7 @@ const label = {
   start: es ? /Empezar partida/ : /Start game/,
 };
 
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch();
 const page = await browser.newPage({ ...devices['Pixel 7'], locale, colorScheme });
 await page.goto(`${base}?e2e`);
 await page.waitForTimeout(2000);
@@ -26,8 +26,7 @@ await page.getByRole('button', { name: label.start }).click();
 await page.waitForTimeout(1200);
 
 const tap = async (square) => {
-  const p = await page.evaluate((s) => window.__xakolimpo.squareOnScreen(s), square);
-  await page.mouse.click(p.x, p.y);
+  await page.locator(`[data-square="${square}"]`).click();
   await page.waitForTimeout(250);
 };
 for (const [from, to] of [

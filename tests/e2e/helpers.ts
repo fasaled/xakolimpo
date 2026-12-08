@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 
 interface TestHook {
-  squareOnScreen(square: string): { x: number; y: number } | null;
   view: { plies: number; turn: 'w' | 'b'; outcome: unknown };
 }
 
@@ -23,19 +22,25 @@ export async function openFresh(page: Page): Promise<void> {
   await page.waitForFunction(() => Boolean(window.__xakolimpo));
 }
 
-/** Taps a square once its on-screen position has settled (layout and camera transitions). */
+/** Taps a square on the board. */
 export async function tapSquare(page: Page, square: string): Promise<void> {
-  const where = () => page.evaluate((s) => window.__xakolimpo.squareOnScreen(s), square);
-  let point = await where();
-  for (let i = 0; i < 40; i++) {
-    await page.waitForTimeout(100);
-    const next = await where();
-    const settled = point && next && Math.abs(point.x - next.x) < 0.5 && Math.abs(point.y - next.y) < 0.5;
-    point = next;
-    if (settled) break;
-  }
-  if (!point) throw new Error(`Square ${square} is not on screen`);
-  await page.mouse.click(point.x, point.y);
+  await page.locator(`[data-square="${square}"]`).click();
+}
+
+/**
+ * Drags the piece on `from` to `to` with the pointer, the way a finger would. The piece is lifted
+ * above the finger, towards the top of the screen, or towards the bottom for the player across
+ * the table (`facingTop`), so the finger ends just past the target square.
+ */
+export async function dragPiece(page: Page, from: string, to: string, facingTop = false): Promise<void> {
+  const a = await page.locator(`[data-square="${from}"]`).boundingBox();
+  const b = await page.locator(`[data-square="${to}"]`).boundingBox();
+  if (!a || !b) throw new Error('Square not on screen');
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  const y = facingTop ? b.y - b.height * 0.2 : b.y + b.height * 1.2;
+  await page.mouse.move(b.x + b.width / 2, y, { steps: 8 });
+  await page.mouse.up();
 }
 
 /** Plays a move by tapping origin then destination, waiting for it to be applied. */

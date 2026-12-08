@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.use({ locale: 'en-US' });
-import { openFresh, playMove, plies, tapSquare, waitForPlies } from './helpers';
+import { dragPiece, openFresh, playMove, plies, tapSquare, waitForPlies } from './helpers';
 
 test('plays a game against the bot and keeps it after a reload', async ({ page }) => {
   await openFresh(page);
@@ -35,9 +35,48 @@ test('two players on one device, with an illegal tap ignored', async ({ page }) 
   await tapSquare(page, 'e4');
   await waitForPlies(page, 1);
   await playMove(page, 'e7', 'e5');
+  await page.getByRole('button', { name: 'White’s menu' }).click();
   await page.getByRole('button', { name: 'Moves' }).click();
-  await expect(page.getByRole('dialog')).toContainText('e4');
-  await expect(page.getByRole('dialog')).toContainText('e5');
+  const moves = page.getByRole('dialog', { name: 'Moves' });
+  await expect(moves).toContainText('e4');
+  await expect(moves).toContainText('e5');
+});
+
+test('drags a piece with the finger and captures', async ({ page }) => {
+  await openFresh(page);
+  await page.getByRole('button', { name: /Two players/ }).click();
+  await dragPiece(page, 'e2', 'e4');
+  await waitForPlies(page, 1);
+  await dragPiece(page, 'd7', 'd5', true);
+  await waitForPlies(page, 2);
+  await dragPiece(page, 'e4', 'd5');
+  await waitForPlies(page, 3);
+  await expect(page.locator('[data-square="d5"]')).toHaveAccessibleName(/White’s Pawn/);
+  // A drop on an illegal square leaves the game as it was.
+  await dragPiece(page, 'd8', 'd1', true);
+  expect(await plies(page)).toBe(3);
+});
+
+test('table mode: each side opens its own menu, facing them', async ({ page }) => {
+  await openFresh(page);
+  await page.getByRole('button', { name: /Two players/ }).click();
+  await playMove(page, 'e2', 'e4');
+  await page.getByRole('button', { name: 'Black’s menu' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveClass(/facing-top/);
+  await expect(dialog).toContainText('Takes back e4');
+  // Settings and leaving the game are only in the phone owner's menu (the bottom one).
+  await expect(dialog.getByRole('button', { name: /Settings/ })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: /Back to menu/ })).toHaveCount(0);
+  // The board is paused while the menu is open.
+  await page.getByRole('button', { name: /Take back the last move/ }).click();
+  await expect.poll(() => plies(page)).toBe(0);
+  await page.getByRole('button', { name: 'White’s menu' }).click();
+  await expect(page.getByRole('dialog')).not.toHaveClass(/facing-top/);
+  await expect(page.getByRole('dialog').getByRole('button', { name: /Settings/ })).toBeVisible();
+  await page.getByRole('button', { name: /Resign/ }).click();
+  await page.getByRole('button', { name: 'Resign', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Black wins' })).toBeVisible();
 });
 
 test("fool's mate ends the game with a result dialog", async ({ page }) => {

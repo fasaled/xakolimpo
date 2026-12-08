@@ -6,6 +6,7 @@
     labelledby,
     onclose,
     dismissible = true,
+    facingTop = false,
     children,
   }: {
     open: boolean;
@@ -13,6 +14,8 @@
     onclose: () => void;
     /** Allow closing with Esc, the back gesture and a tap outside. */
     dismissible?: boolean;
+    /** Table mode: open at the top, turned to face the player across the table. */
+    facingTop?: boolean;
     children: Snippet;
   } = $props();
 
@@ -35,6 +38,7 @@
 
 <dialog
   bind:this={dialog}
+  class:facing-top={facingTop}
   aria-labelledby={labelledby}
   {...{ closedby: dismissible ? 'any' : 'none' }}
   oncancel={(e) => {

@@ -24,11 +24,31 @@ import {
 import { Bot } from '../engine/bot';
 import { createRng } from '../engine/rng';
 import { startBundledEngine } from '../engine/stockfish';
-import type { BoardScene } from '../render/scene';
+import { BoardModel, type BoardPiece } from './board-model';
 
 export type Screen = 'menu' | 'setup' | 'game';
 export type Dialog =
   'settings' | 'history' | 'gameMenu' | 'confirmResign' | 'confirmRestart' | 'promotion' | 'gameOver' | null;
+
+export interface Highlights {
+  selected: Square | null;
+  targets: { square: Square; capture: boolean }[];
+  lastMove: { from: Square; to: Square } | null;
+  check: Square | null;
+}
+
+/** A captured piece breaking apart where it stood, after `delay` ms (when the attacker lands). */
+export interface CaptureEffect {
+  id: number;
+  square: Square;
+  type: PieceType;
+  color: Color;
+  delay: number;
+}
+
+const NO_HIGHLIGHTS: Highlights = { selected: null, targets: [], lastMove: null, check: null };
+/** Base duration of a move's slide, before the animation-speed setting. */
+const MOVE_MS = 260;
 
 export interface HistoryEntry {
   number: number;
@@ -94,19 +114,34 @@ export class AppController {
   suggestion = $state<LevelId | null>(null);
   updateAvailable = $state(false);
   offlineReady = $state(false);
+  theme = $state<Theme>('light');
+
+  /** What the board draws. */
+  pieces = $state<BoardPiece[]>([]);
+  highlights = $state<Highlights>(NO_HIGHLIGHTS);
+  effects = $state<CaptureEffect[]>([]);
+  /** Move duration in ms (0 with reduced motion). */
+  moveMs = $state(MOVE_MS);
+  /** True when the next piece update must not animate (new game, undo, a dropped drag). */
+  snap = $state(true);
+  /** Table mode: the side whose player opened the current dialog (it faces them). */
+  dialogSide = $state<Color>('w');
 
   private game = new GameState();
-  private scene: BoardScene | null = null;
+  private readonly board = new BoardModel();
+  private effectId = 0;
+  /** The next move comes from a drag: the piece is already under the finger, so it must not slide. */
+  private dropped = false;
   private readonly sfx = new Sfx();
   private readonly persistence: Persistence;
   private readonly bot: Bot;
   private botToken = 0;
-  private animating = false;
+  /** Counts applied moves, so only the latest move's follow-up (bot reply, game end) runs. */
+  private moveSeq = 0;
   private pendingPromotion: { from: Square; to: Square } | null = null;
   private applyUpdate: (() => void) | null = null;
   private readonly reducedMotion: MediaQueryList;
   private readonly darkScheme: MediaQueryList;
-  theme = $state<Theme>('day');
   private readonly browserLanguages: readonly string[];
 
   constructor(store: KeyValueStore, languages: readonly string[] = navigator.languages) {
@@ -118,7 +153,8 @@ export class AppController {
     this.sfx.enabled = this.settings.sound;
     this.bot = new Bot(startBundledEngine, createRng());
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    this.reducedMotion.addEventListener('change', () => this.applySettingsToScene());
+    this.reducedMotion.addEventListener('change', () => this.applyMotion());
+    this.applyMotion();
     this.darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
     this.darkScheme.addEventListener('change', () => this.applyTheme());
     this.applyTheme();
@@ -136,6 +172,7 @@ export class AppController {
       }
     }
     this.level = this.hasSavedGame ? this.level : this.progress.lastLevel;
+    this.resetBoard();
   }
 
   // ------------------------------------------------------------------ i18n
@@ -151,48 +188,36 @@ export class AppController {
     return this.settings.language === 'auto' ? detectLocale(this.browserLanguages) : this.settings.language;
   }
 
-  // ----------------------------------------------------------------- scene
+  // ------------------------------------------------------------ appearance
 
-  attachScene(scene: BoardScene): void {
-    this.scene = scene;
-    scene.onSquareTap = (sq) => this.tapSquare(sq);
-    this.applySettingsToScene();
-    scene.setPieces(this.game.pieces());
-    scene.setOrientation(this.viewerColor(), false);
-    scene.setIdleOrbit(this.screen !== 'game');
-    this.refreshHighlights();
+  private applyMotion(): void {
+    this.moveMs = Math.round(MOVE_MS * animFactor(this.settings.animSpeed, this.reducedMotion.matches));
   }
 
-  /** The menu heading's box, so the 3D wordmark can sit exactly over it. */
-  placeLogo(rect: { top: number; bottom: number; width: number } | null): void {
-    this.scene?.setLogoAnchor(rect);
-  }
-
-  detachScene(): void {
-    this.scene = null;
-  }
-
-  private applySettingsToScene(): void {
-    if (!this.scene) return;
-    this.scene.setQuality(this.settings.quality);
-    this.scene.setAnimFactor(animFactor(this.settings.animSpeed, this.reducedMotion.matches));
-    this.scene.setTheme(this.theme);
-  }
-
-  /** Applies day or night to the page (CSS, browser chrome colour) and the scene. */
+  /** Applies the light/dark theme and the piece style to the page. */
   private applyTheme(): void {
     this.theme = resolveTheme(this.settings.theme, this.darkScheme.matches);
-    document.documentElement.dataset.theme = this.theme;
+    const root = document.documentElement;
+    root.dataset.theme = this.theme;
+    root.dataset.style = this.settings.pieceStyle;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', this.theme === 'night' ? '#1b1547' : '#0B6E7F');
-    this.scene?.setTheme(this.theme);
+      ?.setAttribute('content', this.theme === 'dark' ? '#0f1a1f' : '#eef2f2');
   }
 
-  /** The side the camera looks from. */
-  private viewerColor(): Color {
-    if (this.mode === 'bot') return this.humanColor;
-    return this.settings.hotseatRotate ? this.game.turn : 'w';
+  /** The side shown at the bottom of the board. */
+  get bottomColor(): Color {
+    return this.mode === 'bot' ? this.humanColor : 'w';
+  }
+
+  /** Table mode: two players facing each other across the device. */
+  get tableMode(): boolean {
+    return this.mode === 'local';
+  }
+
+  /** Whether the current dialog must be turned to face the top player. */
+  get dialogFlipped(): boolean {
+    return this.tableMode && this.screen === 'game' && this.dialogSide === 'b';
   }
 
   // ------------------------------------------------------------ navigation
@@ -208,13 +233,11 @@ export class AppController {
     this.selected = null;
     this.screen = 'menu';
     this.hasSavedGame = !this.game.isOver && this.game.history.length > 0;
-    this.scene?.setIdleOrbit(true);
     this.refreshHighlights();
   }
 
   openSetup(): void {
     this.screen = 'setup';
-    this.refreshHighlights();
     // Start fetching the engine while the player chooses.
     void this.bot.preload();
   }
@@ -244,7 +267,7 @@ export class AppController {
   continueGame(): void {
     if (!this.hasSavedGame) return;
     this.enterGameScreen();
-    this.scene?.setPieces(this.game.pieces());
+    this.resetBoard();
     this.maybeBotTurn();
   }
 
@@ -255,7 +278,7 @@ export class AppController {
     this.engineNotice = null;
     this.save();
     this.enterGameScreen();
-    this.scene?.setPieces(this.game.pieces());
+    this.resetBoard();
     if (this.mode === 'bot') void this.bot.newGame();
     this.maybeBotTurn();
   }
@@ -265,8 +288,7 @@ export class AppController {
     this.dialog = null;
     this.selected = null;
     this.view = buildView(this.game);
-    this.scene?.setIdleOrbit(false);
-    void this.scene?.setOrientation(this.viewerColor(), true);
+    this.dialogSide = 'w';
     this.refreshHighlights();
   }
 
@@ -276,16 +298,39 @@ export class AppController {
     return this.mode === 'local' || this.view.turn === this.humanColor;
   }
 
+  /** Whether the board accepts input right now (paused while any dialog is open). */
+  get canPlay(): boolean {
+    return (
+      this.screen === 'game' && !this.dialog && !this.game.isOver && !this.botThinking && this.isHumanTurn
+    );
+  }
+
+  /** Starts dragging the piece on `square` if it may move; selects it. */
+  beginDrag(square: Square): boolean {
+    if (!this.canPlay) return false;
+    const piece = this.game.pieceAt(square);
+    if (!piece || piece.color !== this.game.turn) return false;
+    if (this.selected !== square) {
+      this.selected = square;
+      this.feedback('select', 8);
+      this.refreshHighlights();
+    }
+    return true;
+  }
+
+  /** Drops a dragged piece. An illegal or empty drop keeps it selected where it was. */
+  drop(from: Square, to: Square | null): void {
+    if (!this.canPlay || !to || to === from) return;
+    if (this.game.legalTargets(from).includes(to)) {
+      this.dropped = true;
+      this.tryMove(from, to);
+    } else {
+      this.feedback('illegal', 0);
+    }
+  }
+
   tapSquare(square: Square): void {
-    if (
-      this.screen !== 'game' ||
-      this.dialog ||
-      this.animating ||
-      this.game.isOver ||
-      this.botThinking ||
-      !this.isHumanTurn
-    )
-      return;
+    if (!this.canPlay) return;
     const piece = this.game.pieceAt(square);
     if (this.selected) {
       if (square === this.selected) {
@@ -310,8 +355,10 @@ export class AppController {
 
   private tryMove(from: Square, to: Square): void {
     if (this.game.isPromotion(from, to)) {
+      // The dragged piece goes back while the player chooses; it slides in afterwards.
+      this.dropped = false;
       this.pendingPromotion = { from, to };
-      this.dialog = 'promotion';
+      this.openDialog('promotion', this.game.turn);
       return;
     }
     const record = this.game.move({ from, to });
@@ -333,29 +380,36 @@ export class AppController {
   }
 
   private async afterMove(record: MoveRecord): Promise<void> {
+    const dropped = this.dropped;
+    this.dropped = false;
     this.selected = null;
     this.view = buildView(this.game);
     this.save();
+    const { pieces, captured } = this.board.apply(record);
+    if (dropped) this.snapOnce();
+    this.pieces = pieces;
+    const slide = dropped ? 0 : this.moveMs;
+    if (captured) {
+      // The victim breaks apart as the attacker arrives.
+      this.effects = [...this.effects, { ...captured, id: ++this.effectId, delay: Math.round(slide * 0.6) }];
+    }
     this.refreshHighlights(record);
     this.feedback(record.captured ? 'capture' : 'move', record.captured ? 25 : 12);
-    const pieces = this.game.pieces();
     const token = this.botToken;
-    this.animating = true;
-    try {
-      await this.scene?.playMove(record, pieces);
-    } finally {
-      this.animating = false;
-    }
-    if (token !== this.botToken) return;
+    const seq = ++this.moveSeq;
+    await new Promise((resolve) => setTimeout(resolve, slide));
+    if (token !== this.botToken || seq !== this.moveSeq) return;
     if (record.givesCheck && !this.game.isOver) this.feedback('check', 0);
     if (this.game.isOver) {
       this.finishGame();
       return;
     }
-    if (this.mode === 'local' && this.settings.hotseatRotate) {
-      await this.scene?.setOrientation(this.game.turn, true);
-    }
     this.maybeBotTurn();
+  }
+
+  /** Called by the board when a capture effect has finished. */
+  endEffect(id: number): void {
+    this.effects = this.effects.filter((e) => e.id !== id);
   }
 
   private maybeBotTurn(): void {
@@ -407,8 +461,7 @@ export class AppController {
     this.selected = null;
     this.view = buildView(this.game);
     this.save();
-    this.scene?.setPieces(this.game.pieces());
-    if (this.mode === 'local') void this.scene?.setOrientation(this.viewerColor(), true);
+    this.resetBoard();
     this.refreshHighlights();
     this.feedback('tap', 0);
     this.maybeBotTurn();
@@ -419,9 +472,27 @@ export class AppController {
     else this.startLocalGame();
   }
 
+  /** Who resigns: the human against the bot; in table mode, whoever opened the menu. */
+  get resigningSide(): Color {
+    return this.mode === 'bot' ? this.humanColor : this.dialogSide;
+  }
+
+  /** Opens a dialog facing `side` (matters in table mode only). */
+  openDialog(dialog: Exclude<Dialog, null>, side: Color = this.dialogSide): void {
+    this.dialogSide = side;
+    this.dialog = dialog;
+  }
+
+  /** The last move, for "take back" labels. */
+  get lastSan(): string | null {
+    const last = this.view.history.at(-1);
+    return last?.black ?? last?.white ?? null;
+  }
+
   resign(): void {
     this.cancelBot();
-    const loser = this.mode === 'bot' ? this.humanColor : this.game.turn;
+    this.dialog = null;
+    const loser = this.resigningSide;
     this.game.resign(loser);
     this.view = buildView(this.game);
     this.finishGame();
@@ -466,10 +537,7 @@ export class AppController {
     document.documentElement.lang = this.locale;
     this.sfx.enabled = this.settings.sound;
     this.applyTheme();
-    this.applySettingsToScene();
-    if ('hotseatRotate' in patch && this.mode === 'local' && this.screen === 'game') {
-      void this.scene?.setOrientation(this.viewerColor(), true);
-    }
+    this.applyMotion();
     this.refreshHighlights();
   }
 
@@ -502,12 +570,30 @@ export class AppController {
     });
   }
 
+  /** Puts the board in sync with the game without animating. */
+  private resetBoard(): void {
+    this.snapOnce();
+    this.effects = [];
+    this.pieces = this.board.reset(this.game.pieces());
+  }
+
+  /** Turns piece transitions off for the next render only. */
+  private snapOnce(): void {
+    this.snap = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => (this.snap = false)));
+  }
+
+  /** "Against Hoplite, move 12" for the main menu's continue button. */
+  get continueHint(): string {
+    const n = Math.floor(this.view.plies / 2) + 1;
+    return this.mode === 'bot'
+      ? this.t('menu.continueHint', { name: this.levelName(this.level), n })
+      : this.t('menu.continueHintLocal', { n });
+  }
+
   private refreshHighlights(lastOverride?: MoveRecord): void {
-    if (!this.scene) return;
     const last = lastOverride ?? this.game.lastMove;
     const inGame = this.screen === 'game';
-    this.scene.setLogoVisible(this.screen === 'menu');
-    this.scene.setTurn(inGame && !this.game.isOver ? this.game.turn : null);
     const targets =
       inGame && this.selected && this.settings.showLegal
         ? this.game.legalTargets(this.selected).map((square) => ({
@@ -515,12 +601,12 @@ export class AppController {
             capture: this.game.pieceAt(square) !== null || this.isEnPassantTarget(square),
           }))
         : [];
-    this.scene.setHighlights({
+    this.highlights = {
       selected: inGame ? this.selected : null,
       targets,
       lastMove: inGame && last ? { from: last.from, to: last.to } : null,
       check: inGame && this.game.inCheck ? this.game.kingSquare(this.game.turn) : null,
-    });
+    };
   }
 
   private isEnPassantTarget(square: Square): boolean {
@@ -544,10 +630,5 @@ export class AppController {
 
   opponentOf(color: Color): Color {
     return opposite(color);
-  }
-
-  /** Test hook: screen position of a square (only exposed with ?e2e). */
-  squareOnScreen(square: Square): { x: number; y: number } | null {
-    return this.scene?.projectSquare(square) ?? null;
   }
 }

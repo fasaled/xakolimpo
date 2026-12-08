@@ -1,107 +1,128 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
-  import { levelInfo, type LevelId } from '../../core/levels';
+  import { levelInfo } from '../../core/levels';
   import type { Color } from '../../core/types';
+  import Board from '../components/Board.svelte';
   import Icon from '../components/Icon.svelte';
   import PlayerStrip from '../components/PlayerStrip.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
 
-  const bottom = $derived<Color>(
-    c.mode === 'bot' ? c.humanColor : c.settings.hotseatRotate ? c.view.turn : 'w',
-  );
+  const bottom = $derived<Color>(c.bottomColor);
   const top = $derived<Color>(bottom === 'w' ? 'b' : 'w');
 
-  function nameOf(color: Color): { name: string; detail?: string; level?: LevelId } {
+  function nameOf(color: Color): { name: string; detail?: string } {
     if (c.mode === 'local') return { name: c.sideName(color) };
-    if (color === c.humanColor) return { name: c.t('game.you') };
-    return { name: c.levelName(c.level), detail: levelInfo(c.level).eloLabel, level: c.level };
+    if (color === c.humanColor) return { name: c.t('game.you'), detail: c.sideName(color) };
+    return { name: c.levelName(c.level), detail: levelInfo(c.level).eloLabel };
   }
 
   function statusOf(color: Color): string {
     if (c.view.outcome || c.view.turn !== color) return '';
     if (c.view.inCheck) return c.t('game.check');
-    // The strip already names the side, so in two-player mode "Your move" is enough.
     if (c.mode === 'bot' && color !== c.humanColor) return c.t('game.thinking');
     return c.t('game.yourTurn');
   }
+
+  function strip(color: Color) {
+    return {
+      color,
+      ...nameOf(color),
+      status: statusOf(color),
+      active: !c.view.outcome && c.view.turn === color,
+      check: !c.view.outcome && c.view.inCheck && c.view.turn === color,
+      captured: c.view.captured[color],
+      capturedLabel: c.t('game.captured'),
+      menuLabel: c.t('game.menuOf', { side: c.sideName(color) }),
+      onmenu: c.tableMode ? () => c.openDialog('gameMenu', color) : undefined,
+    };
+  }
 </script>
 
-<div class="hud-top">
-  <PlayerStrip
-    position="top"
-    color={top}
-    {...nameOf(top)}
-    status={statusOf(top)}
-    active={!c.view.outcome && c.view.turn === top}
-    check={!c.view.outcome && c.view.inCheck && c.view.turn === top}
-    captured={c.view.captured[top]}
-    capturedLabel={c.t('game.captured')}
-  />
-</div>
-
-<div class="hud-bottom">
-  <PlayerStrip
-    position="bottom"
-    color={bottom}
-    {...nameOf(bottom)}
-    status={statusOf(bottom)}
-    active={!c.view.outcome && c.view.turn === bottom}
-    check={!c.view.outcome && c.view.inCheck && c.view.turn === bottom}
-    captured={c.view.captured[bottom]}
-    capturedLabel={c.t('game.captured')}
-  />
-  <nav class="actions" aria-label={c.t('game.menu')}>
-    <button class="block" disabled={!c.canUndo} onclick={() => c.undo()}>
-      <Icon name="undo" />
-      <span>{c.t('game.undo')}</span>
-    </button>
-    <button class="block" onclick={() => (c.dialog = 'history')}>
-      <Icon name="list" />
-      <span>{c.t('game.moves')}</span>
-    </button>
-    <button class="block" onclick={() => (c.dialog = 'gameMenu')}>
-      <Icon name="menu" />
-      <span>{c.t('game.menu')}</span>
-    </button>
-  </nav>
-</div>
+<main class="game" class:table-mode={c.tableMode}>
+  <div class="top">
+    <PlayerStrip {...strip(top)} />
+  </div>
+  <div class="table">
+    <div class="board-box"><Board controller={c} /></div>
+  </div>
+  <div class="bottom">
+    <PlayerStrip {...strip(bottom)} />
+    {#if !c.tableMode}
+      <nav class="bar" aria-label={c.t('game.menu')}>
+        <button disabled={!c.canUndo} onclick={() => c.undo()}>
+          <Icon name="undo" />{c.t('game.undo')}
+        </button>
+        <button onclick={() => c.openDialog('history')}><Icon name="list" />{c.t('game.moves')}</button>
+        <button onclick={() => c.openDialog('gameMenu')}><Icon name="menu" />{c.t('game.menu')}</button>
+      </nav>
+    {/if}
+  </div>
+</main>
 
 <style>
-  .hud-top,
-  .hud-bottom {
+  .game {
     position: fixed;
-    inset-inline: 0;
-    padding-inline: calc(var(--safe-left) + 0.5rem) calc(var(--safe-right) + 0.5rem);
-  }
-
-  .hud-top {
-    top: 0;
-    padding-block-start: calc(var(--safe-top) + 2px);
-  }
-
-  .hud-bottom {
-    bottom: 0;
+    inset: 0;
     display: grid;
-    gap: 6px;
-    padding-block-end: calc(var(--safe-bottom) + 6px);
+    grid-template-rows: auto 1fr auto;
+    padding-inline: var(--safe-left) var(--safe-right);
   }
 
-  .actions {
+  .top {
+    padding-block-start: var(--safe-top);
+    background: var(--surface);
+    border-block-end: 1px solid var(--line);
+  }
+
+  /* Table mode: the top player sits across the table, so their strip faces them. */
+  .table-mode .top {
+    rotate: 180deg;
+    padding-block: 0 var(--safe-top);
+    border-block: 1px solid var(--line) 0;
+  }
+
+  .bottom {
+    padding-block-end: var(--safe-bottom);
+    background: var(--surface);
+    border-block-start: 1px solid var(--line);
+  }
+
+  .table {
+    display: grid;
+    place-items: center;
+    min-block-size: 0;
+    padding: 8px;
+    container-type: size;
+  }
+
+  .board-box {
+    inline-size: min(100cqw, 100cqh, 40rem);
+    aspect-ratio: 1;
+  }
+
+  .bar {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 0.5rem;
+    gap: 8px;
+    padding: 0 12px 12px;
   }
 
-  .actions .block {
-    flex-direction: column;
-    gap: 0.1rem;
-    min-block-size: 62px;
-    padding: 0.35rem 0.4rem 0.5rem;
-    font-size: 0.95rem;
+  .bar button {
+    display: grid;
+    place-items: center;
+    gap: 2px;
+    min-block-size: 56px;
+    padding: 6px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-size: 0.9rem;
+    font-weight: 700;
   }
 
-  .actions .block:active:not(:disabled) {
-    padding-block-end: calc(0.5rem + 3px);
+  .bar button:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 </style>

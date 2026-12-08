@@ -18,18 +18,18 @@
 
 <div class="toasts" class:in-game={c.screen === 'game'} role="status" aria-live="polite">
   {#if c.updateAvailable}
-    <div class="toast panel">
+    <div class="toast">
       <p><strong>{c.t('update.available')}</strong></p>
       {#if c.screen === 'game'}<p>{c.t('update.saved')}</p>{/if}
       <div class="row">
-        <button class="block primary" onclick={() => c.installUpdate()}>{c.t('update.apply')}</button>
-        <button class="block" onclick={() => c.dismissUpdate()}>{c.t('update.later')}</button>
+        <button class="btn primary center" onclick={() => c.installUpdate()}>{c.t('update.apply')}</button>
+        <button class="btn center" onclick={() => c.dismissUpdate()}>{c.t('update.later')}</button>
       </div>
     </div>
   {:else if c.engineNotice}
-    <div class="toast panel"><p>{c.t(c.engineNotice)}</p></div>
+    <div class="toast passive"><p>{c.t(c.engineNotice)}</p></div>
   {:else if c.offlineReady}
-    <div class="toast panel"><p>{c.t('offline.ready')}</p></div>
+    <div class="toast passive"><p>{c.t('offline.ready')}</p></div>
   {/if}
 </div>
 
@@ -43,21 +43,31 @@
     pointer-events: none;
   }
 
-  /* On the menu, sit below the title instead of covering it. */
-  .toasts:not(.in-game) {
-    top: calc(var(--safe-top) + 9rem);
+  .toasts.in-game {
+    top: calc(var(--safe-top) + 76px);
   }
 
-  .toasts.in-game {
-    top: calc(var(--hud-top) + 0.5rem);
+  /* On the menu, at the bottom: the title stays visible. */
+  .toasts:not(.in-game) {
+    top: auto;
+    bottom: calc(var(--safe-bottom) + 16px);
   }
 
   .toast {
     pointer-events: auto;
     inline-size: min(100%, 26rem);
-    padding: 0.9rem 1rem;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--ink);
+    color: var(--bg);
+    box-shadow: var(--shadow);
     display: grid;
     gap: 0.4rem;
+  }
+
+  /* A notice without buttons never blocks a tap on the board beneath it. */
+  .toast.passive {
+    pointer-events: none;
   }
 
   .row {

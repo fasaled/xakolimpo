@@ -1,8 +1,8 @@
 {
   "name": "xakolimpo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Voxel Greek-mythology 3D chess. Mobile-first, offline PWA.",
+  "description": "Greek-mythology chess. Mobile-first, offline PWA.",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "engines": {
@@ -27,17 +27,14 @@
   },
   "dependencies": {
     "chess.js": "1.4.0",
-    "stockfish": "19.0.1",
-    "three": "0.187.0"
+    "stockfish": "19.0.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@fontsource/atkinson-hyperlegible-next": "5.3.1",
-    "@fontsource/pixelify-sans": "5.3.1",
     "@playwright/test": "1.65.2",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "26.6.11",
-    "@types/three": "0.187.0",
     "@vite-pwa/assets-generator": "2.0.0",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",

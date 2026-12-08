@@ -37,36 +37,39 @@
 
   legend {
     font-weight: 700;
-    margin-block-end: 0.35rem;
+    margin-block-end: 6px;
   }
 
   .segmented {
     display: grid;
     grid-template-columns: repeat(var(--count), 1fr);
-    gap: 0.35rem;
+    padding: 3px;
+    gap: 3px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
   }
 
   label {
     display: grid;
     place-items: center;
     min-block-size: var(--target-size);
-    padding: 0.25rem 0.4rem;
-    border: 3px solid var(--obsidian);
-    background: #fff;
+    padding: 4px 6px;
+    border-radius: 7px;
     font-weight: 700;
     text-align: center;
-    clip-path: var(--pixel-corners);
     cursor: pointer;
   }
 
   label.selected {
-    background: var(--aegean);
-    color: #fff;
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
   }
 
   label:has(input:focus-visible) {
-    outline: 3px solid var(--styx);
-    outline-offset: -6px;
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
   }
 
   input {

@@ -4,8 +4,7 @@
   import { LEVELS, STARTING_LEVEL, type Experience, type LevelId } from '../../core/levels';
   import type { ColorChoice } from '../../core/persistence';
   import Icon from '../components/Icon.svelte';
-  import { LEVEL_PIXELS, pixelPath } from '../pixels';
-  import PieceIcon from '../components/PieceIcon.svelte';
+  import Piece from '../components/Piece.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
 
@@ -31,19 +30,18 @@
 
 <main class="setup">
   <header class="bar">
-    <button class="icon-button back" aria-label={c.t('setup.back')} onclick={() => c.goToMenu()}>
-      <Icon name="back" size={28} />
+    <button class="icon-button bare" aria-label={c.t('setup.back')} onclick={() => c.goToMenu()}>
+      <Icon name="back" />
     </button>
     <h1>{c.t('setup.title')}</h1>
   </header>
 
   {#if !c.progress.onboardingDone}
-    <section class="panel onboarding" aria-labelledby="onboarding-q">
-      <div class="greca"></div>
+    <section class="onboarding" aria-labelledby="onboarding-q">
       <h2 id="onboarding-q">{c.t('onboarding.question')}</h2>
       <div class="answers">
         {#each experiences as e (e)}
-          <button class="block wide" onclick={() => answer(e)}>{c.t(`onboarding.${e}`)}</button>
+          <button class="btn" onclick={() => answer(e)}>{c.t(`onboarding.${e}`)}</button>
         {/each}
       </div>
     </section>
@@ -61,12 +59,7 @@
             }}
           >
             <input type="radio" name="level" value={info.id} bind:group={level} />
-            <span class="sigil" aria-hidden="true">
-              <svg width="28" height="28" viewBox="0 0 12 12" shape-rendering="crispEdges">
-                <path d={pixelPath(LEVEL_PIXELS[info.id])} fill="currentColor" />
-              </svg>
-              <span class="num">{info.id}</span>
-            </span>
+            <span class="num" aria-hidden="true">{info.id}</span>
             <span class="text">
               <span class="name">
                 {c.levelName(info.id)}
@@ -90,7 +83,7 @@
       </details>
     </div>
 
-    <footer class="panel footer">
+    <footer class="footer">
       <fieldset class="colors">
         <legend>{c.t('setup.color')}</legend>
         <div class="segmented">
@@ -98,18 +91,17 @@
             <label class:selected={color === option.value}>
               <input type="radio" name="color" value={option.value} bind:group={color} />
               {#if option.value === 'random'}
-                <span class="dice" aria-hidden="true">?</span>
+                <Icon name="shuffle" size={20} />
               {:else}
-                <PieceIcon type="k" color={option.value} size={22} />
+                <span class="king"><Piece type="k" color={option.value} /></span>
               {/if}
               {option.label()}
             </label>
           {/each}
         </div>
       </fieldset>
-      <button class="block primary wide start" onclick={() => c.startBotGame(level, color)}>
-        <span>{c.t('setup.start')}</span>
-        <small>{c.levelName(level)} {c.levelLabel(level)}</small>
+      <button class="btn primary center start" onclick={() => c.startBotGame(level, color)}>
+        <span>{c.t('setup.start')}<small>{c.levelName(level)} {c.levelLabel(level)}</small></span>
       </button>
     </footer>
   {/if}
@@ -121,38 +113,37 @@
     inset: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    padding: calc(var(--safe-top) + 0.5rem) calc(var(--safe-right) + 0.75rem)
-      calc(var(--safe-bottom) + 0.75rem) calc(var(--safe-left) + 0.75rem);
-    background: var(--wash);
+    gap: 12px;
+    inline-size: min(100%, 32rem);
+    margin-inline: auto;
+    padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px)
+      calc(var(--safe-left) + 16px);
   }
 
   .bar {
     display: flex;
     align-items: center;
-    gap: 0.25rem;
-    color: #fff;
+    gap: 4px;
+    margin-inline-start: -8px;
   }
 
   .bar h1 {
-    font-family: var(--font-display);
-    font-size: 1.6rem;
-    text-shadow: 0 3px 0 var(--obsidian);
+    font-size: 1.4rem;
   }
 
   .onboarding {
     margin-block: auto;
+    display: grid;
+    gap: 16px;
   }
 
   .onboarding h2 {
-    font-family: var(--font-display);
     font-size: 1.5rem;
-    margin-block-end: 1rem;
   }
 
   .answers {
     display: grid;
-    gap: 0.6rem;
+    gap: 10px;
   }
 
   .scroll {
@@ -161,7 +152,6 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     touch-action: pan-y;
-    padding-inline: 0.15rem;
   }
 
   fieldset {
@@ -173,30 +163,31 @@
 
   .ladder {
     display: grid;
-    gap: 0.45rem;
+    gap: 8px;
   }
 
   .rung {
     display: grid;
-    grid-template-columns: 2.4rem 1fr auto;
+    grid-template-columns: 2.25rem 1fr auto;
     align-items: center;
-    gap: 0.7rem;
+    gap: 12px;
     min-block-size: 64px;
-    padding: 0.55rem 0.8rem;
-    background: var(--panel);
-    border: 3px solid var(--obsidian);
-    clip-path: var(--pixel-corners);
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
     cursor: pointer;
   }
 
   .rung.selected {
-    background: #fff4d1;
-    box-shadow: inset 0 0 0 3px var(--gold);
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+    background: var(--primary-soft);
   }
 
   .rung:has(input:focus-visible) {
-    outline: 3px solid var(--styx);
-    outline-offset: -6px;
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
   }
 
   input[type='radio'] {
@@ -205,91 +196,73 @@
     pointer-events: none;
   }
 
-  /* Numbers use the legible text face: pixel digits are ambiguous (2/Z, 5/S). */
-  .sigil {
-    position: relative;
+  .num {
     display: grid;
     place-items: center;
-    block-size: 2.4rem;
-    font-family: var(--font-text);
+    block-size: 2.25rem;
+    border-radius: 50%;
     font-weight: 700;
-    font-size: 1.2rem;
-    color: #fff;
-    background: var(--aegean);
-    border: 3px solid var(--obsidian);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
   }
 
-  .num {
-    position: absolute;
-    inset: auto -7px -7px auto;
-    min-inline-size: 1.15rem;
-    padding: 0 0.2rem;
-    font-size: 0.72rem;
-    line-height: 1.15rem;
-    text-align: center;
-    background: var(--obsidian);
-    color: #fff;
-  }
-
-  .rung.selected .sigil {
-    background: var(--gold);
-    color: var(--obsidian);
+  .rung.selected .num {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
   }
 
   .text {
     display: grid;
-    gap: 0.1rem;
+    gap: 2px;
     min-inline-size: 0;
   }
 
   .name {
-    font-family: var(--font-display);
-    font-size: 1.15rem;
+    font-weight: 700;
+    font-size: 1.05rem;
   }
 
   .tag {
-    font-family: var(--font-text);
     font-style: normal;
     font-size: 0.75rem;
     font-weight: 700;
-    padding: 0.1rem 0.4rem;
-    margin-inline-start: 0.3rem;
-    background: var(--olive);
-    color: var(--obsidian-deep);
+    padding: 2px 8px;
+    margin-inline-start: 4px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--on-primary);
     vertical-align: middle;
   }
 
   .desc {
     font-size: 0.9rem;
     line-height: 1.3;
+    color: var(--muted);
   }
 
   .record {
     font-size: 0.8rem;
-    color: var(--aegean-dark);
     font-weight: 700;
+    color: var(--primary);
   }
 
   .elo {
-    font-family: var(--font-text);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    font-size: 1rem;
-    padding: 0.3rem 0.5rem;
-    background: var(--obsidian);
-    color: var(--gold);
     white-space: nowrap;
+    color: var(--muted);
   }
 
   .elo-info {
-    margin: 0.75rem 0.25rem 0.5rem;
-    color: var(--obsidian-deep);
+    margin: 12px 4px 4px;
+    color: var(--muted);
   }
 
   .elo-info summary {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 6px;
     min-block-size: var(--target-size);
     font-weight: 700;
     cursor: pointer;
@@ -297,55 +270,46 @@
 
   .footer {
     display: grid;
-    gap: 0.75rem;
+    gap: 12px;
   }
 
   .colors legend {
     font-weight: 700;
-    margin-block-end: 0.4rem;
+    margin-block-end: 6px;
   }
 
   .segmented {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 0.4rem;
+    gap: 6px;
   }
 
   .segmented label {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.35rem;
+    gap: 6px;
     min-block-size: 48px;
-    border: 3px solid var(--obsidian);
-    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
     font-weight: 700;
-    clip-path: var(--pixel-corners);
     cursor: pointer;
   }
 
   .segmented label.selected {
-    background: var(--aegean);
-    color: #fff;
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
   }
 
   .segmented label:has(input:focus-visible) {
-    outline: 3px solid var(--styx);
-    outline-offset: -6px;
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
   }
 
-  .start {
-    flex-direction: column;
-    gap: 0.1rem;
-  }
-
-  .start small {
-    font-family: var(--font-text);
-    font-size: 0.85rem;
-  }
-
-  .dice {
-    font-family: var(--font-display);
-    font-size: 1.2rem;
+  .king {
+    inline-size: 20px;
+    block-size: 24px;
   }
 </style>

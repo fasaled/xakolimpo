@@ -1,8 +1,9 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
-  import type { AnimSpeed, LanguagePref, Quality, ThemePref } from '../../core/settings';
+  import { PIECE_STYLES, type AnimSpeed, type LanguagePref, type ThemePref } from '../../core/settings';
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
+  import Piece from '../components/Piece.svelte';
   import Segmented from '../components/Segmented.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
@@ -13,14 +14,53 @@
   ]);
 </script>
 
-<Modal open={c.dialog === 'settings'} labelledby="settings-title" onclose={() => (c.dialog = null)}>
-  <div class="panel settings">
-    <div class="greca"></div>
+<Modal
+  open={c.dialog === 'settings'}
+  labelledby="settings-title"
+  facingTop={c.dialogFlipped}
+  onclose={() => (c.dialog = null)}
+>
+  <div class="sheet settings">
     <h1 id="settings-title">{c.t('settings.title')}</h1>
-    <button class="icon-button close" aria-label={c.t('settings.close')} onclick={() => (c.dialog = null)}>
+    <button
+      class="icon-button bare close"
+      aria-label={c.t('settings.close')}
+      onclick={() => (c.dialog = null)}
+    >
       <Icon name="close" />
     </button>
     <div class="fields">
+      <fieldset>
+        <legend>{c.t('settings.pieceStyle')}</legend>
+        <div class="styles">
+          {#each PIECE_STYLES as style (style)}
+            <label class="style" class:selected={s.pieceStyle === style} data-style={style}>
+              <input
+                type="radio"
+                name="pieceStyle"
+                checked={s.pieceStyle === style}
+                onchange={() => c.updateSettings({ pieceStyle: style })}
+              />
+              <span class="preview" aria-hidden="true">
+                <span class="sq"><Piece type="n" color="w" /></span>
+                <span class="sq dark"><Piece type="n" color="b" /></span>
+              </span>
+              {c.t(`settings.pieceStyle.${style}`)}
+            </label>
+          {/each}
+        </div>
+      </fieldset>
+      <Segmented
+        legend={c.t('settings.theme')}
+        name="theme"
+        options={[
+          { value: 'auto', label: c.t('settings.theme.auto') },
+          { value: 'light', label: c.t('settings.theme.light') },
+          { value: 'dark', label: c.t('settings.theme.dark') },
+        ]}
+        value={s.theme}
+        onchange={(v) => c.updateSettings({ theme: v as ThemePref })}
+      />
       <Segmented
         legend={c.t('settings.sound')}
         name="sound"
@@ -43,28 +83,6 @@
         onchange={(v) => c.updateSettings({ showLegal: v === true })}
       />
       <Segmented
-        legend={c.t('settings.theme')}
-        name="theme"
-        options={[
-          { value: 'auto', label: c.t('settings.theme.auto') },
-          { value: 'day', label: c.t('settings.theme.day') },
-          { value: 'night', label: c.t('settings.theme.night') },
-        ]}
-        value={s.theme}
-        onchange={(v) => c.updateSettings({ theme: v as ThemePref })}
-      />
-      <Segmented
-        legend={c.t('settings.quality')}
-        name="quality"
-        options={[
-          { value: 'low', label: c.t('settings.quality.low') },
-          { value: 'medium', label: c.t('settings.quality.medium') },
-          { value: 'high', label: c.t('settings.quality.high') },
-        ]}
-        value={s.quality}
-        onchange={(v) => c.updateSettings({ quality: v as Quality })}
-      />
-      <Segmented
         legend={c.t('settings.animSpeed')}
         name="animSpeed"
         options={[
@@ -74,13 +92,6 @@
         ]}
         value={s.animSpeed}
         onchange={(v) => c.updateSettings({ animSpeed: v as AnimSpeed })}
-      />
-      <Segmented
-        legend={c.t('settings.hotseatCamera')}
-        name="hotseat"
-        options={onOff}
-        value={s.hotseatRotate}
-        onchange={(v) => c.updateSettings({ hotseatRotate: v === true })}
       />
       <Segmented
         legend={c.t('settings.language')}
@@ -103,21 +114,87 @@
 
 <style>
   .settings {
-    inline-size: min(28rem, calc(100vw - 1.5rem));
-    max-block-size: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2rem);
+    max-block-size: calc(100dvh - var(--safe-top) - 2rem);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 
   .fields {
     display: grid;
-    gap: 0.9rem;
-    margin-block-start: 0.5rem;
+    gap: 16px;
+    margin-block-start: 4px;
+  }
+
+  fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-inline-size: 0;
+  }
+
+  legend {
+    font-weight: 700;
+    margin-block-end: 6px;
+  }
+
+  .styles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .style {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 8px 6px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .style.selected {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+
+  .style:has(input:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .style input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .preview {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    inline-size: 100%;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--frame-line);
+  }
+
+  .sq {
+    aspect-ratio: 1;
+    padding: 3px 5px;
+    background: var(--sq-light);
+  }
+
+  .sq.dark {
+    background: var(--sq-dark);
   }
 
   .about {
-    margin-block-start: 1rem;
+    margin-block-start: 16px;
     font-size: 0.85rem;
-    color: var(--aegean-dark);
+    color: var(--muted);
   }
 </style>

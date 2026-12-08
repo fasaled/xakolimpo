@@ -21,15 +21,16 @@
   const id = $derived(`${kind}-title`);
 </script>
 
-<Modal open={c.dialog === kind} labelledby={id} onclose={() => (c.dialog = null)}>
-  <div class="panel">
-    <div class="greca"></div>
+<Modal open={c.dialog === kind} labelledby={id} facingTop={c.dialogFlipped} onclose={() => (c.dialog = null)}>
+  <div class="sheet">
     <h1 {id}>{title}</h1>
-    <p>{body}</p>
+    <p class="lead">{body}</p>
     <div class="actions">
-      <button class="block danger wide" onclick={onconfirm}>{confirmLabel}</button>
+      <button class="btn danger center" onclick={onconfirm}>{confirmLabel}</button>
       <!-- svelte-ignore a11y_autofocus -->
-      <button class="block wide" autofocus onclick={() => (c.dialog = null)}>{c.t('confirm.cancel')}</button>
+      <button class="btn primary center" autofocus onclick={() => (c.dialog = null)}>
+        {c.t('confirm.cancel')}
+      </button>
     </div>
   </div>
 </Modal>

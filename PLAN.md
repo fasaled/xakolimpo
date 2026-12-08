@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v0.2.0 cerrada (2026-12-08); siguiente iteración: v0.3 (animación y game feel).
+> Estado: **VALIDADO** (2026-12-07). v0.3.0 cerrada (2026-12-08): rediseño 2D, ver §4 quater. Siguiente iteración: v0.4 (game feel, búho y tutorial).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -239,6 +239,33 @@ lapislázuli oscuro) se cambió porque se quedaba en un «lujo oscuro» genéric
 alegre para niños. Riesgo de la v2: que tanto color resulte chillón. Se controla así: la saturación
 alta va a las acciones y a los bandos, y las superficies grandes (cielo, mármol) son limpias.
 
+## 4 quater. Rediseño 2D (decidido el 2026-12-08, sustituye a §4 y §4 bis)
+
+Tras probar la v0.2, el usuario descarta el 3D vóxel: las piezas no se distinguían bien, los menús
+no se parecían a egunsaio y los vóxeles parecían polígonos. Se valida una maqueta nueva:
+
+- **Tablero plano visto desde arriba**, sin perspectiva (más claro para jugar). HTML + SVG; se
+  eliminan Three.js, los vóxeles y la fuente pixel. Cada casilla es un `<button>` (accesible).
+- **Piezas planas en SVG**, originales: silueta Staunton y detalle mitológico pequeño (casco con
+  penacho, columna dórica, caballo alado, mitra, diadema, corona con cruz).
+- **Cuatro estilos seleccionables** en Ajustes: *Mármol y bronce* (por defecto), *Cerámica ática*
+  (terracota contra negro), *Marfil y lapislázuli* e *Infantil* (pedido el 2026-12-08: colores vivos
+  pero armónicos, amarillo mantequilla contra violeta sobre crema y menta, acentos coral). Cada uno
+  con su tablero y acentos.
+- **UI de egunsaio**: fondo `#eef2f2`, superficies blancas, bordes finos `#dce3e7`, radio 8 px,
+  tinta `#1b2b34`, iconos de línea, Atkinson Hyperlegible Next; tema claro/oscuro con sus tokens.
+  Lo griego va en los acentos: greca, templo dórico del menú (mismo trazo que las piezas).
+- **Contra el bot**: franjas de jugador arriba y abajo y barra Deshacer · Jugadas · Menú.
+- **Modo mesa** (dos jugadores): el móvil plano entre ambos, el tablero no gira nunca. La franja
+  de negras y sus piezas van giradas 180°. Sin barra: un botón de menú pequeño en cada lado; el menú
+  se abre girado hacia quien lo pulsa y pausa la partida. Deshacer (sin confirmación del rival) va
+  dentro del menú; «Rendirse» rinde a quien abrió el menú. «Ajustes» y «Salir al menú» solo están
+  en el menú del jugador de abajo (el dueño del móvil, que lo ve al derecho; decisión del usuario).
+- **Arrastrar con el dedo** además de tocar-tocar: la pieza sube por encima del dedo y se resalta
+  la casilla de destino.
+- **Capturas**: la pieza comida estalla en fragmentos cuando llega la atacante (solo se desvanece
+  con `prefers-reduced-motion`).
+
 ## 4 ter. Skills de agente usadas en el desarrollo
 
 Revisadas el 2026-12-07 (contenido leído antes de proponerlas). Se usan como guía de trabajo,
@@ -310,10 +337,12 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   Persistencia. Ajustes básicos. PWA instalable y offline con aviso de actualización.
 - **v0.2 — Arte**: dirección elegida aplicada: piezas voxel definitivas, tablero, entorno,
   texturas procedurales, paleta, tipografía, iconos y splash, menús con estilo.
-- **v0.3 — Animación y game feel**: arrastrar, arcos de movimiento, capturas (la pieza se
+- **v0.3 — Rediseño 2D** (§4 quater): tablero y piezas SVG, tres estilos, UI de egunsaio, modo
+  mesa, arrastrar, capturas que estallan.
+- **v0.4 — Animación y game feel** (lo que quede): arrastrar, arcos de movimiento, capturas (la pieza se
   rompe en vóxeles), pulso de jaque, secuencia de final, transiciones de menús, háptica,
   diseño sonoro completo, `prefers-reduced-motion`.
-- **v0.4 — UX y pulido**: calibración automática del Elo, botón «Pista», modo mesa, revisión de partida en el historial,
+- **v0.5 — UX y pulido**: calibración automática del Elo, botón «Pista», modo mesa, revisión de partida en el historial,
   autodetección de calidad, accesibilidad, ayuda de instalación en iOS.
 - **v1.0 — Publicación**: auditoría de rendimiento (Lighthouse, dispositivos reales), capturas
   y demo en el README, revisión de licencias, despliegue final.
@@ -367,6 +396,27 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v0.3.0 — Rediseño 2D (2026-12-08)
+
+**Hecho**
+- Fuera Three.js, los vóxeles y Pixelify Sans. Tablero plano visto desde arriba: 64 `<button>`
+  con nombre accesible («e4, peón de las blancas») y piezas SVG originales encima.
+- Piezas planas (silueta Staunton + detalle griego) y cuatro estilos: Mármol, Cerámica,
+  Lapislázuli e Infantil. Interfaz de egunsaio, tema claro y oscuro. Ilustración del Olimpo en
+  el menú con el mismo trazo que las piezas; greca real. Icono de la app rehecho.
+- `BoardModel` (con tests): identidad estable de cada pieza para animar el deslizamiento.
+- Arrastrar con el dedo (la pieza sube por encima del dedo; hacia abajo para el jugador de
+  enfrente) además de tocar-tocar. Se puede mover durante la animación de la jugada anterior.
+- Capturas: la pieza estalla en 10 fragmentos y un anillo dorado al llegar la atacante.
+- Modo mesa: tablero fijo, piezas y franja de negras giradas, un menú por lado que se abre hacia
+  quien lo pulsa y pausa. Ajustes y Salir solo en el menú del dueño (abajo).
+- Ajustes nuevos: estilo de piezas y apariencia; los de v0.2 (`day`/`night`) se migran.
+- Tests: 69 unitarios y 7 flujos e2e × 2 dispositivos (nuevos: arrastrar y capturar; modo mesa).
+
+**Pendiente / conocido**
+- Búho y tutorial, secuencia de final, «Pista» (v0.4).
+- «Reiniciar» sigue en el menú de ambos jugadores en modo mesa.
 
 ### v0.2.0 — Arte (2026-12-08)
 

@@ -1,10 +1,40 @@
-<script lang="ts">
-  import { ICON_PIXELS, pixelPath, type IconName } from '../pixels';
-
-  let { name, size = 24 }: { name: IconName; size?: number } = $props();
-  const d = $derived(pixelPath(ICON_PIXELS[name]));
+<script lang="ts" module>
+  /** Line icons drawn for Xakolimpo, 24×24, stroked with the current colour. */
+  const ICONS = {
+    bot: 'M7 8h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM12 8V4M9 13h.01M15 13h.01M9 17h6',
+    two: 'M5 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M13 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5',
+    play: 'M7 4l12 8l-12 8z',
+    settings:
+      'M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',
+    undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
+    list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+    menu: 'M4 6h16M4 12h16M4 18h16',
+    close: 'M6 6l12 12M18 6L6 18',
+    back: 'M15 5l-7 7l7 7',
+    info: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v6M12 7.5h.01',
+    flag: 'M5 21V4M5 4h11l-2 4l2 4H5',
+    restart: 'M4 4v6h6M5.5 15a7 7 0 1 0 1.6-7.3L4 10',
+    exit: 'M14 4h5v16h-5M10 8l-4 4l4 4M6 12h10',
+    shuffle: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3l-3 3M18 14l3 3l-3 3',
+  } as const;
+  export type IconName = keyof typeof ICONS;
 </script>
 
-<svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges">
-  <path {d} fill="currentColor" />
+<script lang="ts">
+  let { name, size = 24 }: { name: IconName; size?: number } = $props();
+</script>
+
+<svg class="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+  <path d={ICONS[name]} />
 </svg>
+
+<style>
+  .icon {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>
