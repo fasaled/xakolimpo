@@ -38,6 +38,8 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 - Todo asset nuevo se documenta en `ASSETS.md` (origen, autor, licencia).
 
 ## Git
-- Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`…), commits pequeños y descriptivos.
+- **Un commit por versión**: `chore(release): vX.Y.Z — título breve`, con en el cuerpo la lista de
+  cambios en formato Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`…). Mientras
+  se trabaja en una versión no se hacen commits intermedios.
 - Nunca commitear secretos, rutas locales absolutas ni datos personales.
 - Etiqueta `vX.Y.Z` al cerrar cada iteración (SemVer) y anotar el resumen en el registro de `PLAN.md`.

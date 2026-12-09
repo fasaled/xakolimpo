@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.3.0 cerrada (2026-12-09): reiniciar el récord contra los bots.
+> Estado: **VALIDADO** (2026-12-07). v1.3.1 cerrada (2026-12-09): las muestras de estilo no se borran en Safari.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -702,6 +702,18 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.3.1 — Muestras de estilo en Safari (2026-12-09)
+
+**Hecho**
+- Ajustes › Estilo de piezas: en iPhone las piezas de las muestras desaparecían tras salir y volver
+  con el scroll. Las casillas redondean sus propias esquinas (sin recorte `overflow: hidden`) y las
+  piezas de muestra no llevan la sombra `filter: drop-shadow`, la combinación que Safari dejaba
+  sin repintar. No se reproduce en Chromium: verificación en iPhone real.
+- CLAUDE.md: un commit por versión (`chore(release): vX.Y.Z — título`), sin commits intermedios.
+
+**Pendiente / conocido**
+- Confirmar el arreglo en iPhone.
 
 ### v1.3.0 — Reiniciar el récord (2026-12-09)
 

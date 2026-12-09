@@ -262,18 +262,28 @@
     grid-template-columns: 1fr 1fr;
     inline-size: 100%;
     border-radius: 4px;
-    overflow: hidden;
     border: 1px solid var(--frame-line);
   }
 
+  /*
+   * The squares round their own outer corners instead of the preview clipping them, and the
+   * pieces drop their shadow: Safari could leave a filtered drawing inside a rounded clip
+   * unpainted after it scrolled out of this sheet and back.
+   */
   .sq {
     aspect-ratio: 1;
     padding: 3px 5px;
     background: var(--sq-light);
+    border-radius: 3px 0 0 3px;
   }
 
   .sq.dark {
     background: var(--sq-dark);
+    border-radius: 0 3px 3px 0;
+  }
+
+  .sq :global(.piece-art) {
+    filter: none;
   }
 
   .about {
