@@ -31,6 +31,10 @@
       <MenuGlyph kind="two" />
       <span>{c.t('menu.vsHuman')}<small>{c.t('menu.vsHumanHint')}</small></span>
     </button>
+    <button class="btn" onclick={() => c.openEditor()}>
+      <MenuGlyph kind="editor" />
+      <span>{c.t('menu.editor')}<small>{c.t('menu.editorHint')}</small></span>
+    </button>
     <button class="btn" onclick={() => c.openGames()}>
       <MenuGlyph kind="games" />
       <span>{c.t('menu.games')}<small>{c.t('menu.gamesHint')}</small></span>

@@ -50,6 +50,15 @@
           </span>
         </button>
       {/if}
+      {#if c.mode === 'practice'}
+        <button class="btn" onclick={() => c.flipBoard()}>
+          <Icon name="flip" /><span>{c.t('game.flip')}</span>
+        </button>
+        <button class="btn" onclick={() => c.editPosition()}>
+          <Icon name="edit" />
+          <span>{c.t('game.editPosition')}<small>{c.t('game.editPositionHint')}</small></span>
+        </button>
+      {/if}
       {#if owner}
         <button class="btn" onclick={() => c.openDialog('settings')}>
           <Icon name="settings" /><span>{c.t('menu.settings')}</span>
@@ -66,7 +75,7 @@
           <Icon name="restart" /><span>{c.t('game.restart')}</span>
         </button>
       {/if}
-      {#if !over}
+      {#if !over && c.mode !== 'practice'}
         <button class="btn danger" onclick={() => c.openDialog('confirmResign')}>
           <Icon name="flag" />
           <span>{c.t('game.resignSide')}<small>{c.t(winnerKey)}</small></span>

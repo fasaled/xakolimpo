@@ -1,14 +1,205 @@
 <script lang="ts">
   // An Olympus scene behind the board, one per piece style, by day or by night (PLAN.md
-  // §4 quater). Drawn in the menu illustration's language: ink outlines, flat fills from the
-  // style's own tokens, gilt details, the same clouds and the same temple. Decorative only: the
-  // board keeps its squares and frame on top. Two layers, the sky hanging from the top edge and
-  // the foreground standing on the bottom one; both draw past their sides so that wide screens
-  // never show an edge.
+  // §4 quater). The board stands on a floor of the scene, drawn with the board's own perspective
+  // (the same `project`), so the two meet at one vanishing point; the landscape stands behind the
+  // floor's far edge, the horizon, and never under the board. Both are sized in board widths and
+  // placed from the board's box, so the scene keeps its proportions on any screen.
+  //
+  // Coordinates: 400 units are one board width. The landscape has its horizon at y = 0 and rises
+  // into negative y; the floor starts at the horizon and runs down into positive y. x = 0..400 is
+  // the board's span. Decorative only: the board keeps its squares and frame on top.
   import type { PieceStyle } from '../../core/settings';
+  import { DEPTH, TILT_DEG, footprint, project, unproject } from '../projection';
   import Temple from './Temple.svelte';
 
-  let { style }: { style: PieceStyle } = $props();
+  let { style, perspective }: { style: PieceStyle; perspective: boolean } = $props();
+
+  /** One board width, in scene units. */
+  const S = 400;
+  /** Height of the floor drawing, in scene units (2.6 board widths). */
+  const FLOOR_H = 1040;
+  const FOOTPRINT = footprint();
+  const TILT = { size: S, angle: TILT_DEG, distance: DEPTH * S };
+  /** Where the horizon falls in the tilted board's own drawing: the top of its box. */
+  const DROP = S * (1 - FOOTPRINT);
+  /** The floor in the board's flat coordinates: its far edge (behind the board) and near edge. */
+  const BACK = unproject(TILT, S / 2, DROP).y;
+  const FRONT = unproject(TILT, S / 2, DROP + FLOOR_H).y;
+  /** Wide enough for the floor to reach both sides of a desktop window. */
+  const X_MIN = -1300;
+  const X_MAX = 1700;
+
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+
+  /** A point of the floor (flat board coordinates) where it appears in the scene. */
+  function at(x: number, y: number): string {
+    const p = project(TILT, x, y);
+    return `${r1(p.x)} ${r1(p.y - DROP)}`;
+  }
+
+  /** A shape on the floor: straight edges stay straight in perspective. */
+  function poly(points: readonly (readonly [number, number])[], close = true): string {
+    return `M${points.map(([x, y]) => at(x, y)).join('L')}${close ? 'z' : ''}`;
+  }
+
+  /** A straight line across the floor. */
+  const line = (x1: number, y1: number, x2: number, y2: number) => `M${at(x1, y1)}L${at(x2, y2)}`;
+
+  /** The same numbers every time: a small fixed generator, not Math.random. */
+  function random(seed: number): () => number {
+    let s = seed;
+    return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  }
+
+  // ------------------------------------------------------------------ Floors
+
+  interface Floor {
+    /** The joints between slabs. */
+    joints: string;
+    /** Slabs a shade apart, for the stone's own variation. */
+    tinted: string;
+  }
+
+  /** Slabs in running bond: rows `depth` deep, of widths drawn from `widths`. */
+  function slabs(
+    seed: number,
+    depths: readonly number[],
+    widths: readonly [number, number],
+    tint: number,
+  ): Floor {
+    const next = random(seed);
+    let joints = '';
+    let tinted = '';
+    let y = BACK;
+    let row = 0;
+    while (y < FRONT) {
+      const depth = depths[row % depths.length] ?? 80;
+      const y2 = Math.min(y + depth, FRONT);
+      joints += line(X_MIN, y2, X_MAX, y2);
+      let x = X_MIN - next() * widths[1];
+      while (x < X_MAX) {
+        const w = widths[0] + next() * (widths[1] - widths[0]);
+        joints += line(x, y, x, y2);
+        if (next() < tint) {
+          tinted += poly([
+            [x, y],
+            [x + w, y],
+            [x + w, y2],
+            [x, y2],
+          ]);
+        }
+        x += w;
+      }
+      y = y2;
+      row++;
+    }
+    return { joints, tinted };
+  }
+
+  /** Square tiles laid on the diagonal, `size` along each edge's run. */
+  function diamonds(size: number): string {
+    let d = '';
+    for (let c = X_MIN - FRONT; c < X_MAX + FRONT; c += size) {
+      d += line(c + BACK, BACK, c + FRONT, FRONT);
+      d += line(c - BACK, BACK, c - FRONT, FRONT);
+    }
+    return d;
+  }
+
+  /** The Greek key along a band of the floor from y to y + h, one turn per h of width. */
+  function meander(y: number, h: number): string {
+    // One turn of the key on a 24-unit tile, as in the vase frieze: up, round and in.
+    const turn = [
+      [20, 22],
+      [20, 2],
+      [4, 2],
+      [4, 16],
+      [14, 16],
+      [14, 8],
+      [10, 8],
+    ] as const;
+    let d = line(X_MIN, y + h * (22 / 24), X_MAX, y + h * (22 / 24));
+    for (let x = Math.floor(X_MIN / h) * h; x < X_MAX; x += h) {
+      d += poly(
+        turn.map(([u, v]) => [x + (u / 24) * h, y + (v / 24) * h] as const),
+        false,
+      );
+    }
+    return d;
+  }
+
+  /** A band across the floor, from y to y + h. */
+  const band = (y: number, h: number) =>
+    poly([
+      [X_MIN, y],
+      [X_MAX, y],
+      [X_MAX, y + h],
+      [X_MIN, y + h],
+    ]);
+
+  /** Stripes of a mown lawn: they run towards the board, so they meet where its sides would. */
+  function stripes(width: number): string {
+    let d = '';
+    for (let x = Math.floor(X_MIN / width / 2) * width * 2; x < X_MAX; x += width * 2) {
+      d += poly([
+        [x, BACK],
+        [x + width, BACK],
+        [x + width, FRONT],
+        [x, FRONT],
+      ]);
+    }
+    return d;
+  }
+
+  /** A flower lying on the floor: petals foreshortened like everything else there. */
+  function flower(x: number, y: number, r: number): { petals: string; heart: string } {
+    const centre = project(TILT, x, y);
+    const side = project(TILT, x + r, y);
+    const depth = project(TILT, x, y + r);
+    const rx = Math.abs(side.x - centre.x);
+    const ry = Math.abs(depth.y - centre.y);
+    let petals = '';
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const cx = centre.x + Math.cos(a) * rx;
+      const cy = centre.y - DROP + Math.sin(a) * ry;
+      petals += ellipse(cx, cy, rx * 0.62, ry * 0.62);
+    }
+    return { petals, heart: ellipse(centre.x, centre.y - DROP, rx * 0.55, ry * 0.55) };
+  }
+
+  const ellipse = (cx: number, cy: number, rx: number, ry: number) =>
+    `M${r1(cx - rx)} ${r1(cy)}a${r1(rx)} ${r1(ry)} 0 1 0 ${r1(2 * rx)} 0a${r1(rx)} ${r1(ry)} 0 1 0 ${r1(-2 * rx)} 0z`;
+
+  /** Just in front of the board, where it shows in both views: past the near edge of the tilted
+   * board and below the flat one. */
+  const BAND_Y = 512;
+
+  const MARBLE = slabs(7, [84, 84], [120, 150], 0.28);
+  /** The stone lip along the terrace's far edge. */
+  const CURB = 18;
+  const MARBLE_KEY = meander(BAND_Y + 7, 28);
+  const POTTERY_TILES = diamonds(76);
+  const POTTERY_KEY = meander(BAND_Y + 8, 30);
+  const LAPIS = slabs(23, [62, 78, 56, 70, 84], [64, 128], 0.22);
+  const LAWN = stripes(64);
+  const DAISIES = (() => {
+    const next = random(5);
+    const out: { petals: string; heart: string }[] = [];
+    // Most in front of the board, where a phone shows the lawn; the rest anywhere, for wide screens.
+    for (let i = 0; i < 150 && out.length < 64; i++) {
+      const near = i < 70;
+      const x = near ? -160 + next() * 720 : X_MIN / 2 + next() * (X_MAX - X_MIN) * 0.6;
+      const y = near ? 430 + next() * (FRONT - 430) * 0.55 : BACK + 20 + next() * (FRONT - BACK);
+      const r = 6 + next() * 3;
+      // None under the board or the band of the lawn just in front of it, where they would crowd.
+      if (x > -70 && x < 470 && y > -70 && y < 450) continue;
+      out.push(flower(x, y, r));
+    }
+    return out;
+  })();
+
+  // ------------------------------------------------------------------ Landscape
 
   /** The menu illustration's cloud, its flat bottom from (0, 0) to (48, 0). */
   const CLOUD = 'M0-6c0-9 13-12 18-5c3-9 18-9 20 1c8-2 13 4 10 10H2c-4 0-4-3-2-6z';
@@ -22,27 +213,171 @@
     `M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z`;
 
   const dot = (x: number, y: number, r: number) =>
-    `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
-
-  /** The same stars every time: a small fixed generator, not Math.random. */
-  function stars(count: number, seed: number, height: number) {
-    let s = seed;
-    const next = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-    return Array.from({ length: count }, () => ({
-      x: Math.round(-500 + next() * 1400),
-      y: Math.round(8 + next() * height),
-      r: 0.7 + next() * 1.1,
-    }));
-  }
-
-  const STARS = stars(64, 11, 64);
+    `M${r1(x - r)} ${r1(y)}a${r1(r)} ${r1(r)} 0 1 0 ${r1(2 * r)} 0a${r1(r)} ${r1(r)} 0 1 0 ${r1(-2 * r)} 0z`;
 
   /** Sun rays: short strokes around (x, y). */
   const rays = (x: number, y: number, from: number, to: number, n: number) =>
     Array.from({ length: n }, (_, i) => {
       const a = (i * 2 * Math.PI) / n;
-      return `M${x + Math.cos(a) * from} ${y + Math.sin(a) * from}L${x + Math.cos(a) * to} ${y + Math.sin(a) * to}`;
+      return `M${r1(x + Math.cos(a) * from)} ${r1(y + Math.sin(a) * from)}L${r1(x + Math.cos(a) * to)} ${r1(y + Math.sin(a) * to)}`;
     }).join('');
+
+  function starField(seed: number, sparkles: boolean): string {
+    const next = random(seed);
+    let d = '';
+    for (let i = 0; i < 90; i++) {
+      const x = -800 + next() * 2000;
+      const y = -580 + next() * 480;
+      const r = 0.6 + next() * 1.1;
+      d += sparkles ? sparkle(r1(x), r1(y), r * 2.4) : dot(x, y, r * 0.8);
+    }
+    return d;
+  }
+
+  interface Range {
+    d: string;
+    snow: string;
+  }
+
+  /** A mountain range across the whole width: peaks between `low` and `high`, snow above `snowline`. */
+  function range(
+    seed: number,
+    low: number,
+    high: number,
+    step: readonly [number, number],
+    snowline: number,
+    quiet: readonly [number, number] = [0, 0],
+  ): Range {
+    const next = random(seed);
+    const points: [number, number][] = [];
+    let x = -840;
+    let peak = next() < 0.5;
+    while (x < 1240) {
+      const calm = x > quiet[0] && x < quiet[1];
+      const top = calm ? low * 0.7 : low + (high - low) * next();
+      const y = peak ? -top : -(low * (0.35 + 0.4 * next()));
+      points.push([r1(x), r1(y)]);
+      x += step[0] + (step[1] - step[0]) * next();
+      peak = !peak;
+    }
+    let snow = '';
+    for (let i = 1; i < points.length - 1; i++) {
+      const [l, p, r] = [points[i - 1], points[i], points[i + 1]];
+      if (!l || !p || !r || -p[1] < snowline || p[1] > l[1] || p[1] > r[1]) continue;
+      snow += cap(l, p, r, 0.3);
+    }
+    return { d: `M-840 6L${points.map(([px, py]) => `${px} ${py}`).join('L')}L1240 6z`, snow };
+  }
+
+  /** A cap of snow on the peak `p` between its valleys `l` and `r`, with a ragged lower edge. */
+  type Point = readonly [number, number];
+  function cap([lx, ly]: Point, [px, py]: Point, [rx, ry]: Point, f: number): string {
+    const ax = px + (lx - px) * f;
+    const ay = py + (ly - py) * f;
+    const bx = px + (rx - px) * f;
+    const by = py + (ry - py) * f;
+    const mid = (t: number, dy: number) => `${r1(ax + (bx - ax) * t)} ${r1(ay + (by - ay) * t + dy)}`;
+    return `M${px} ${py}L${r1(ax)} ${r1(ay)}L${mid(0.25, -3)}L${mid(0.45, 2)}L${mid(0.7, -2)}L${r1(bx)} ${r1(by)}z`;
+  }
+
+  /** A bank of cloud tops along the horizon, from x to x2, its bumps on `base`. */
+  function cloudBank(seed: number, base: number, bump: readonly [number, number]): string {
+    const next = random(seed);
+    let d = `M-840 6L-840 ${base}`;
+    let x = -840;
+    while (x < 1240) {
+      const w = 22 + next() * 26;
+      const h = bump[0] + next() * (bump[1] - bump[0]);
+      const dy = (next() - 0.5) * 4;
+      d += `a${r1(w / 2)} ${r1(h)} 0 0 1 ${r1(w)} ${r1(dy)}`;
+      x += w;
+    }
+    return `${d}L1240 6z`;
+  }
+
+  /** A bank of hedge, bush after round bush, from the left edge to the right. */
+  function hedge(seed: number, base: number): string {
+    const next = random(seed);
+    let d = `M-840 6L-840 ${base}`;
+    let x = -840;
+    while (x < 1240) {
+      const w = 18 + next() * 14;
+      d += `a${r1(w / 2)} ${r1(8 + next() * 5)} 0 0 1 ${r1(w)} 0`;
+      x += w;
+    }
+    return `${d}L1240 6z`;
+  }
+
+  /** Flowers dotted along a hedge. */
+  function blossoms(seed: number, base: number): { a: string; b: string } {
+    const next = random(seed);
+    let a = '';
+    let b = '';
+    for (let x = -830; x < 1230; x += 7 + next() * 12) {
+      const d = dot(x, base - 3 - next() * 11, 1.6 + next() * 0.8);
+      if (next() < 0.5) a += d;
+      else b += d;
+    }
+    return { a, b };
+  }
+
+  /** Rolling hills, soft instead of jagged: a smooth curve through alternate tops and dips. */
+  function hills(seed: number, low: number, high: number, step: readonly [number, number]): string {
+    const next = random(seed);
+    let d = `M-840 6L-840 ${-low}`;
+    let x = -840;
+    while (x < 1240) {
+      const w = step[0] + next() * (step[1] - step[0]);
+      const top = -(low + (high - low) * next());
+      d += `Q${r1(x + w / 2)} ${r1(top * 2 + low)} ${r1(x + w)} ${-low}`;
+      x += w;
+    }
+    return `${d}L1240 6z`;
+  }
+
+  /** Little waves on the sea: short arcs, sparse far away and closer together near the shore. */
+  function waves(seed: number): string {
+    const next = random(seed);
+    let d = '';
+    for (let row = 0; row < 7; row++) {
+      const y = -50 + row * row * 1.05 + row * 1.6;
+      const size = 3 + row * 1.2;
+      for (let x = -820 + next() * 40; x < 1220; x += size * 4 + next() * size * 5) {
+        d += `M${r1(x)} ${r1(y)}q${r1(size / 2)} ${r1(-size / 3)} ${r1(size)} 0`;
+      }
+    }
+    return d;
+  }
+
+  /** An amphora standing at x on the horizon, h tall: the black glaze, its handles and the band
+   * of clay left bare round its belly. */
+  function amphora(x: number, h: number): { body: string; handles: string; band: string } {
+    const p = (u: number, v: number) => `${r1(x + u * h)} ${r1(v * h)}`;
+    const side = (s: number) =>
+      `${p(0.13 * s, -1)}L${p(0.15 * s, -0.97)}L${p(0.085 * s, -0.92)}L${p(0.085 * s, -0.8)}C${p(0.09 * s, -0.71)} ${p(0.3 * s, -0.7)} ${p(0.29 * s, -0.52)}C${p(0.28 * s, -0.33)} ${p(0.13 * s, -0.22)} ${p(0.075 * s, -0.1)}L${p(0.14 * s, -0.035)}L${p(0.14 * s, 0)}`;
+    const body = `M${side(1)}L${p(-0.14, 0)}L${p(-0.14, -0.035)}L${p(-0.075, -0.1)}C${p(-0.13, -0.22)} ${p(-0.28, -0.33)} ${p(-0.29, -0.52)}C${p(-0.3, -0.7)} ${p(-0.09, -0.71)} ${p(-0.085, -0.8)}L${p(-0.085, -0.92)}L${p(-0.15, -0.97)}L${p(-0.13, -1)}z`;
+    const handle = (s: number) =>
+      `M${p(0.085 * s, -0.89)}C${p(0.23 * s, -0.9)} ${p(0.25 * s, -0.8)} ${p(0.2 * s, -0.66)}`;
+    const band = `M${p(-0.27, -0.6)}H${x + 0.27 * h}M${p(-0.285, -0.45)}H${x + 0.285 * h}`;
+    return { body, handles: handle(1) + handle(-1), band };
+  }
+
+  /** An olive tree on a hill: a crooked trunk and a round, lumpy crown. */
+  function olive(x: number, y: number, s: number): { trunk: string; crown: string } {
+    const p = (u: number, v: number) => `${r1(x + u * s)} ${r1(y + v * s)}`;
+    return {
+      trunk: `M${p(-1.2, 0)}L${p(-0.6, -5)}L${p(-1.6, -9)}L${p(0.4, -9)}L${p(0.6, -5)}L${p(1.4, 0)}z`,
+      crown: `M${p(-7, -11)}c${r1(-2 * s)} ${r1(-6 * s)} ${r1(4 * s)} ${r1(-9 * s)} ${r1(6 * s)} ${r1(-7 * s)}c${r1(2 * s)} ${r1(-4 * s)} ${r1(9 * s)} ${r1(-3 * s)} ${r1(9 * s)} ${r1(1 * s)}c${r1(4 * s)} ${r1(0)} ${r1(5 * s)} ${r1(6 * s)} ${r1(1 * s)} ${r1(7 * s)}c${r1(-1 * s)} ${r1(3 * s)} ${r1(-11 * s)} ${r1(3 * s)} ${r1(-13 * s)} ${r1(0)}c${r1(-3 * s)} ${r1(0)} ${r1(-4 * s)} ${r1(-1 * s)} ${r1(-3 * s)} ${r1(-1 * s)}z`,
+    };
+  }
+
+  /** A cypress: a tall dark flame. */
+  const cypress = (x: number, y: number, h: number) =>
+    `M${x} ${y}C${r1(x - h * 0.16)} ${r1(y - h * 0.3)} ${r1(x - h * 0.1)} ${r1(y - h * 0.75)} ${x} ${r1(y - h)}C${r1(x + h * 0.1)} ${r1(y - h * 0.75)} ${r1(x + h * 0.16)} ${r1(y - h * 0.3)} ${x} ${y}z`;
+
+  /** A gull far away. */
+  const gull = (x: number, y: number, s: number) =>
+    `M${r1(x - 5 * s)} ${r1(y - 1 * s)}q${r1(2.5 * s)} ${r1(-3 * s)} ${r1(5 * s)} ${r1(1 * s)}q${r1(2.5 * s)} ${r1(-4 * s)} ${r1(5 * s)} ${r1(-1 * s)}`;
 
   /** A palmette for the vase frieze: a fan of rounded leaves on a small curl, base at (x, y). */
   function palmette(x: number, y: number): string {
@@ -54,267 +389,305 @@
       const ty = y - 3 - Math.cos(a) * len;
       const nx = Math.cos(a) * 2.6;
       const ny = Math.sin(a) * 2.6;
-      d += `M${x + nx * 0.4} ${y - 3 + ny * 0.4}Q${tx + nx} ${ty + ny} ${tx} ${ty}Q${tx - nx} ${ty - ny} ${x - nx * 0.4} ${y - 3 - ny * 0.4}z`;
+      d += `M${r1(x + nx * 0.4)} ${r1(y - 3 + ny * 0.4)}Q${r1(tx + nx)} ${r1(ty + ny)} ${r1(tx)} ${r1(ty)}Q${r1(tx - nx)} ${r1(ty - ny)} ${r1(x - nx * 0.4)} ${r1(y - 3 - ny * 0.4)}z`;
     }
     return d;
   }
 
-  /** Rows of little waves across the sea, each a little offset from the last. */
-  const WAVES = [148, 162, 176].map((y, row) => `M${-600 + row * 20} ${y}q10-6 20 0${'t20 0'.repeat(80)}`);
+  const STARS_DOTS = starField(11, false);
+  const STARS_SPARKLES = starField(17, true);
 
-  /** The rainbow: concentric bands, coral outside to lilac inside. */
-  const BOW = [0, 1, 2, 3].map((i) => ({ i, r: 62 - i * 8 }));
+  // Olympus: far peaks, the massif with the temple, nearer ridges and the sea of cloud below.
+  const OLYMPUS_FAR = range(3, 46, 84, [44, 80], 66, [200, 470]);
+  const OLYMPUS_NEAR = range(9, 20, 40, [50, 90], 99);
+  const OLYMPUS_MASSIF =
+    'M150 6L176-8L200-22L222-30L244-46L262-54L280-66H352L370-56L388-60L410-44L434-36L458-22L486-10L504 6z';
+  const OLYMPUS_MASSIF_SNOW =
+    'M280-66L262-54L244-46L250-42L258-47L266-44L274-52L280-55zM352-66L370-56L388-60L410-44L404-40L396-46L388-50L380-47L370-50L362-56L352-57z';
+  const CLOUD_BACK = cloudBank(31, -10, [8, 14]);
+  const CLOUD_FRONT = cloudBank(37, 1, [7, 12]);
 
-  const FLOWERS = [
-    [40, 158],
-    [76, 166],
-    [124, 152],
-    [218, 164],
-    [262, 156],
-    [352, 162],
-  ] as const;
+  // The Aegean.
+  const SEA_WAVES = waves(41);
+  const HEADLAND = 'M-840 6V-64L-200-66L-120-70L-60-74L-20-72H104L118-60L124-40L132-20L140 6z';
+  const HEADLAND_LINES = 'M118-60L112-48M124-40L116-34M132-20L124-12M-20-72L-30-62M-120-70L-128-58';
+  const ISLANDS =
+    'M160-56C176-66 196-70 214-66C226-72 244-70 256-58zM-360-56C-330-70-300-74-270-66C-250-72-226-66-214-56zM540-56C560-68 594-72 620-64C640-70 668-66 690-56z';
+  const ISLANDS_HAZE = 'M300-56C312-62 330-63 342-58L346-56zM-90-56C-80-61-62-62-52-56z';
+
+  // The children's garden.
+  const KIDS_FAR = hills(43, 40, 70, [140, 220]);
+  const KIDS_NEAR = hills(47, 16, 34, [110, 170]);
+  const KIDS_MOUNT = 'M206 6C230-30 252-66 280-88C292-98 304-98 316-88C344-66 368-30 392 6z';
+  const KIDS_MOUNT_SNOW =
+    'M280-88C292-98 304-98 316-88L326-79C320-74 314-80 308-75C302-80 296-74 290-79C284-74 276-79 270-79z';
+  const KIDS_HEDGE = hedge(53, -10);
+  const KIDS_BLOSSOMS = blossoms(59, -10);
+  const OLIVES = (
+    [
+      [-60, -28, 1.1],
+      [36, -18, 1],
+      [118, -24, 0.9],
+      [430, -22, 1],
+      [520, -30, 1.1],
+      [-200, -20, 1],
+      [700, -18, 0.95],
+    ] as const
+  ).map(([x, y, s]) => olive(x, y, s));
+
+  const AMPHORAE = [24, 376, -170, 570, -360, 760].map((x) => amphora(x, 62));
+
+  const FIREFLIES = (() => {
+    const next = random(61);
+    return Array.from({ length: 22 }, () => ({
+      x: -500 + next() * 1400,
+      y: -6 - next() * 40,
+      r: 1 + next(),
+    }));
+  })();
+
+  /** The board's box height over its width, and how far the horizon stands above it. */
+  const ratio = $derived(perspective ? FOOTPRINT : 1);
+  const lift = $derived(perspective ? 0 : 0.03);
 </script>
 
 {#snippet cloud(x: number, y: number, s: number)}
   <path class="cloud" d={CLOUD} transform="translate({x} {y}) scale({s})" style:stroke-width="{1.5 / s}px" />
 {/snippet}
 
-<div class="backdrop" data-scene={style} aria-hidden="true">
-  <svg class="sky" viewBox="0 0 400 150" preserveAspectRatio="xMidYMin meet">
-    {#if style === 'pottery'}
-      <!-- The neck of a vase: tongues, then the Greek key between two lines. -->
+<div class="backdrop" data-scene={style} style:--ratio={ratio} style:--lift={lift} aria-hidden="true">
+  <!-- Behind the floor: the landscape, its horizon at y = 0. -->
+  <svg class="far" viewBox="-800 -600 2000 600" preserveAspectRatio="xMidYMax meet">
+    <defs>
+      <linearGradient id="bd-sky" x1="0" y1="-600" x2="0" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0.45" stop-color="var(--bd-sky-top)" />
+        <stop offset="1" stop-color="var(--bd-sky-low)" />
+      </linearGradient>
+    </defs>
+    <rect class="sky" x="-800" y="-600" width="2000" height="600" fill="url(#bd-sky)" />
+
+    {#if style === 'marble'}
+      <path class="night star" d={STARS_DOTS} />
+      <g class="day">
+        <circle class="halo" cx="52" cy="-116" r="25" />
+        <circle class="sun" cx="52" cy="-116" r="15" />
+      </g>
+      <path class="night moon" d={moon(52, -116, 13)} />
+      {@render cloud(-150, -92, 0.9)}
+      {@render cloud(118, -84, 0.62)}
+      {@render cloud(540, -96, 0.8)}
+      <path class="range far-range" d={OLYMPUS_FAR.d} />
+      <path class="snow" d={OLYMPUS_FAR.snow} />
+      <path class="range massif" d={OLYMPUS_MASSIF} />
+      <path class="snow" d={OLYMPUS_MASSIF_SNOW} />
+      <Temple x={316} y={-66} scale={0.3} />
+      {@render cloud(236, -46, 0.55)}
+      <path class="range near-range" d={OLYMPUS_NEAR.d} />
+      <path class="cloud-bank back" d={CLOUD_BACK} />
+      <path class="cloud-bank" d={CLOUD_FRONT} />
+    {:else if style === 'pottery'}
+      <!-- A wall painted like the body of a vase, from the floor up: rays, key, palmettes, tongues. -->
       <defs>
-        <pattern id="bd-tongues" width="16" height="22" patternUnits="userSpaceOnUse">
-          <path class="figure" d="M2 0H14V12A6 6 0 0 1 2 12z" />
+        <pattern id="bd-rays" width="14" height="20" y="-27" patternUnits="userSpaceOnUse">
+          <path class="figure" d="M1 20L7 0L13 20z" />
         </pattern>
-        <pattern id="bd-key-top" width="24" height="24" y="30" patternUnits="userSpaceOnUse">
+        <pattern id="bd-key" width="24" height="24" y="-57" patternUnits="userSpaceOnUse">
           <path class="key" d="M0 22H24M20 22V2H4V16H14V8H10" />
         </pattern>
+        <pattern id="bd-palmettes" width="40" height="30" y="-93" patternUnits="userSpaceOnUse">
+          <path class="figure" d={palmette(20, 27)} />
+          <path class="tendril" d="M25 27C32 27 34 19 40 19M15 27C8 27 6 19 0 19" />
+        </pattern>
+        <pattern id="bd-tongues" width="16" height="20" y="-119" patternUnits="userSpaceOnUse">
+          <path class="figure" d="M2 0H14V10A6 6 0 0 1 2 10z" />
+        </pattern>
       </defs>
-      <rect x="-1200" y="0" width="2800" height="22" fill="url(#bd-tongues)" />
-      <path class="figure" d="M-1200 24h2800v3h-2800z" />
-      <rect x="-1200" y="30" width="2800" height="24" fill="url(#bd-key-top)" />
-      <path class="figure" d="M-1200 57h2800v3h-2800z" />
-    {:else}
+      <path class="figure" d="M-800 0V-5H1200V0z" />
+      <rect x="-800" y="-27" width="2000" height="20" fill="url(#bd-rays)" />
+      <path class="figure" d="M-800-29V-31.5H1200V-29z" />
+      <rect x="-800" y="-57" width="2000" height="24" fill="url(#bd-key)" />
+      <path class="figure" d="M-800-59V-61.5H1200V-59z" />
+      <rect x="-800" y="-93" width="2000" height="30" fill="url(#bd-palmettes)" />
+      <path class="figure" d="M-800-95V-97.5H1200V-95z" />
+      <rect x="-800" y="-119" width="2000" height="20" fill="url(#bd-tongues)" />
+      <path class="figure" d="M-800-121V-123.5H1200V-121z" />
+      {#each AMPHORAE as a, i (i)}
+        <path class="clearing" d={a.handles + a.body} />
+        <path class="handle" d={a.handles} />
+        <path class="amphora" d={a.body} />
+        <path class="reserve" d={a.band} />
+      {/each}
+    {:else if style === 'lapis'}
       <g class="night">
-        {#each STARS as s, i (i)}
-          <path class="star" d={style === 'kids' ? sparkle(s.x, s.y, s.r * 2.4) : dot(s.x, s.y, s.r * 0.8)} />
+        <path class="star" d={STARS_SPARKLES} />
+        <path class="chart" d="M262-128L290-140L322-132L314-108L280-112z" />
+        <path
+          class="star"
+          d={sparkle(262, -128, 3.5) +
+            sparkle(290, -140, 4.5) +
+            sparkle(322, -132, 3.5) +
+            sparkle(314, -108, 3.5) +
+            sparkle(280, -112, 3.5)}
+        />
+      </g>
+      <g class="day">
+        <path class="ray" d={rays(338, -112, 20, 27, 12)} />
+        <circle class="sun" cx="338" cy="-112" r="15" />
+        <path class="gull" d={gull(250, -100, 1) + gull(268, -90, 0.8) + gull(232, -86, 0.7)} />
+      </g>
+      <path class="night moon" d={moon(338, -112, 13)} />
+      {@render cloud(150, -118, 0.6)}
+      {@render cloud(-260, -104, 0.8)}
+      {@render cloud(600, -120, 0.75)}
+      <path class="sea" d="M-800 0V-56H1200V0z" />
+      <path class="horizon" d="M-800-56H1200" />
+      <path class="island haze" d={ISLANDS_HAZE} />
+      <path class="island" d={ISLANDS} />
+      <path class="wave" d={SEA_WAVES} />
+      <path class="rock" d={HEADLAND} />
+      <path class="hatch" d={HEADLAND_LINES} />
+      <path class="cypress" d={cypress(4, -72, 34) + cypress(-10, -72, 24) + cypress(96, -72, 28)} />
+      <Temple x={50} y={-72} scale={0.28} />
+      <!-- The terrace wall, whitewashed, with a pot of geraniums at each corner of the view. -->
+      <path class="parapet" d="M-800 0V-12H1200V0z" />
+      <path class="coping" d="M-800-12V-15.5H1200V-12z" />
+      {#each [16, 384, -220, 620] as px (px)}
+        <path class="pot" d="M{px - 8} -16L{px - 6} -30H{px + 6}L{px + 8} -16z" />
+        <path class="bush" d={dot(px - 6, -34, 6) + dot(px + 5, -35, 6) + dot(px, -41, 7)} />
+        <path
+          class="bloom"
+          d={dot(px - 7, -37, 1.8) + dot(px + 4, -42, 1.8) + dot(px + 7, -33, 1.8) + dot(px - 1, -45, 1.8)}
+        />
+      {/each}
+    {:else}
+      <path class="night star" d={STARS_SPARKLES} />
+      <g class="day">
+        <path class="ray" d={rays(54, -116, 22, 30, 10)} />
+        <circle class="sun" cx="54" cy="-116" r="16" />
+        <path class="gull" d={gull(150, -112, 0.9) + gull(170, -104, 0.7)} />
+      </g>
+      <path class="night moon" d={moon(54, -116, 14)} />
+      {@render cloud(-170, -96, 1.1)}
+      {@render cloud(108, -86, 0.85)}
+      {@render cloud(330, -130, 0.9)}
+      {@render cloud(620, -104, 1.1)}
+      <path class="hill far-hill" d={KIDS_FAR} />
+      <path class="hill mount" d={KIDS_MOUNT} />
+      <path class="snow" d={KIDS_MOUNT_SNOW} />
+      <Temple x={298} y={-62} scale={0.26} />
+      <path class="hill near-hill" d={KIDS_NEAR} />
+      {#each OLIVES as o, i (i)}
+        <path class="trunk" d={o.trunk} />
+        <path class="crown" d={o.crown} />
+      {/each}
+      <path class="hedge" d={KIDS_HEDGE} />
+      <path class="blossom a" d={KIDS_BLOSSOMS.a} />
+      <path class="blossom b" d={KIDS_BLOSSOMS.b} />
+      <g class="night">
+        {#each FIREFLIES as f, i (i)}
+          <circle class="firefly-glow" cx={f.x} cy={f.y} r={f.r * 3.5} />
+          <circle class="firefly" cx={f.x} cy={f.y} r={f.r} />
         {/each}
       </g>
-      {@render cloud(-470, 40, 0.9)}
-      {@render cloud(760, 64, 1.1)}
-      {#if style === 'marble'}
-        <!-- The far range; the summit has a layer of its own, below. -->
-        <path
-          class="hills"
-          d="M-1200 2000V112L-980 84L-900 98L-760 70L-640 100L-520 80L-420 104L-300 74L-200 96L-120 82L-40 104L10 88L50 100L96 70L130 86L170 74L210 90L250 80L290 98L350 100L400 82L460 102L560 74L660 100L780 78L900 104L1020 80L1140 100L1600 90V2000z"
-        />
-        <path
-          class="snow"
-          d="M96 70L84 82L92 80L98 84L104 80L110 79zM170 74L160 81L168 80L172 84L178 80L184 79z"
-        />
-      {/if}
     {/if}
   </svg>
 
-  <!-- What matters in the sky is pinned to the left or right edge: on a phone the two layers
-       meet the middle one, and on a wide screen they stand clear of the board instead of behind
-       it. -->
-  {#if style !== 'pottery'}
-    <svg class="sky" viewBox="0 0 400 150" preserveAspectRatio="xMinYMin meet">
-      {#if style === 'kids'}
-        <g class="day">
-          <path class="ray" d={rays(64, 42, 27, 35, 10)} />
-          <circle class="sun" cx="64" cy="42" r="19" />
-        </g>
-        <path class="night moon" d={moon(64, 42, 17)} />
-        {@render cloud(128, 70, 0.8)}
-      {:else if style === 'lapis'}
-        <!-- A constellation, dotted as on a star chart. -->
-        <g class="night">
-          <path class="chart" d="M62 30L96 20L132 30L122 56L86 52z" />
-          <path
-            class="star"
-            d={sparkle(62, 30, 4) +
-              sparkle(96, 20, 5) +
-              sparkle(132, 30, 4) +
-              sparkle(122, 56, 4) +
-              sparkle(86, 52, 4)}
-          />
-        </g>
-        {@render cloud(28, 64, 1)}
-        {@render cloud(150, 34, 0.7)}
-      {:else}
-        <circle class="day sun" cx="64" cy="42" r="18" />
-        <path class="night moon" d={moon(64, 42, 15)} />
-        {@render cloud(118, 30, 0.75)}
-        {@render cloud(186, 62, 0.8)}
-      {/if}
-    </svg>
-    <svg class="sky" viewBox="0 0 400 150" preserveAspectRatio="xMaxYMin meet">
-      {#if style === 'kids'}
-        <g class="day">
-          {#each BOW as b (b.i)}
-            <path class="bow bow-{b.i}" d="M{326 - b.r} 112A{b.r} {b.r} 0 0 1 {326 + b.r} 112" />
-          {/each}
-          <path class="bow-edge" d="M260 112A66 66 0 0 1 392 112M292 112A34 34 0 0 1 360 112" />
-        </g>
-        {@render cloud(246, 116, 1)}
-        {@render cloud(352, 116, 0.9)}
-      {:else if style === 'lapis'}
-        <g class="day">
-          <path class="ray" d={rays(332, 42, 24, 30, 12)} />
-          <circle class="sun" cx="332" cy="42" r="18" />
-        </g>
-        <path class="night moon" d={moon(332, 42, 15)} />
-        {@render cloud(236, 30, 0.75)}
-      {:else}
-        <!-- The summit of Olympus with the menu's temple. -->
-        <path
-          class="hills"
-          d="M150 2000V150L196 124L232 98L252 86L270 75L289 68H343L362 75L380 85L404 98L440 124L490 150V2000z"
-        />
-        <path
-          class="snow"
-          d="M270 75L260 83L268 81L274 86L280 81L289 80V68zM362 75L372 83L364 81L358 86L352 81L343 80V68z"
-        />
-        <Temple x={316} y={68} scale={0.27} />
-        {@render cloud(214, 40, 0.7)}
-      {/if}
-    </svg>
-  {/if}
-  {#if style === 'marble'}
-    <!-- Nearer foothills, for depth. -->
-    <svg class="sky" viewBox="0 0 400 150" preserveAspectRatio="xMidYMin meet">
-      <path
-        class="hills near"
-        d="M-1200 2000V140L-860 120L-700 134L-520 116L-360 136L-200 120L-60 138L40 118L130 136L210 124L300 140L380 120L470 136L620 118L780 138L940 120L1100 136L1600 124V2000z"
-      />
-    </svg>
-  {/if}
-
-  <svg class="ground" viewBox="0 0 400 180" preserveAspectRatio="xMidYMax meet">
+  <!-- The floor the board stands on, from the horizon down. -->
+  <svg class="floor" viewBox="-800 0 2000 {FLOOR_H}" preserveAspectRatio="xMidYMin meet">
+    <rect class="ground" x="-800" y="0" width="2000" height={FLOOR_H} />
     {#if style === 'marble'}
+      <path class="tinted" d={MARBLE.tinted} />
+      <path class="joints" d={MARBLE.joints} />
+      <path class="curb" d={band(BACK, CURB)} />
+      <path class="joints" d={line(X_MIN, BACK + CURB, X_MAX, BACK + CURB)} />
+      <path class="band" d={band(BAND_Y, 42)} />
+      <path class="band-key" d={MARBLE_KEY} />
       <path
-        class="summit"
-        d="M-1200 400V146C-700 120-300 122-80 134S300 150 520 132S1100 118 1600 140V400z"
+        class="band-edge"
+        d={line(X_MIN, BAND_Y, X_MAX, BAND_Y) + line(X_MIN, BAND_Y + 42, X_MAX, BAND_Y + 42)}
       />
-      {@render cloud(40, 120, 1.2)}
-      {@render cloud(300, 112, 1)}
-      {@render cloud(170, 168, 0.9)}
-      {@render cloud(-260, 140, 1.2)}
-      {@render cloud(620, 150, 1.1)}
     {:else if style === 'pottery'}
-      <!-- The body of the vase: palmettes, the Greek key and the rays at its foot. -->
-      <defs>
-        <pattern id="bd-palmettes" width="40" height="30" y="86" patternUnits="userSpaceOnUse">
-          <path class="figure" d={palmette(20, 26)} />
-          <path class="tendril" d="M25 26C32 26 34 18 40 18M15 26C8 26 6 18 0 18" />
-        </pattern>
-        <pattern id="bd-key-low" width="24" height="24" y="122" patternUnits="userSpaceOnUse">
-          <path class="key" d="M0 22H24M20 22V2H4V16H14V8H10" />
-        </pattern>
-        <pattern id="bd-rays" width="20" height="40" y="152" patternUnits="userSpaceOnUse">
-          <path class="figure" d="M2 40L10 0L18 40z" />
-        </pattern>
-      </defs>
-      <path class="figure" d="M-1200 83h2800v3h-2800z" />
-      <rect x="-1200" y="86" width="2800" height="30" fill="url(#bd-palmettes)" />
-      <path class="figure" d="M-1200 117h2800v3h-2800z" />
-      <rect x="-1200" y="122" width="2800" height="24" fill="url(#bd-key-low)" />
-      <path class="figure" d="M-1200 148h2800v3h-2800z" />
-      <rect x="-1200" y="152" width="2800" height="260" fill="url(#bd-rays)" />
+      <path class="joints" d={POTTERY_TILES} />
+      <path class="band" d={band(BAND_Y, 46)} />
+      <path class="band-key" d={POTTERY_KEY} />
+      <path
+        class="band-edge"
+        d={line(X_MIN, BAND_Y, X_MAX, BAND_Y) + line(X_MIN, BAND_Y + 46, X_MAX, BAND_Y + 46)}
+      />
     {:else if style === 'lapis'}
-      <!-- The sea; its islands are pinned to the sides, below. -->
-      <path class="sea" d="M-1200 400V132H1600V400z" />
-      {#each WAVES as d, i (i)}<path class="wave" {d} />{/each}
+      <path class="tinted" d={LAPIS.tinted} />
+      <path class="joints" d={LAPIS.joints} />
+      <path class="band" d={band(BAND_Y + 10, 22)} />
+      <path
+        class="band-line"
+        d={line(X_MIN, BAND_Y + 4, X_MAX, BAND_Y + 4) + line(X_MIN, BAND_Y + 38, X_MAX, BAND_Y + 38)}
+      />
     {:else}
-      <!-- A sunny hillside with a little temple and flowers. -->
-      <path
-        class="hills back"
-        d="M-1200 400V118C-800 92-500 128-260 108S100 84 230 108S420 88 600 104S1100 92 1600 112V400z"
-      />
-      <path
-        class="hills"
-        d="M-1200 400V146C-800 124-480 156-200 136S70 118 170 140S380 120 560 142S1100 128 1600 144V400z"
-      />
-      {#each FLOWERS as [fx, fy], i (i)}
-        <path
-          class="petals"
-          d={dot(fx - 3, fy, 2.6) + dot(fx + 3, fy, 2.6) + dot(fx, fy - 3, 2.6) + dot(fx, fy + 3, 2.6)}
-        />
-        <circle class="heart" cx={fx} cy={fy} r="1.8" />
+      <path class="tinted" d={LAWN} />
+      {#each DAISIES as f, i (i)}
+        <path class="petal" d={f.petals} />
+        <path class="heart" d={f.heart} />
       {/each}
     {/if}
+    <path class="edge" d="M-800 0.5H1200" />
   </svg>
-
-  {#if style === 'lapis' || style === 'kids'}
-    <!-- The temples of the foreground, pinned to the sides like those of the sky. -->
-    <svg class="ground" viewBox="0 0 400 180" preserveAspectRatio="xMinYMax meet">
-      {#if style === 'lapis'}
-        <path class="hills" d="M-60 134C-30 118 0 104 30 100H96C124 104 150 118 176 134z" />
-        <Temple x={63} y={101} scale={0.22} />
-      {/if}
-    </svg>
-    <svg class="ground" viewBox="0 0 400 180" preserveAspectRatio="xMaxYMax meet">
-      {#if style === 'lapis'}
-        <path class="hills far" d="M250 134C276 116 300 112 322 118C340 108 368 110 392 126L404 134z" />
-      {:else}
-        <Temple x={300} y={113} scale={0.24} />
-      {/if}
-    </svg>
-  {/if}
 </div>
 
 <style>
-  /* By day, the menu illustration's colours from the style's own tokens; by night, moonlit
-     clouds and snow, light ink lines and hills tinted with the style's dark frame. */
+  /*
+   * Placed from the board's box (GameScreen): the same width, `--W`, and the same centre in the
+   * table, whose content box the container units measure. The horizon is the top of the box
+   * (the tilted board's box already has room for the back row's heads), or a little above the
+   * flat board.
+   */
   .backdrop {
-    --bd-cloud: var(--surface);
-    --bd-cloud-line: color-mix(in srgb, var(--w-line) 35%, transparent);
-    --bd-snow: var(--surface);
-    --bd-ink: var(--w-line);
-    --bd-hill: color-mix(in srgb, var(--sq-dark) 45%, var(--surface));
-    --bd-hill-near: color-mix(in srgb, var(--sq-dark) 58%, var(--surface));
-    --bd-summit: color-mix(in srgb, var(--sq-dark) 75%, var(--surface));
+    --W: min(100cqw, 100cqh / var(--ratio), 40rem);
+    /* Never higher than a fifth of the way down: on a wide screen, where the board takes the whole
+       height, the landscape shows beside it instead of vanishing above. */
+    --horizon: max(18cqh, calc(8px + 50cqh - var(--W) * var(--ratio) / 2 - var(--W) * var(--lift)));
+    /* The landscape's own width unit: the board's, unless the sky is too short for the tallest
+       landmarks (about 145 units: the sun and its halo), as when the flat board fills a phone. Then it
+       shrinks into the distance rather than lose its top. */
+    --F: min(var(--W), var(--horizon) * 2.75);
     position: absolute;
     inset: 0;
     overflow: hidden;
     pointer-events: none;
-    background: var(--sky);
+    background: var(--bd-sky-top);
   }
 
   svg {
     position: absolute;
-    inset-inline: 0;
-    inline-size: 100%;
-    overflow: visible;
+    inset-inline-start: calc(50% - var(--W) * 2.5);
+    inline-size: calc(var(--W) * 5);
     stroke-linejoin: round;
     stroke-linecap: round;
   }
 
-  .sky {
-    inset-block-start: 0;
-    block-size: 36%;
+  .far {
+    inset-inline-start: calc(50% - var(--F) * 2.5);
+    inline-size: calc(var(--F) * 5);
+    inset-block-start: calc(var(--horizon) - var(--F) * 1.5);
+    block-size: calc(var(--F) * 1.5);
   }
 
-  .ground {
-    inset-block-end: 0;
-    block-size: 40%;
+  .floor {
+    inset-block-start: var(--horizon);
+    block-size: calc(var(--W) * 2.6);
+  }
+
+  /* The horizon follows the board as it leans back or lies flat. */
+  @media (prefers-reduced-motion: no-preference) {
+    .far,
+    .floor {
+      transition-property: inset-block-start, inset-inline-start, inline-size, block-size;
+      transition-duration: 0.45s;
+      transition-timing-function: cubic-bezier(0.3, 0.7, 0.3, 1);
+    }
   }
 
   .night {
     display: none;
-  }
-
-  :global(:root[data-theme='dark']) .backdrop {
-    --bd-cloud: color-mix(in srgb, #e2e8f0 16%, var(--frame));
-    --bd-cloud-line: rgb(226 232 240 / 0.3);
-    --bd-snow: #c8d0d2;
-    --bd-ink: rgb(237 231 220 / 0.38);
-    --bd-hill: color-mix(in srgb, var(--sq-dark) 22%, var(--frame));
-    --bd-hill-near: color-mix(in srgb, var(--sq-dark) 30%, var(--frame));
-    --bd-summit: color-mix(in srgb, var(--sq-dark) 38%, var(--frame));
   }
 
   :global(:root[data-theme='dark']) .night {
@@ -325,65 +698,203 @@
     display: none;
   }
 
-  /* The menu illustration's palette, from the style's own tokens. */
+  /* ----------------------------------------------------------- Shared pieces */
+
   .cloud {
     fill: var(--bd-cloud);
     stroke: var(--bd-cloud-line);
   }
 
   .sun {
-    fill: color-mix(in srgb, var(--gold) 55%, var(--surface));
+    fill: var(--bd-sun);
+  }
+
+  .halo {
+    fill: var(--bd-sun);
+    opacity: 0.25;
   }
 
   .ray {
     fill: none;
-    stroke: color-mix(in srgb, var(--gold) 55%, var(--surface));
+    stroke: var(--bd-sun);
     stroke-width: 3;
   }
 
-  .moon {
-    fill: #efe4c6;
+  .moon,
+  .star {
+    fill: var(--bd-moon);
   }
 
   .star {
-    fill: #efe4c6;
     opacity: 0.8;
-  }
-
-  .hills {
-    fill: var(--bd-hill);
-    stroke: var(--bd-ink);
-    stroke-width: 2;
-  }
-
-  .hills.near {
-    fill: var(--bd-hill-near);
   }
 
   .snow {
     fill: var(--bd-snow);
   }
 
-  .summit {
-    fill: var(--bd-summit);
+  .hatch {
+    fill: none;
+    stroke: var(--bd-ink);
+    stroke-width: 1.2;
+    opacity: 0.4;
+  }
+
+  .ground {
+    fill: var(--bd-floor);
+  }
+
+  .tinted {
+    fill: var(--bd-floor-alt);
+  }
+
+  .curb {
+    fill: var(--bd-curb);
+  }
+
+  .joints {
+    fill: none;
+    stroke: var(--bd-joint);
+    stroke-width: var(--bd-joint-width, 1.2);
+  }
+
+  .edge {
+    fill: none;
     stroke: var(--bd-ink);
     stroke-width: 2;
   }
 
-  /* ---------------------------------- A black-figure vase; red-figure by night */
+  .band {
+    fill: var(--bd-band);
+  }
+
+  .band-key {
+    fill: none;
+    stroke: var(--bd-band-ink);
+    stroke-width: 2.6;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+  }
+
+  .band-edge {
+    fill: none;
+    stroke: var(--bd-band-ink);
+    stroke-width: 2;
+  }
+
+  .band-line {
+    fill: none;
+    stroke: var(--bd-band);
+    stroke-width: 1.6;
+  }
+
+  .gull {
+    fill: none;
+    stroke: var(--bd-ink);
+    stroke-width: 1.3;
+  }
+
+  /* ---------------------------------------- Olympus: a marble terrace on the summit */
+
+  [data-scene='marble'] {
+    --bd-sky-top: #b6d8e4;
+    --bd-sky-low: #eef2ea;
+    --bd-sun: #e2be6c;
+    --bd-moon: #efe4c6;
+    --bd-cloud: #fffdf9;
+    --bd-cloud-back: #e6eeec;
+    --bd-cloud-line: rgb(27 43 52 / 0.3);
+    --bd-ink: #1b2b34;
+    --bd-snow: #fffdf9;
+    --bd-far: #bccbc6;
+    --bd-massif: #a3b6ae;
+    --bd-near: #8ea49b;
+    --bd-floor: #d4dbd7;
+    --bd-floor-alt: #c9d1cd;
+    --bd-curb: #bcc6c1;
+    --bd-joint: rgb(27 43 52 / 0.24);
+    --bd-band: #efe5cb;
+    --bd-band-ink: #b5852a;
+  }
+
+  :global(:root[data-theme='dark']) [data-scene='marble'] {
+    --bd-sky-top: #10232c;
+    --bd-sky-low: #2b4146;
+    --bd-cloud: #4a5d60;
+    --bd-cloud-back: #3b4d51;
+    --bd-cloud-line: rgb(226 232 240 / 0.28);
+    --bd-ink: rgb(237 231 220 / 0.4);
+    --bd-snow: #c8d0d2;
+    --bd-far: #34484c;
+    --bd-massif: #3c5254;
+    --bd-near: #2c3f42;
+    --bd-floor: #4a5757;
+    --bd-floor-alt: #435050;
+    --bd-curb: #3a4646;
+    --bd-joint: rgb(237 231 220 / 0.14);
+    --bd-band: #3e4a46;
+    --bd-band-ink: #c8962e;
+  }
+
+  .range {
+    stroke: var(--bd-ink);
+    stroke-width: 1.8;
+  }
+
+  .far-range {
+    fill: var(--bd-far);
+    stroke-width: 1.4;
+    stroke-opacity: 0.6;
+  }
+
+  .massif {
+    fill: var(--bd-massif);
+    stroke-width: 2;
+  }
+
+  .near-range {
+    fill: var(--bd-near);
+  }
+
+  .cloud-bank {
+    fill: var(--bd-cloud);
+    stroke: var(--bd-cloud-line);
+    stroke-width: 1.4;
+  }
+
+  .cloud-bank.back {
+    fill: var(--bd-cloud-back);
+  }
+
+  /* ---------------------------------- A potter's courtyard: black-figure, red-figure by night */
 
   [data-scene='pottery'] {
-    --bd-clay: color-mix(in srgb, var(--w-fill) 28%, var(--frame));
-    --bd-figure: var(--b-fill);
-    background: var(--bd-clay);
+    --bd-sky-top: #e6bb90;
+    --bd-sky-low: #e6bb90;
+    --bd-figure: #1d1a17;
+    --bd-clay: #e6bb90;
+    --bd-ink: #1d1a17;
+    --bd-floor: #b9653f;
+    --bd-joint: #e2b48a;
+    --bd-joint-width: 2.4;
+    --bd-band: #e6bb90;
+    --bd-band-ink: #1d1a17;
   }
 
   :global(:root[data-theme='dark']) [data-scene='pottery'] {
-    --bd-clay: var(--b-fill);
-    --bd-figure: color-mix(in srgb, var(--w-fill) 80%, var(--b-fill));
+    --bd-sky-top: #1d1a17;
+    --bd-sky-low: #1d1a17;
+    --bd-figure: #cf7a4e;
+    --bd-clay: #1d1a17;
+    --bd-ink: #cf7a4e;
+    --bd-floor: #573224;
+    --bd-joint: #2b201b;
+    --bd-band: #1d1a17;
+    --bd-band-ink: #cf7a4e;
   }
 
-  .figure {
+  .figure,
+  .amphora {
     fill: var(--bd-figure);
   }
 
@@ -395,111 +906,261 @@
     stroke-linejoin: miter;
   }
 
-  .tendril {
+  .tendril,
+  .handle {
     fill: none;
     stroke: var(--bd-figure);
     stroke-width: 1.6;
   }
 
-  /* ----------------------------------------- The Aegean: lapis sea, gilt stars */
+  .handle {
+    stroke-width: 2.6;
+  }
 
-  [data-scene='lapis'] .hills.far {
-    fill: color-mix(in srgb, var(--bd-hill) 60%, transparent);
+  /* Bare clay round each amphora, so it stands in front of the frieze instead of melting into it. */
+  .clearing {
+    fill: var(--bd-clay);
+    stroke: var(--bd-clay);
+    stroke-width: 7;
+    stroke-linejoin: round;
+  }
+
+  .reserve {
+    fill: none;
+    stroke: var(--bd-clay);
+    stroke-width: 2.2;
+  }
+
+  /* ------------------------------------------- The Aegean from a Cycladic terrace */
+
+  [data-scene='lapis'] {
+    --bd-sky-top: #bfd0f0;
+    --bd-sky-low: #f3eee4;
+    --bd-sun: #e8b84a;
+    --bd-moon: #c99a2e;
+    --bd-cloud: #fffaf0;
+    --bd-cloud-line: rgb(34 48 74 / 0.28);
+    --bd-ink: #22304a;
+    --bd-sea-far: #9cb9e0;
+    --bd-sea: #5a82c6;
+    --bd-wave: #eef3fb;
+    --bd-island: #b7b5d4;
+    --bd-rock: #e2c99c;
+    --bd-cypress: #3e6a50;
+    --bd-wall: #fbf8f0;
+    --bd-coping: #2c4f9e;
+    --bd-pot: #c96a3d;
+    --bd-bush: #4f8a5b;
+    --bd-bloom: #e4533f;
+    --bd-floor: #d9bf8f;
+    --bd-floor-alt: #cfb37f;
+    --bd-joint: #fffaf0;
+    --bd-joint-width: 3.2;
+    --bd-band: #2c4f9e;
+  }
+
+  :global(:root[data-theme='dark']) [data-scene='lapis'] {
+    --bd-sky-top: #0e1834;
+    --bd-sky-low: #252e48;
+    --bd-cloud: #39435e;
+    --bd-cloud-line: rgb(226 232 240 / 0.25);
+    --bd-ink: rgb(237 231 220 / 0.4);
+    --bd-sea-far: #2c3f70;
+    --bd-sea: #1b2a54;
+    --bd-wave: #c99a2e;
+    --bd-island: #2f3753;
+    --bd-rock: #4a4537;
+    --bd-cypress: #1e3a2d;
+    --bd-wall: #b9b8b2;
+    --bd-coping: #6c7fae;
+    --bd-pot: #7a4630;
+    --bd-bush: #2c4d36;
+    --bd-bloom: #a8473a;
+    --bd-floor: #4c4639;
+    --bd-floor-alt: #443f33;
+    --bd-joint: #6e685b;
+    --bd-band: #3a58a8;
   }
 
   .sea {
-    fill: color-mix(in srgb, var(--b-fill) 55%, var(--surface));
+    fill: var(--bd-sea);
+  }
+
+  .horizon {
+    fill: none;
+    stroke: var(--bd-sea-far);
+    stroke-width: 6;
+  }
+
+  .island {
+    fill: var(--bd-island);
     stroke: var(--bd-ink);
-    stroke-width: 2;
+    stroke-width: 1.4;
+    stroke-opacity: 0.55;
+  }
+
+  .island.haze {
+    stroke: none;
+    opacity: 0.7;
   }
 
   .wave {
     fill: none;
-    stroke: var(--w-detail);
-    stroke-width: 1.6;
-    opacity: 0.8;
+    stroke: var(--bd-wave);
+    stroke-width: 1.4;
+    opacity: 0.75;
   }
 
-  [data-scene='lapis'] .star,
-  [data-scene='lapis'] .moon {
-    fill: var(--gold);
+  .rock {
+    fill: var(--bd-rock);
+    stroke: var(--bd-ink);
+    stroke-width: 2;
+  }
+
+  .cypress {
+    fill: var(--bd-cypress);
+    stroke: var(--bd-ink);
+    stroke-width: 1.4;
+  }
+
+  .parapet {
+    fill: var(--bd-wall);
+    stroke: var(--bd-ink);
+    stroke-width: 1.6;
+  }
+
+  .coping {
+    fill: var(--bd-coping);
+  }
+
+  .pot {
+    fill: var(--bd-pot);
+    stroke: var(--bd-ink);
+    stroke-width: 1.4;
+  }
+
+  .bush {
+    fill: var(--bd-bush);
+    stroke: var(--bd-ink);
+    stroke-width: 1.2;
+  }
+
+  .bloom {
+    fill: var(--bd-bloom);
   }
 
   .chart {
     fill: none;
-    stroke: var(--gold);
+    stroke: var(--bd-moon);
     stroke-width: 0.8;
     stroke-dasharray: 2 3;
     opacity: 0.6;
   }
 
-  /* ------------------------------------------ Kids: a sunny or starry hillside */
+  /* --------------------------------------------------- A garden below a little Olympus */
 
   [data-scene='kids'] {
-    --bd-hill: color-mix(in srgb, var(--sq-dark) 35%, var(--surface));
-    --bd-hill-near: color-mix(in srgb, var(--sq-dark) 70%, var(--surface));
+    --bd-sky-top: #9fd4fb;
+    --bd-sky-low: #fdf0f2;
+    --bd-sun: #ffb627;
+    --bd-moon: #fff1c2;
+    --bd-cloud: #ffffff;
+    --bd-cloud-line: rgb(59 42 74 / 0.3);
+    --bd-ink: #3b2a4a;
+    --bd-snow: #ffffff;
+    --bd-hill-far: #c3eadb;
+    --bd-mount: #b9c9f4;
+    --bd-hill: #8fd3c1;
+    --bd-trunk: #a8714f;
+    --bd-crown: #5fbf8f;
+    --bd-hedge: #45a985;
+    --bd-blossom-a: #ff7a6b;
+    --bd-blossom-b: #ffd85e;
+    --bd-floor: #9fdc8c;
+    --bd-floor-alt: #8fd27d;
+    --bd-petal: #fffaf0;
+    --bd-heart: #ffb627;
   }
 
   :global(:root[data-theme='dark']) [data-scene='kids'] {
-    --bd-hill: color-mix(in srgb, var(--b-fill) 35%, var(--frame));
-    --bd-hill-near: color-mix(in srgb, var(--b-fill) 55%, var(--frame));
+    --bd-sky-top: #1f2557;
+    --bd-sky-low: #45305c;
+    --bd-cloud: #4a4472;
+    --bd-cloud-line: rgb(226 220 240 / 0.25);
+    --bd-ink: rgb(237 231 250 / 0.45);
+    --bd-snow: #d8d4f0;
+    --bd-hill-far: #36396b;
+    --bd-mount: #484d8a;
+    --bd-hill: #2f4f6e;
+    --bd-trunk: #5a4040;
+    --bd-crown: #2b5f60;
+    --bd-hedge: #24504d;
+    --bd-blossom-a: #a8546a;
+    --bd-blossom-b: #b5a04a;
+    --bd-floor: #2d5548;
+    --bd-floor-alt: #284c41;
+    --bd-petal: #cfcbe6;
+    --bd-heart: #b5a04a;
   }
 
-  [data-scene='kids'] .sun {
-    fill: var(--w-fill);
-    stroke: var(--w-line);
-    stroke-width: 2;
+  .hill {
+    stroke: var(--bd-ink);
+    stroke-width: 1.8;
   }
 
-  [data-scene='kids'] .ray {
-    stroke: var(--gold);
-    stroke-width: 4;
+  .far-hill {
+    fill: var(--bd-hill-far);
+    stroke-opacity: 0.55;
   }
 
-  [data-scene='kids'] .hills {
-    fill: var(--bd-hill-near);
+  .mount {
+    fill: var(--bd-mount);
   }
 
-  [data-scene='kids'] .hills.back {
+  .near-hill {
     fill: var(--bd-hill);
   }
 
-  .bow {
-    fill: none;
-    stroke-width: 8;
-    stroke-linecap: butt;
+  .trunk {
+    fill: var(--bd-trunk);
+    stroke: var(--bd-ink);
+    stroke-width: 1.2;
   }
 
-  .bow-0 {
-    stroke: #ff9a86;
+  .crown {
+    fill: var(--bd-crown);
+    stroke: var(--bd-ink);
+    stroke-width: 1.4;
   }
 
-  .bow-1 {
-    stroke: var(--w-fill);
+  .hedge {
+    fill: var(--bd-hedge);
+    stroke: var(--bd-ink);
+    stroke-width: 1.6;
   }
 
-  .bow-2 {
-    stroke: var(--sq-dark);
+  .blossom.a {
+    fill: var(--bd-blossom-a);
   }
 
-  .bow-3 {
-    stroke: #b8a6ec;
+  .blossom.b {
+    fill: var(--bd-blossom-b);
   }
 
-  .bow-edge {
-    fill: none;
-    stroke: var(--w-line);
-    stroke-width: 2;
-    stroke-linecap: butt;
-  }
-
-  .petals {
-    fill: var(--w-detail);
-    stroke: var(--w-line);
-    stroke-width: 1;
+  .petal {
+    fill: var(--bd-petal);
   }
 
   .heart {
-    fill: var(--w-fill);
+    fill: var(--bd-heart);
+  }
+
+  .firefly {
+    fill: #ffe38a;
+  }
+
+  .firefly-glow {
+    fill: #ffe38a;
+    opacity: 0.18;
   }
 </style>

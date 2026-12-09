@@ -1,7 +1,7 @@
 import { GameState, type SavedGame } from './game';
 import { isLevelId, type LevelId } from './levels';
 import { cleanName } from './friends';
-import { isSavedClock, type SavedClock } from './persistence';
+import { GAME_MODES, isSavedClock, type SavedClock } from './persistence';
 import type { GameMode } from './persistence';
 import type { Color, Outcome, OutcomeReason, PieceOnSquare, PieceType, Square } from './types';
 
@@ -96,7 +96,8 @@ export function sanitizeArchived(raw: unknown): ArchivedGame | null {
   const r = raw as Partial<ArchivedGame>;
   if (typeof r.id !== 'string' || r.id.length === 0) return null;
   if (typeof r.endedAt !== 'number' || !Number.isFinite(r.endedAt)) return null;
-  if (r.mode !== 'bot' && r.mode !== 'local' && r.mode !== 'remote') return null;
+  const mode = r.mode;
+  if (!mode || !GAME_MODES.includes(mode)) return null;
   if (!isColor(r.humanColor) || !isLevelId(r.level)) return null;
   const g = r.game;
   if (!g || typeof g.initialFen !== 'string' || !Array.isArray(g.moves)) return null;
@@ -120,7 +121,7 @@ export function sanitizeArchived(raw: unknown): ArchivedGame | null {
   const entry: ArchivedGame = {
     id: r.id,
     endedAt: r.endedAt,
-    mode: r.mode,
+    mode,
     humanColor: r.humanColor,
     level: r.level,
     game,

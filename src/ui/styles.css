@@ -259,6 +259,14 @@
   stroke-linecap: round;
 }
 
+/* The outline under a free-standing line, so it reads against the tile in every style. */
+.piece-art .casing {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: 5.6;
+  stroke-linecap: round;
+}
+
 .piece-art .eye {
   fill: var(--stroke);
 }

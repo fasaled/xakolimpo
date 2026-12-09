@@ -9,6 +9,7 @@ import {
   inviteToLink,
   linkHasInvite,
   newId,
+  PROTOCOL_VERSION,
   replyFromText,
   replyToText,
   type PairCode,
@@ -130,5 +131,26 @@ describe('signed messages', () => {
     expect(
       await bob.open(await alice.seal({ t: 'propose', id: game, color: 'b', control: '3+2' }, [])),
     ).not.toBeNull();
+  });
+
+  it('carry the starting position and the protocol version (v1.1)', async () => {
+    const { alice, bob } = await pair();
+    const fen = '1nbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQk - 0 1';
+    const propose = { t: 'propose' as const, id: game, color: 'w' as const, control: null, fen };
+    expect((await bob.open(await alice.seal(propose, [])))?.body).toEqual(propose);
+    const hello = {
+      t: 'hello' as const,
+      v: PROTOCOL_VERSION,
+      game: { id: game, moves: ['e2e4'], color: 'b' as const, control: null, clock: null, fen },
+    };
+    expect((await bob.open(await alice.seal(hello, [])))?.body).toEqual(hello);
+    for (const body of [
+      { t: 'propose', id: game, color: 'w', control: null, fen: 'not a fen' },
+      { t: 'propose', id: game, color: 'w', control: null, fen: 12 },
+      { t: 'hello', game: null, v: 'two' },
+      { t: 'hello', game: null, v: 0 },
+    ]) {
+      expect(await bob.open(await alice.seal(body as never, []))).toBeNull();
+    }
   });
 });

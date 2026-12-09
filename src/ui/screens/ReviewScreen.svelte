@@ -63,7 +63,7 @@
   }
 
   function sideName(color: Color): string {
-    if (!entry || entry.mode === 'local') return c.sideName(color);
+    if (!entry || entry.mode === 'local' || entry.mode === 'practice') return c.sideName(color);
     if (color === entry.humanColor) return c.t('game.you');
     return entry.mode === 'remote' ? (entry.rival ?? c.t('remote.rival')) : c.levelName(entry.level);
   }
@@ -77,8 +77,10 @@
           ? entry.rival
             ? c.t('games.remote', { name: entry.rival })
             : c.t('games.remoteUnknown')
-          : c.t('games.local');
-    if (entry.mode === 'local' && entry.outcome.winner)
+          : entry.mode === 'practice'
+            ? c.t('games.practice')
+            : c.t('games.local');
+    if ((entry.mode === 'local' || entry.mode === 'practice') && entry.outcome.winner)
       return `${who} · ${c.t(entry.outcome.winner === 'w' ? 'over.whiteWins' : 'over.blackWins')}`;
     return `${who} · ${c.t(`games.${resultFor(entry)}`)}`;
   });

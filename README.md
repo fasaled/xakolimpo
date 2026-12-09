@@ -8,7 +8,7 @@
   <img src="docs/screenshots/menu.png" width="240" alt="Main menu with a Doric temple on Mount Olympus">
   <img src="docs/screenshots/levels.png" width="240" alt="Opponent ladder with an Elo estimate next to every level">
   <img src="docs/screenshots/game.png" width="240" alt="A game in perspective below the summit of Olympus, with the legal moves of a bishop marked">
-  <img src="docs/screenshots/dark.png" width="240" alt="The same game with the dark interface and the pottery style, between the bands of a Greek vase">
+  <img src="docs/screenshots/dark.png" width="240" alt="The same game with the dark interface and the pottery style, in a potter's courtyard painted like a Greek vase">
 </p>
 
 ## Features
@@ -17,6 +17,8 @@
 - **Ten opponents from ≈ 400 to 2800+ Elo**, from _Mortal_ to _Zeus_. The weak levels make human-like mistakes instead of random blunders. A short question on first launch suggests where to start, and the game suggests moving up or down as you win or lose.
 - **Two players on one device, face to face**: the phone lies flat between you, Black's pieces and strip face the top player, and each side has its own menu that opens towards them and pauses the game.
 - **Two players on two devices**, each on their own phone, over the local Wi-Fi with no server and no internet: pair by scanning each other's QR code, then propose games, offer draws and ask for take-backs. The connection lasts between games while both apps stay open, and the friends you play with are remembered (and can be renamed or deleted): pair again and an unfinished game carries on where it was.
+- **Free board**: set up any position, piece by piece or from a FEN, to study one from a book. The board checks that it can be played (one king each, no pawns on the back ranks, the side not to move not in check…) and lets you set castling and en passant. Then move both sides yourself, with free take-backs and hints, play it against the bot at any level, or on one or two devices. "Edit position" takes a game back to the free board as it stands.
+- **Odds games**: give or take a pawn, a knight, a rook or the queen, the classic way: whoever gives the advantage starts without that piece. Against the bot, between two players on one device or on two devices. Odds games and set-up positions don't count towards the level records.
 - **Tap or drag**: tap a piece and its square, or drag it with your finger. Captured pieces shatter.
 - **Perspective view** against the bot and on two devices: the board leans back as seen from your chair, with the pieces standing on it (a flat view is one tap away).
 - **Optional clock** with the standard Fischer controls (bullet 1+0 to classical 30+20), against the bot or between two players, chosen right where the game starts. Weaker bots manage their time like weaker players: they can lose on time in a fast game and play worse in time trouble.
@@ -28,7 +30,7 @@
 - **Private by design**: no accounts, no analytics, no network requests while you play. Everything runs on your device; a game on two devices goes straight from one phone to the other on the local network, with signed messages and no servers in between.
 - **Spanish and English**, picked from your browser language, with a manual override.
 - **Four piece styles**: marble and bronze, Attic pottery, ivory and lapis lazuli, and a bright one for kids. Light and dark interface.
-- **An Olympus scene behind the board**, one for each style, by day or by night: the summit of Olympus with its temple, the bands of a Greek vase, an island of the Aegean, a hillside with a rainbow. It can be switched to a plain background in Settings.
+- **An Olympus scene behind the board**, one for each style, by day or by night: the board stands on a floor drawn in the same perspective — a marble terrace on the summit of Olympus above a sea of cloud, a potter's courtyard painted like a black-figure vase, a Cycladic terrace over the Aegean, a garden lawn below a little Olympus. It can be switched to a plain background in Settings.
 - **Original flat art**: Staunton silhouettes with small Greek details (hoplite helmet, Doric column, winged horse), drawn in SVG, like every illustration in the game.
 - Settings for sound, haptics, animation speed and legal-move hints. Respects `prefers-reduced-motion`.
 
@@ -88,8 +90,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions.
 - Diez rivales, de _Mortal_ (≈ 400) a _Zeus_ (2800+). Los niveles bajos cometen errores humanos, no jugadas absurdas. Al empezar te pregunta cuánto sabes de ajedrez para recomendarte un nivel.
 - Dos jugadores cara a cara con el móvil sobre la mesa; cada uno tiene su menú. Arrastra las piezas con el dedo; las capturadas estallan.
 - Partida entre dos móviles por la wifi, sin servidor ni internet: os emparejáis escaneando el código QR del otro, y la conexión se mantiene entre partidas mientras las dos apps sigan abiertas. Los amigos se recuerdan (se pueden renombrar y borrar); al volver a emparejar, la partida a medias sigue donde estaba.
+- Tablero libre: coloca cualquier posición, pieza a pieza o desde un FEN, para estudiar la de un libro. Comprueba que se pueda jugar y deja elegir enroques y captura al paso. Luego mueves tú los dos bandos (con deshacer y pista), juegas contra el bot o con otra persona en uno o dos móviles. «Editar posición» devuelve una partida al tablero libre tal como está.
+- Partidas con ventaja: da o recibe un peón, un caballo, una torre o la dama, como se ha hecho siempre: quien da la ventaja empieza sin esa pieza. Contra el bot, en un móvil o entre dos. No cuentan para el récord de cada nivel.
 - Cuatro estilos de piezas (mármol, cerámica, lapislázuli e infantil) y tema claro u oscuro.
-- Una escena del Olimpo detrás del tablero, distinta para cada estilo y con versión de día y de noche: la cumbre del Olimpo con su templo, las cenefas de un vaso griego, una isla del Egeo y una colina con arcoíris. En Ajustes se puede dejar el fondo liso.
+- Una escena del Olimpo detrás del tablero, distinta para cada estilo y con versión de día y de noche: el tablero se apoya en un suelo dibujado con su misma perspectiva: una terraza de mármol en la cumbre del Olimpo sobre un mar de nubes, el patio de un alfarero pintado como un vaso de figuras negras, una terraza cicládica sobre el Egeo y un jardín al pie de un Olimpo pequeño. En Ajustes se puede dejar el fondo liso.
 - Vista en perspectiva contra el bot y entre dos móviles: el tablero se ve desde tu silla, con las piezas de pie (la vista plana sigue a un toque).
 - Reloj opcional con los controles estándar (de bala 1+0 a clásica 30+20), contra el bot o entre dos personas. Los bots flojos administran mal el tiempo, como una persona: pueden perder por tiempo y juegan peor en apuros.
 - Deshacer, pista, reiniciar, rendirse e historial de jugadas. La partida se guarda tras cada jugada.

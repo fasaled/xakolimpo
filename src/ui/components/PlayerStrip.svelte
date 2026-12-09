@@ -1,6 +1,8 @@
 <script lang="ts">
   import { formatClock } from '../../core/clock';
+  import type { LevelId } from '../../core/levels';
   import type { Color, PieceType } from '../../core/types';
+  import BotArt from './BotArt.svelte';
   import Icon from './Icon.svelte';
   import Piece from './Piece.svelte';
 
@@ -17,6 +19,7 @@
     onmenu,
     clock = null,
     clockLabel = '',
+    bot,
   }: {
     color: Color;
     name: string;
@@ -34,13 +37,17 @@
     clock?: { ms: number; running: boolean; low: boolean } | null;
     /** Accessible text for the clock ("4:59 left"). */
     clockLabel?: string;
+    /** The bot's rung, when this side is the bot: its portrait instead of the king. */
+    bot?: LevelId;
   } = $props();
 
   const capturedColor = $derived<Color>(color === 'w' ? 'b' : 'w');
 </script>
 
 <section class="strip" class:active class:check aria-label={name}>
-  <span class="avatar"><Piece type="k" {color} /></span>
+  <span class="avatar">
+    {#if bot}<BotArt level={bot} {color} />{:else}<Piece type="k" {color} />{/if}
+  </span>
   <span class="who">
     <b>{name}</b>
     {#if captured.length > 0}

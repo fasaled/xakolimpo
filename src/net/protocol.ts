@@ -116,6 +116,13 @@ export interface Remaining {
   b: number;
 }
 
+/**
+ * Version of the messages below. 2 (v1.1): games may start from any position (`fen` in a proposal
+ * and in a game's sync). A device that says nothing is 1: it would ignore the position, so no game
+ * from one is proposed to it.
+ */
+export const PROTOCOL_VERSION = 2;
+
 /** Proposals within a game: a draw, or taking back the proposer's last move. */
 export type Proposal = 'draw' | 'undo';
 
@@ -128,13 +135,15 @@ export interface GameSync {
   /** Time control id, or null. */
   control: string | null;
   clock: Remaining | null;
+  /** The starting position, when it is not the standard one (version 2). */
+  fen?: string;
 }
 
 export type Body =
   /** On connecting and on coming back to a game: the game the sender has with us, if any. */
-  | { t: 'hello'; game: GameSync | null }
-  /** A new game: the proposer's colour and the clock. */
-  | { t: 'propose'; id: string; color: Color; control: string | null }
+  | { t: 'hello'; game: GameSync | null; v?: number }
+  /** A new game: the proposer's colour, the clock and the starting position if not the standard one. */
+  | { t: 'propose'; id: string; color: Color; control: string | null; fen?: string }
   | { t: 'reply'; id: string; accept: boolean }
   | { t: 'move'; id: string; ply: number; uci: string; clock: Remaining | null }
   | { t: 'resign'; id: string }
@@ -266,6 +275,13 @@ function isControl(v: unknown): v is string | null {
   return v === null || (typeof v === 'string' && CONTROL.test(v));
 }
 
+/** The shape of a FEN; whether it can be played is for the game to check (core/position.ts). */
+const FEN = /^[1-8pnbrqkPNBRQK/]{15,71} [wb] (-|K?Q?k?q?) (-|[a-h][36]) \d{1,3} \d{1,4}$/;
+
+function isFen(v: unknown): v is string | undefined {
+  return v === undefined || (typeof v === 'string' && FEN.test(v));
+}
+
 function isColor(v: unknown): v is Color {
   return v === 'w' || v === 'b';
 }
@@ -282,18 +298,22 @@ function isSync(v: unknown): v is GameSync | null {
     g.moves.every((m) => typeof m === 'string' && UCI.test(m)) &&
     isColor(g.color) &&
     isControl(g.control) &&
-    isRemaining(g.clock)
+    isRemaining(g.clock) &&
+    isFen(g.fen)
   );
 }
 
 function isBody(b: unknown): b is Body {
   if (!b || typeof b !== 'object') return false;
   const body = b as { t?: unknown; id?: unknown } & Record<string, unknown>;
-  if (body.t === 'hello') return isSync(body.game);
+  if (body.t === 'hello')
+    return (
+      isSync(body.game) && (body.v === undefined || (Number.isInteger(body.v) && (body.v as number) > 0))
+    );
   if (typeof body.id !== 'string' || !ID.test(body.id)) return false;
   switch (body.t) {
     case 'propose':
-      return isColor(body.color) && isControl(body.control);
+      return isColor(body.color) && isControl(body.control) && isFen(body.fen);
     case 'reply':
       return typeof body.accept === 'boolean';
     case 'move':

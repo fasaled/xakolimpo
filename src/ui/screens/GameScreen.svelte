@@ -17,7 +17,7 @@
   const top = $derived<Color>(bottom === 'w' ? 'b' : 'w');
 
   function nameOf(color: Color): { name: string; detail?: string } {
-    if (c.mode === 'local') return { name: c.sideName(color) };
+    if (c.sidesByColor) return { name: c.sideName(color) };
     if (color === c.humanColor) return { name: c.t('game.you'), detail: c.sideName(color) };
     if (c.mode === 'remote') return { name: c.rivalName, detail: c.sideName(color) };
     return { name: c.levelName(c.level), detail: levelInfo(c.level).eloLabel };
@@ -47,6 +47,7 @@
       clockLabel: c.clockView(color)
         ? c.t('clock.left', { time: formatClock(c.clockView(color)?.ms ?? 0) })
         : '',
+      bot: c.mode === 'bot' && color !== c.humanColor ? c.level : undefined,
     };
   }
 </script>
@@ -57,7 +58,10 @@
     <PlayerStrip {...strip(top)} />
   </div>
   <div class="table">
-    {#if c.settings.backdrop === 'olympus'}<Backdrop style={c.settings.pieceStyle} />{/if}
+    {#if c.settings.backdrop === 'olympus'}<Backdrop
+        style={c.settings.pieceStyle}
+        perspective={c.perspective}
+      />{/if}
     <div class="board-box" style:--ratio={c.perspective ? FOOTPRINT : 1}><Board controller={c} /></div>
   </div>
   <div class="bottom">
@@ -81,7 +85,7 @@
             <Icon name="undo" />{c.t('game.undo')}
           </button>
         {/if}
-        {#if c.mode === 'bot' && !c.timed}
+        {#if (c.mode === 'bot' || c.mode === 'practice') && !c.timed}
           <button disabled={!c.canHint} aria-busy={c.hintPending} onclick={() => void c.showHint()}>
             <Icon name="hint" />{c.t('game.hint')}
           </button>

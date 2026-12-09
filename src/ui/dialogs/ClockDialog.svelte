@@ -67,6 +67,10 @@
     </fieldset>
     <div class="actions">
       {#if starting}
+        <button class="btn" onclick={() => c.openOdds()}>
+          <Icon name="odds" />
+          <span>{c.t('odds.label')}<small>{c.oddsLabel()}</small></span>
+        </button>
         <!-- svelte-ignore a11y_autofocus -->
         <button class="btn primary center" autofocus onclick={() => c.startLocalGame()}>
           {c.t('local.start')}

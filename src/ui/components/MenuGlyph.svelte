@@ -4,9 +4,11 @@
   /**
    * The chess glyphs of the main menu, drawn with the game's own pieces in the current style:
    * a knight to play the bot, two kings face to face for two players, a pawn stepping forward to
-   * continue and a corner of the board for past games.
+   * continue, a corner of the board for past games, and a few pieces set out on a patch of board
+   * for the free board.
    */
-  let { kind, light = false }: { kind: 'bot' | 'two' | 'continue' | 'games'; light?: boolean } = $props();
+  let { kind, light = false }: { kind: 'bot' | 'two' | 'continue' | 'games' | 'editor'; light?: boolean } =
+    $props();
 </script>
 
 <span class="glyph {kind}" aria-hidden="true">
@@ -17,6 +19,12 @@
   {:else if kind === 'two'}
     <span class="p left"><Piece type="k" color="w" /></span>
     <span class="p right"><Piece type="k" color="b" /></span>
+  {:else if kind === 'editor'}
+    <span class="patch">
+      {#each [0, 1, 2, 3, 4, 5, 6, 7, 8] as i (i)}<span class="sq {i % 2 ? 'dark' : 'light'}"></span>{/each}
+    </span>
+    <span class="p set-king"><Piece type="k" color="b" /></span>
+    <span class="p set-pawn"><Piece type="p" color="w" /></span>
   {:else}
     <span class="corner">
       <span class="sq light"></span><span class="sq dark"></span>
@@ -98,6 +106,35 @@
     inset: 0 auto auto 14px;
     inline-size: 24px;
     block-size: 29px;
+  }
+
+  /* A patch of board with a king and a pawn set out on it, as when setting up a position. */
+  .patch {
+    display: grid;
+    grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+    inline-size: 33px;
+    block-size: 33px;
+    margin-block-start: 4px;
+    border-radius: 5px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--frame-line);
+  }
+
+  .set-king {
+    inset: -3px auto auto 18px;
+    inline-size: 19px;
+    block-size: 23px;
+  }
+
+  .set-pawn {
+    inset: 18px auto auto 1px;
+    inline-size: 17px;
+    block-size: 21px;
+  }
+
+  /* The king is set down a beat after the pawn. */
+  :global(.btn:active:not(:disabled)) .set-king {
+    transition-delay: 30ms;
   }
 
   .light {

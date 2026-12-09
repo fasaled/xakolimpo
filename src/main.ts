@@ -33,15 +33,17 @@ document.documentElement.lang = controller.locale;
 // iOS Safari only shows :active (the press feedback on buttons) once a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
-// After a rotation WebKit can keep the old safe-area insets (bugs.webkit.org/show_bug.cgi?id=191363):
-// back in portrait it may report no status bar, which puts the top buttons under it, where iOS
-// takes the taps. Rewriting the viewport tag once the rotation settles makes it measure them again.
+// The app is one fixed, full-screen box: the document itself never scrolls. A rotation can still
+// leave it scrolled on iOS, and then taps land away from what is drawn; put it back. (Rewriting the
+// viewport tag after a rotation, tried in 1.0 against stale safe-area insets, is gone: on an
+// installed iPhone app it left everything drawn lower than where it took the taps, until closed.)
+function unscroll(): void {
+  if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+}
 screen.orientation?.addEventListener('change', () => {
-  const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-  if (!viewport) return;
-  const content = viewport.content;
-  viewport.content = content.replace('viewport-fit=cover', 'viewport-fit=auto');
-  requestAnimationFrame(() => requestAnimationFrame(() => (viewport.content = content)));
+  unscroll();
+  // iOS fires this as the rotation starts; check again once it has settled.
+  setTimeout(unscroll, 500);
 });
 
 mount(App, { target: document.getElementById('app')!, props: { controller } });

@@ -8,6 +8,8 @@
   import Piece from '../components/Piece.svelte';
   import QrCode from '../components/QrCode.svelte';
   import Scanner from '../components/Scanner.svelte';
+  import StaticBoard from '../components/StaticBoard.svelte';
+  import { piecesFromFen } from '../../core/archive';
 
   /**
    * Pairing two devices and the room once connected (PLAN.md §7 bis). Each step shows who does
@@ -47,6 +49,9 @@
   );
   const again = $derived(c.friends.find((f) => f.key === c.pairWith) ?? null);
   const friend = $derived(c.connectedFriend);
+  const positionPieces = $derived(
+    c.roomStart ? piecesFromFen(c.roomStart).map((p, id) => ({ ...p, id })) : [],
+  );
   const lostFriend = $derived(c.friends.find((f) => f.key === r.peer?.key) ?? null);
   /** The other person's name once known (re-pairing, or read from their code). */
   const them = $derived(
@@ -145,6 +150,25 @@
           <Icon name="clock" />
           <span>{c.t('clock.label')}<small>{c.clockChoice?.id ?? c.t('clock.none')}</small></span>
         </button>
+        {#if c.roomStart}
+          <!-- A free-board position replaces the advantage: it already says where each piece is. -->
+          <div class="position">
+            <span class="thumb"><StaticBoard pieces={positionPieces} /></span>
+            <span class="text"><b>{c.t('room.position')}</b><small>{c.t('room.positionHint')}</small></span>
+            <button
+              class="icon-button bare"
+              aria-label={c.t('room.positionRemove')}
+              onclick={() => (c.roomStart = null)}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        {:else}
+          <button class="btn" onclick={() => c.openOdds()}>
+            <Icon name="odds" />
+            <span>{c.t('odds.label')}<small>{c.oddsLabel()}</small></span>
+          </button>
+        {/if}
       {/if}
       {#if c.remoteNotice}<p class="notice" role="status">{c.remoteNoticeText}</p>{/if}
     {:else if r.stage === 'lost'}
@@ -186,7 +210,11 @@
       {#if c.outgoingGame}
         <button class="btn center" onclick={() => c.cancelProposal()}>{c.t('room.cancel')}</button>
       {:else}
-        <button class="btn primary center" onclick={() => c.proposeGame(color, c.clockChoice?.id ?? null)}>
+        <button
+          class="btn primary center"
+          onclick={() =>
+            c.proposeGame(color, c.clockChoice?.id ?? null, c.roomStart ? { fen: c.roomStart } : undefined)}
+        >
           <Icon name="play" /><span>{c.t('room.propose')}</span>
         </button>
       {/if}
@@ -570,5 +598,35 @@
     border-radius: var(--radius);
     background: var(--surface-2);
     text-align: center;
+  }
+
+  /* The free-board position to propose, with a thumbnail of it. */
+  .position {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 8px 8px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--lift);
+    text-align: start;
+  }
+
+  .position .thumb {
+    flex: none;
+    inline-size: 48px;
+    block-size: 48px;
+  }
+
+  .position .text {
+    flex: 1;
+    display: grid;
+    gap: 2px;
+  }
+
+  .position small {
+    color: var(--muted);
+    font-size: 0.88rem;
   }
 </style>

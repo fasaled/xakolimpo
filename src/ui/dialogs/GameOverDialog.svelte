@@ -11,7 +11,7 @@
   const headline = $derived.by(() => {
     if (!outcome) return '';
     if (outcome.winner === null) return c.t('over.draw');
-    if (c.mode !== 'local') return outcome.winner === c.humanColor ? c.t('over.youWin') : c.t('over.youLose');
+    if (!c.sidesByColor) return outcome.winner === c.humanColor ? c.t('over.youWin') : c.t('over.youLose');
     return outcome.winner === 'w' ? c.t('over.whiteWins') : c.t('over.blackWins');
   });
   /** Against the bot the owl has a word for the player. */

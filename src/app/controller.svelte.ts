@@ -25,6 +25,18 @@ import {
   type SavedClock,
   type SavedRemote,
 } from '../core/persistence';
+import {
+  isStandardStart,
+  carryStart,
+  normalize,
+  oddsFen,
+  playableFen,
+  setupFromFen,
+  setupToFen,
+  startSetup,
+  type Odds,
+  type Setup,
+} from '../core/position';
 import { animFactor, resolveTheme, type Settings, type Theme } from '../core/settings';
 import {
   opposite,
@@ -49,6 +61,7 @@ import {
   linkHasInvite,
   movesHash,
   newId,
+  PROTOCOL_VERSION,
   type Body,
   type GameSync,
   type Proposal,
@@ -65,7 +78,7 @@ import {
   type PendingGame,
 } from '../core/friends';
 
-export type Screen = 'menu' | 'setup' | 'game' | 'games' | 'review' | 'pair' | 'friends';
+export type Screen = 'menu' | 'setup' | 'game' | 'games' | 'review' | 'pair' | 'friends' | 'editor';
 export type Dialog =
   | 'settings'
   | 'history'
@@ -81,7 +94,20 @@ export type Dialog =
   | 'twoPlayers'
   | 'remoteOffer'
   | 'licenses'
+  | 'odds'
+  | 'editorPlay'
+  | 'editorRights'
+  | 'fen'
   | null;
+
+/**
+ * An odds game (PLAN.md §7 ter): who receives the advantage and which piece the other gives away.
+ * The player is whoever sets the game up (white on a shared device); the rival, the other side.
+ */
+export interface OddsChoice {
+  receiver: 'player' | 'rival';
+  odds: Odds;
+}
 
 /** What one player can propose to the other in a game between two devices. */
 export type RemoteOffer = Proposal;
@@ -92,6 +118,8 @@ export interface GameProposal {
   color: Color;
   control: string | null;
   resume?: boolean;
+  /** The starting position, when it is not the standard one. */
+  fen?: string;
 }
 
 export interface Highlights {
@@ -130,6 +158,7 @@ const SCREEN_ORDER: Record<Screen, number> = {
   setup: 1,
   games: 1,
   friends: 1,
+  editor: 1,
   pair: 2,
   game: 3,
   review: 3,
@@ -245,6 +274,16 @@ export class AppController {
   readonly remote: RemoteSession;
   /** The game with another device: its id, the rival's key and the clock. */
   remoteInfo = $state<SavedRemote | null>(null);
+  /** The position on the free board (PLAN.md §7 ter); remembered between visits. */
+  editor = $state<Setup>(startSetup());
+  /** The advantage chosen for the next game, or null for an even one. Forgotten at the menu. */
+  oddsChoice = $state<OddsChoice | null>(null);
+  /** The message version of the device connected: games from a position need 2. */
+  peerVersion = $state(1);
+  /** The free board seen from Black's side. */
+  editorFlipped = $state(false);
+  /** A free-board position to propose to the friend connected, instead of the standard start. */
+  roomStart = $state<string | null>(null);
   /** People played with on other devices. */
   friends = $state<Friend[]>([]);
   selectingFriends = $state(false);
@@ -270,6 +309,8 @@ export class AppController {
   reviewFrom = $state<Screen>('games');
 
   private game = new GameState();
+  /** Where the next game starts: the standard position, an odds start or a free-board position. */
+  private startFen = START_FEN;
   /** The history entry of the game on the board, once it has ended. */
   private archivedId = $state<string | null>(null);
   private readonly board = new BoardModel();
@@ -327,6 +368,7 @@ export class AppController {
       }
     }
     this.friends = this.persistence.loadFriends();
+    this.editor = setupFromFen(this.persistence.loadEditor() ?? '') ?? startSetup();
     this.remote = new RemoteSession({
       connected: (peer) => this.remoteConnected(peer),
       message: (body, hash) => void this.remoteMessage(body, hash),
@@ -417,6 +459,11 @@ export class AppController {
     return this.mode === 'local';
   }
 
+  /** Both sides are played here, so the players are named by colour (table mode, practice). */
+  get sidesByColor(): boolean {
+    return this.mode === 'local' || this.mode === 'practice';
+  }
+
   /** Whether the current dialog must be turned to face the top player. */
   get dialogFlipped(): boolean {
     return this.tableMode && this.screen === 'game' && this.dialogSide === 'b';
@@ -458,6 +505,8 @@ export class AppController {
     this.dialog = null;
     this.selected = null;
     this.clearHint();
+    this.oddsChoice = null;
+    this.roomStart = null;
     this.screen = 'menu';
     this.showScreen();
     this.hasSavedGame = !this.game.isOver && this.game.history.length > 0;
@@ -518,20 +567,136 @@ export class AppController {
     this.persistence.saveProgress(this.progress);
   }
 
-  startBotGame(level: LevelId, choice: ColorChoice): void {
+  /**
+   * A game against the bot: from the standard start, with the advantage chosen, or from `from`, a
+   * position set up for the player playing `from.color` (if the colour drawn is the other one, an
+   * odds start moves the advantage with the player; any other position stays as it is).
+   */
+  startBotGame(level: LevelId, choice: ColorChoice, from?: { fen: string; color?: Color }): void {
     const color: Color = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice;
     this.progress = { ...this.progress, lastLevel: level, lastColor: choice };
     this.persistence.saveProgress(this.progress);
     this.mode = 'bot';
     this.level = level;
     this.humanColor = color;
+    this.startFen = from ? carryStart(from.fen, from.color ?? color, color) : this.oddsStart(color);
     this.beginGame();
   }
 
-  startLocalGame(): void {
+  /** Two players on this device; the player who sets it up is white. */
+  startLocalGame(fen?: string): void {
     this.mode = 'local';
     this.humanColor = 'w';
+    this.startFen = fen ?? this.oddsStart('w');
     this.beginGame();
+  }
+
+  /** One person moves both sides from a position, `bottom` nearest to them. */
+  startPractice(fen: string, bottom: Color): void {
+    this.mode = 'practice';
+    this.humanColor = bottom;
+    this.startFen = fen;
+    this.beginGame();
+  }
+
+  /** The start for a game where the player plays `playerColor`, with the advantage chosen. */
+  oddsStart(playerColor: Color): string {
+    const choice = this.oddsChoice;
+    if (!choice) return START_FEN;
+    const receiver = choice.receiver === 'player' ? playerColor : opposite(playerColor);
+    return oddsFen(opposite(receiver), choice.odds);
+  }
+
+  setOdds(choice: OddsChoice | null): void {
+    this.oddsChoice = choice;
+  }
+
+  /** The sheet the advantage was chosen from (the two-player start), to go back to. */
+  private oddsFrom: Dialog = null;
+
+  /** Where the advantage applies: the bot's ladder, a shared device, or the friend's room. */
+  get oddsContext(): 'bot' | 'local' | 'remote' {
+    if (this.oddsFrom === 'localStart' || (this.dialog === 'localStart' && this.screen !== 'pair'))
+      return 'local';
+    return this.screen === 'pair' ? 'remote' : 'bot';
+  }
+
+  openOdds(): void {
+    this.oddsFrom = this.dialog;
+    this.openDialog('odds', 'w');
+  }
+
+  closeOdds(): void {
+    this.dialog = this.oddsFrom;
+    this.oddsFrom = null;
+  }
+
+  /** "For you: a rook", or "None", for the button that opens the choice. */
+  oddsLabel(): string {
+    const choice = this.oddsChoice;
+    if (!choice) return this.t('odds.none');
+    const amount = this.t(`odds.${choice.odds}`).toLocaleLowerCase(this.locale);
+    const context = this.oddsContext;
+    if (context === 'local')
+      return this.t(choice.receiver === 'player' ? 'odds.forWhite' : 'odds.forBlack', { amount });
+    if (choice.receiver === 'player') return this.t('odds.forYou', { amount });
+    if (context === 'remote')
+      return this.t('odds.forFriend', {
+        name: this.connectedFriend ? this.friendName(this.connectedFriend) : '',
+        amount,
+      });
+    return this.t('odds.forBot', { amount });
+  }
+
+  // ------------------------------------------------------- free board (v1.1)
+
+  /** Opens the free board, with `fen` on it if given (otherwise the position left there). */
+  openEditor(fen?: string): void {
+    this.cancelBot();
+    this.clearHint();
+    this.dialog = null;
+    this.selected = null;
+    if (fen) {
+      const setup = setupFromFen(fen);
+      if (setup) this.setEditor(setup);
+    }
+    this.hasSavedGame = !this.game.isOver && this.game.history.length > 0;
+    this.screen = 'editor';
+    this.showScreen();
+    // Playing the bot from here is likely: fetch the engine meanwhile.
+    void this.bot.preload();
+  }
+
+  /**
+   * Keeps the castling rights asked for even while the placement does not allow them (as Lichess
+   * does): they apply again when king and rook are back home. Only what is possible is saved.
+   */
+  setEditor(setup: Setup): void {
+    this.editor = { ...setup, enPassant: normalize(setup).enPassant };
+    this.persistence.saveEditor(setupToFen(this.editor));
+  }
+
+  /** Opens the room with the friend connected, to propose a game from a free-board position. */
+  openRoomWith(fen: string): void {
+    this.roomStart = fen;
+    this.dialog = null;
+    this.openRoom();
+  }
+
+  /** From a game: back to the free board with the position on the board now. */
+  editPosition(): void {
+    this.editorFlipped = this.bottomColor === 'b';
+    this.openEditor(this.game.fen);
+  }
+
+  /** Practice: turns the board round. */
+  flipBoard(): void {
+    if (this.mode !== 'practice') return;
+    this.humanColor = opposite(this.humanColor);
+    this.dialog = null;
+    this.save();
+    this.resetBoard();
+    this.refreshHighlights();
   }
 
   continueGame(): void {
@@ -555,9 +720,10 @@ export class AppController {
 
   private beginGame(): void {
     this.cancelBot();
-    this.game = new GameState();
+    this.game = new GameState(this.startFen);
     this.archivedId = null;
-    this.setUpClock(this.clockChoice);
+    // Practice has no clock: it is for working through a position at one's own pace.
+    this.setUpClock(this.mode === 'practice' ? null : this.clockChoice);
     this.suggestion = null;
     this.engineNotice = null;
     this.save();
@@ -606,7 +772,7 @@ export class AppController {
   // ------------------------------------------------------------------ play
 
   get isHumanTurn(): boolean {
-    return this.mode === 'local' || this.view.turn === this.humanColor;
+    return this.sidesByColor || this.view.turn === this.humanColor;
   }
 
   /** Whether the board accepts input right now (paused while any dialog is open). */
@@ -792,7 +958,9 @@ export class AppController {
   }
 
   get canHint(): boolean {
-    return this.mode === 'bot' && !this.timed && this.canPlay && !this.hintPending;
+    return (
+      (this.mode === 'bot' || this.mode === 'practice') && !this.timed && this.canPlay && !this.hintPending
+    );
   }
 
   /** A game with a clock. Against the bot it has no hint and no undo. */
@@ -828,7 +996,7 @@ export class AppController {
 
   get canUndo(): boolean {
     if (this.view.plies === 0) return false;
-    if (this.mode === 'local') return true;
+    if (this.sidesByColor) return true;
     if (this.timed) return false;
     if (this.mode === 'remote') {
       // Asks the rival; only once at a time, and not after the game is over.
@@ -856,7 +1024,7 @@ export class AppController {
       void this.history.discard(this.archivedId);
       this.archivedId = null;
     }
-    if (this.mode === 'local') {
+    if (this.sidesByColor) {
       this.game.undo();
     } else {
       // Take back moves until it is the player's turn again, with at least one of theirs undone.
@@ -876,10 +1044,14 @@ export class AppController {
     this.maybeBotTurn();
   }
 
+  /** Plays again from the same start. */
   restart(): void {
-    if (this.mode === 'bot') this.startBotGame(this.level, this.progress.lastColor);
+    const fen = this.game.initialFen;
+    if (this.mode === 'bot')
+      this.startBotGame(this.level, this.progress.lastColor, { fen, color: this.humanColor });
     else if (this.mode === 'remote') this.rematch();
-    else this.startLocalGame();
+    else if (this.mode === 'practice') this.startPractice(fen, this.humanColor);
+    else this.startLocalGame(fen);
   }
 
   /** Who resigns: the player, except in table mode, where it is whoever opened the menu. */
@@ -924,9 +1096,10 @@ export class AppController {
     this.view = buildView(this.game);
     this.incomingOffer = null;
     this.outgoingOffer = null;
-    if (this.mode !== 'local') {
+    if (!this.sidesByColor) {
       const result = outcome.winner === null ? 'draw' : outcome.winner === this.humanColor ? 'win' : 'loss';
-      if (this.mode === 'bot') {
+      // Only even games from the standard start count for the ladder (PLAN.md §7 ter).
+      if (this.mode === 'bot' && isStandardStart(this.game.initialFen)) {
         this.progress = recordResult(this.progress, this.level, result);
         this.persistence.saveProgress(this.progress);
         this.suggestion = suggestLevel(this.progress, this.level);
@@ -1130,6 +1303,7 @@ export class AppController {
     this.outgoingGame = null;
     this.incomingOffer = null;
     this.outgoingOffer = null;
+    this.peerVersion = 1;
     this.feedback('tap', 20);
     this.sendHello();
     this.syncClock();
@@ -1170,9 +1344,10 @@ export class AppController {
           color: pending.myColor,
           control: pending.control,
           clock: current ? this.remaining() : (pending.remaining ?? null),
+          ...(isStandardStart(pending.game.initialFen) ? {} : { fen: pending.game.initialFen }),
         }
       : null;
-    void this.remote.send({ t: 'hello', game }, pending?.game.moves ?? []);
+    void this.remote.send({ t: 'hello', game, v: PROTOCOL_VERSION }, pending?.game.moves ?? []);
   }
 
   /** A message from the other device, already checked (signature, connection, order). */
@@ -1180,6 +1355,7 @@ export class AppController {
     const key = this.remote.peer?.key;
     if (!key) return;
     if (body.t === 'hello') {
+      this.peerVersion = body.v ?? 1;
       this.compareGames(key, body.game);
       return;
     }
@@ -1188,7 +1364,13 @@ export class AppController {
         void this.remote.send({ t: 'reply', id: body.id, accept: false }, this.movesUci);
         return;
       }
-      this.incomingGame = { id: body.id, color: body.color, control: body.control };
+      const fen = body.fen === undefined ? undefined : playableFen(body.fen);
+      if (fen === null) {
+        // A position that cannot be played: say no rather than start a broken game.
+        void this.remote.send({ t: 'reply', id: body.id, accept: false }, []);
+        return;
+      }
+      this.incomingGame = { id: body.id, color: body.color, control: body.control, ...(fen ? { fen } : {}) };
       this.openDialog('remoteOffer', 'w');
       this.feedback('tap', 20);
       return;
@@ -1197,7 +1379,7 @@ export class AppController {
       const mine = this.outgoingGame;
       if (mine?.id !== body.id) return;
       this.outgoingGame = null;
-      if (body.accept) this.startRemoteGame(key, mine.id, mine.color, mine.control);
+      if (body.accept) this.startRemoteGame(key, mine.id, mine.color, mine.control, mine.fen);
       else this.remoteNotice = 'remote.declined.game';
       return;
     }
@@ -1268,8 +1450,10 @@ export class AppController {
     if (!theirs) return;
     if (!mine || mine.id !== theirs.id) {
       // Theirs is the game to play: take it as it is.
+      const initialFen = theirs.fen === undefined ? START_FEN : playableFen(theirs.fen);
+      if (!initialFen) return;
       try {
-        const game = GameState.deserialize({ initialFen: START_FEN, moves: theirs.moves });
+        const game = GameState.deserialize({ initialFen, moves: theirs.moves });
         if (game.isOver) return;
       } catch {
         return;
@@ -1278,7 +1462,7 @@ export class AppController {
         id: theirs.id,
         myColor: opposite(theirs.color),
         control: theirs.control,
-        game: { initialFen: START_FEN, moves: [...theirs.moves] },
+        game: { initialFen, moves: [...theirs.moves] },
         ...(theirs.clock ? { remaining: { ...theirs.clock } } : {}),
       };
       this.setFriends(setPendingGame(this.friends, key, mine));
@@ -1328,11 +1512,17 @@ export class AppController {
   }
 
   /** A new game with the friend connected (both accepted it). */
-  private startRemoteGame(key: string, id: string, myColor: Color, control: string | null): void {
+  private startRemoteGame(
+    key: string,
+    id: string,
+    myColor: Color,
+    control: string | null,
+    fen: string = START_FEN,
+  ): void {
     this.cancelBot();
     this.mode = 'remote';
     this.humanColor = myColor;
-    this.game = new GameState();
+    this.game = new GameState(fen);
     this.archivedId = null;
     this.remoteInfo = { gameId: id, rivalKey: key, clock: control };
     this.setUpClock(timeControl(control));
@@ -1340,6 +1530,7 @@ export class AppController {
   }
 
   private enterRemoteGame(): void {
+    this.roomStart = null;
     this.view = buildView(this.game);
     this.suggestion = null;
     this.engineNotice = null;
@@ -1364,11 +1555,27 @@ export class AppController {
     this.rivalHere = false;
   }
 
-  /** Proposes a new game to the friend connected: our colour and the clock. */
-  proposeGame(color: Color | 'random', control: string | null): void {
+  /** Whether the friend connected can play from a position other than the standard one. */
+  get peerTakesPositions(): boolean {
+    return this.peerVersion >= 2;
+  }
+
+  /**
+   * Proposes a new game to the friend connected: our colour, the clock, and the start (the
+   * advantage chosen, or `from`, a position set up for the player playing `from.color`).
+   */
+  proposeGame(color: Color | 'random', control: string | null, from?: { fen: string; color?: Color }): void {
     if (!this.remote.connected || this.outgoingGame) return;
     const mine = color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
-    this.outgoingGame = { id: newId(), color: mine, control };
+    const start = from ? carryStart(from.fen, from.color ?? mine, mine) : this.oddsStart(mine);
+    // A device that does not take positions would start from the standard one: never send it one.
+    if (!isStandardStart(start) && !this.peerTakesPositions) return;
+    this.outgoingGame = {
+      id: newId(),
+      color: mine,
+      control,
+      ...(isStandardStart(start) ? {} : { fen: start }),
+    };
     this.remoteNotice = null;
     this.dialog = null;
     void this.remote.send({ t: 'propose', ...this.outgoingGame }, []);
@@ -1394,7 +1601,8 @@ export class AppController {
       return;
     }
     void this.remote.send({ t: 'reply', id: proposal.id, accept }, []);
-    if (accept) this.startRemoteGame(key, proposal.id, opposite(proposal.color), proposal.control);
+    if (accept)
+      this.startRemoteGame(key, proposal.id, opposite(proposal.color), proposal.control, proposal.fen);
   }
 
   private endByRival(end: () => void): void {
@@ -1439,7 +1647,11 @@ export class AppController {
   rematch(): void {
     if (!this.canRematch || !this.remoteInfo) return;
     this.dialog = null;
-    this.proposeGame(opposite(this.humanColor), this.remoteInfo.clock);
+    // Colours swap; an advantage stays with the same person, a free-board position stays as it is.
+    this.proposeGame(opposite(this.humanColor), this.remoteInfo.clock, {
+      fen: this.game.initialFen,
+      color: this.humanColor,
+    });
   }
 
   /** Answers the rival's proposal within the game. */
@@ -1728,6 +1940,7 @@ export class AppController {
   get continueHint(): string {
     const n = Math.floor(this.view.plies / 2) + 1;
     if (this.mode === 'remote') return this.t('menu.continueHintRemote', { name: this.rivalName, n });
+    if (this.mode === 'practice') return this.t('menu.continueHintPractice', { n });
     return this.mode === 'bot'
       ? this.t('menu.continueHint', { name: this.levelName(this.level), n })
       : this.t('menu.continueHintLocal', { n });

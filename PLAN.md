@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.0.0 cerrada (2026-12-09): publicación. Pendiente fuera de versión: hacer público el repositorio cuando lo decida el usuario.
+> Estado: **VALIDADO** (2026-12-07). v1.1.0 cerrada (2026-12-09): tablero libre y partidas con ventaja. Pendiente fuera de versión: hacer público el repositorio cuando lo decida el usuario.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -289,20 +289,30 @@ no se parecían a egunsaio y los vóxeles parecían polígonos. Se valida una ma
   con `prefers-reduced-motion`).
 - **Fondo de la partida** (pedido el 2026-12-09): en Ajustes, «Olimpo» por defecto (decidido el
   2026-12-09; «Liso» deja el fondo claro u oscuro de la app). «Olimpo» pone detrás del tablero una escena SVG propia de cada
-  estilo, con versión de día y de noche: *Mármol*, la cumbre del Olimpo con su templo sobre un mar
-  de nubes; *Cerámica*, las cenefas de un vaso de figuras negras (de figuras rojas de noche);
-  *Lapislázuli*, el Egeo con una isla y su templo bajo el sol o bajo estrellas de oro; *Infantil*,
-  colinas con arcoíris o con luna. La escena queda detrás del tablero y no recibe toques; el
-  tablero conserva su marco y sus casillas, así que la legibilidad no cambia.
+  estilo, con versión de día y de noche. Rehechos en la v1.1 (2026-12-09): el tablero se apoya en
+  un **suelo** dibujado con su misma perspectiva (la misma `project()`, mismo punto de fuga) y el
+  paisaje queda **detrás del horizonte**, anclado al borde del fondo de ese suelo y no al borde de la
+  pantalla; nada de nubes ni mar delante del tablero, que en perspectiva parecían tiradas en el
+  suelo. Todo se mide en anchos de tablero desde su caja (unidades de contenedor), así que guarda
+  las proporciones en cualquier pantalla; en pantallas anchas el horizonte no sube del 18 % y el
+  paisaje se ve a los lados. Si el cielo no da para lo más alto (~145 unidades: el sol y su halo),
+  como con el tablero plano en un móvil, el paisaje lejano se encoge en vez de cortarse. *Mármol*: terraza de losas con greca dorada, mar de nubes tras el
+  borde, cordilleras nevadas y la cumbre con el templo. *Cerámica*: patio con baldosas en rombo y
+  greca; la pared pintada como un vaso (rayos, greca, palmetas, lengüetas) con ánforas; de noche,
+  figuras rojas. *Lapislázuli*: terraza cicládica de losas con juntas encaladas, pretil blanco con
+  macetas, el Egeo con islas y un promontorio con templo y cipreses. *Infantil*: césped con franjas
+  de corte y margaritas, seto con flores, colinas con olivos y un Olimpo pequeño (sin arcoíris, que
+  no gustó). La escena no recibe toques; el tablero conserva su marco y sus casillas, así que la legibilidad no cambia.
 - **Solo en vertical en el móvil** (decidido el 2026-12-09): el manifiesto fija `portrait` (Android
   instalada); iOS no deja bloquear el giro a una web, así que un móvil tumbado (táctil y de menos
   de 500 px de alto) muestra un aviso «Gira el móvil» a pantalla completa que bloquea la app y
   pausa el reloj (salvo entre dos móviles). Tablets y ordenador funcionan en horizontal. Se
   descartó girar la vista con CSS (barras del sistema y gestos quedan de lado) y adaptar el juego a
   horizontal en el móvil (el tablero queda pequeño; el modo mesa solo tiene sentido en vertical).
-  Al girar, WebKit puede dejar sin actualizar el margen seguro superior (bug 191363); `main.ts`
-  reescribe la etiqueta `viewport` tras cada giro para que lo mida de nuevo (pendiente de confirmar
-  en un iPhone).
+  En la v1.0, `main.ts` reescribía la etiqueta `viewport` tras cada giro contra un margen seguro
+  desfasado (bug 191363 de WebKit). Se quitó en la v1.1 (2026-12-09): en el iPhone con la app
+  instalada, tras girar y volver, lo dibujado quedaba más abajo que la zona que recibe los toques
+  hasta cerrar la app. Ahora solo se devuelve el documento a su sitio si un giro lo deja desplazado.
 
 ## 4 ter. Skills de agente usadas en el desarrollo
 
@@ -419,6 +429,64 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   en `src/ui/links.ts`), y la app no menciona su propia licencia (GPL-3.0-or-later, que se
   mantiene): ni en Ajustes ni en la cabecera de `licenses.txt`. Al hacerlo público, poner `true`
   (activa las dos cosas) y ajustar los e2e.
+- **v1.1 — Tablero libre y partidas con ventaja** (pedido el 2026-12-09; ver §7 ter). Cerrada el
+  2026-12-09 (ver registro).
+
+## 7 ter. Tablero libre y partidas con ventaja (v1.1, decidido el 2026-12-09)
+
+Prioridad del usuario: **que esté bien hecho y que la UI sea coherente con el resto** (menús,
+selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
+
+### Tablero libre (practicar posiciones de un libro)
+- Entrada en el menú principal: «Tablero libre». Pantalla propia, como la de elegir nivel: barra
+  con atrás y título, el tablero y debajo los controles.
+- Colocar piezas: una **paleta** con las seis piezas de cada color y una goma; se elige una y se
+  toca la casilla (tocar de nuevo con la misma pieza la quita). Las piezas del tablero se pueden
+  arrastrar a otra casilla o fuera del tablero para quitarlas. «Posición inicial», «Vaciar» y
+  «Girar tablero».
+- Paleta: rejilla de 7×2 (piezas blancas + «mover», piezas negras + goma), con la elegida en el
+  tono primario suave y anillo, y una frase debajo que explica la herramienta.
+- Opciones de la posición, como en Lichess: quién mueve (segmentado con reyes) y una fila
+  «Enroques y captura al paso» con resumen que abre su propia hoja (chips; los enroques imposibles
+  según dónde estén rey y torres salen desactivados, y la captura al paso solo aparece si la hay).
+  Los enroques «deseados» se recuerdan aunque ahora no sean posibles; al FEN solo van los
+  efectivos. Copiar y pegar **FEN** desde la barra superior: la hoja explica qué es FEN y tiene
+  tres acciones iguales, Copiar, Pegar (lee el portapapeles y carga directamente) y Cargar (activa
+  solo si el texto cambia).
+- Maquetación: el tablero se encoge en pantallas bajas (`100dvh − 32rem`, mínimo 15rem) para que
+  «Jugar desde aquí» quede siempre a la vista; lo demás se desplaza, con un degradado abajo solo
+  cuando hay más contenido (línea de tiempo de scroll; sin soporte no hay degradado).
+- **Validación** antes de jugar (reglas habituales): un rey por bando, ningún peón en la 1.ª u
+  8.ª fila, como mucho 8 peones y 16 piezas por bando, el bando que no mueve no puede estar en
+  jaque y la posición no puede estar ya terminada. chess.js no comprueba lo del jaque ni los
+  enroques imposibles, y Stockfish no admite esas posiciones: lo hace `src/core/position.ts`. El
+  aviso dice qué falla, en una frase.
+- «Jugar desde aquí»: **mueves tú los dos bandos** (sin reloj, deshacer libre, la vista de
+  tablero elegida en Ajustes, «Girar el tablero» en el menú, pista disponible y sin abandonar) o **contra el bot** (eliges color y nivel). Desde ahí rigen las reglas
+  completas: mate, ahogado, material insuficiente, 50 movimientos y repetición. En la partida,
+  «Editar posición» vuelve al tablero libre con la posición actual. La última posición del editor
+  se recuerda.
+- Las partidas se guardan en el historial y se revisan como las demás (con su FEN inicial).
+
+### Partidas con ventaja
+- Lo tradicional (y lo que hacen Chess.com y, a mano, Lichess) es **quitar piezas** al que da
+  ventaja. «Una torre más para ti» = el rival empieza sin una torre: mismo desequilibrio y una
+  posición reconocible. Niveles: peón (f), caballo (b), torre (a, sin enroque largo) y dama.
+  «Personalizar» abre el tablero libre con la posición cargada (para piezas de más o lo que sea).
+- Un botón «Ventaja» junto al de «Reloj» (rejilla de dos en la pantalla del bot; debajo del reloj
+  en la hoja de dos jugadores y en la sala del amigo) que abre una hoja con el mismo estilo: quién
+  la recibe (nadie, tú o el rival; blancas o negras en un móvil) y de cuánto. La elección dura la
+  sesión: al volver al menú se olvida. En la revancha la ventaja sigue al jugador que la recibió.
+- En la sala del amigo, una posición del tablero libre («Jugar con …» desde «Jugar desde aquí»)
+  sustituye a la ventaja y se muestra en miniatura, con un botón para quitarla. El que recibe la
+  propuesta ve la ventaja en una frase o la miniatura de la posición. Una propuesta con una
+  posición no jugable se rechaza sola.
+- En los tres modos: contra el bot, dos jugadores en un móvil y dos móviles. Entre dos móviles la
+  propuesta lleva la posición inicial y la reanudación tras volver a emparejar también. Los
+  móviles se anuncian la versión del protocolo: si el otro tiene una versión antigua (que
+  ignoraría la posición), la ventaja no se ofrece y se explica que debe actualizar.
+- Las partidas con ventaja o desde una posición libre **no cuentan** para el récord de cada nivel
+  ni para la sugerencia de subir o bajar de nivel.
 
 ## 7 bis. Historial, revisión y reloj (añadido el 2026-12-08, propuesta)
 
@@ -638,6 +706,35 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.1.0 — Tablero libre y partidas con ventaja (2026-12-09)
+
+**Hecho**
+- **Tablero libre** (§7 ter): colocar piezas a mano o pegar una FEN, con avisos de posición
+  imposible, enroques y captura al paso. Desde ahí: practicar (deshacer libre, sin rendirse,
+  vuelta a «Editar posición»), jugar contra un bot, en este dispositivo o entre dos. La posición se
+  guarda y sobrevive a una recarga (`src/core/position.ts`, con sus tests).
+- **Partidas con ventaja**: un bando cede una pieza desde el inicio, contra el bot, en local o
+  entre dos dispositivos.
+- **Protocolo v2** entre dispositivos: viaja la posición de partida; si el otro tiene una versión
+  anterior, se le avisa. Historial y revisión aceptan partidas que no empiezan en la posición
+  inicial.
+- **Fondos rehechos**: el tablero se apoya en un suelo con su misma perspectiva y el paisaje queda
+  tras el horizonte; nada de nubes ni mar delante del tablero. Infantil nuevo (sin arcoíris). Con
+  poco cielo (tablero plano en el móvil) el paisaje lejano se encoge en vez de cortarse.
+- **Retrato para cada nivel de bot**, dibujado como las piezas (mismos roles y colores por estilo):
+  en la escalera de niveles, en el selector del tablero libre y en la franja del rival.
+- README con las novedades y capturas nuevas.
+- Hoja FEN más clara: explica el formato; Copiar, Pegar y Cargar con el mismo peso.
+- **Arreglo**: en el iPhone con la app instalada, tras girar a horizontal y volver, los toques
+  quedaban desplazados respecto a lo dibujado hasta cerrar la app. Era la reescritura de la etiqueta
+  `viewport` que hacía la v1.0 tras cada giro; se quita.
+
+**Pendiente / conocido**
+- Con el tablero plano en móviles bajos el paisaje se ve pequeño: no hay más cielo.
+- Confirmar en el iPhone instalado que los toques ya caen en su sitio tras girar, y que el margen
+  superior se mantiene bien.
+- Lo pendiente de la v1.0 sobre el repositorio público sigue igual.
 
 ### v1.0.0 — Publicación (2026-12-09)
 

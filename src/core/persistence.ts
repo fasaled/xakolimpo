@@ -18,6 +18,7 @@ const KEYS = {
   session: `${PREFIX}session`,
   progress: `${PREFIX}progress`,
   friends: `${PREFIX}friends`,
+  editor: `${PREFIX}editor`,
 } as const;
 
 /** Every stored value is wrapped with a schema version so future releases can migrate it. */
@@ -28,12 +29,17 @@ interface Envelope<T> {
 
 const SCHEMA_VERSION = 1;
 
-/** Against the bot, two players on one device (table mode), or two devices (PLAN.md §7 bis). */
-export type GameMode = 'bot' | 'local' | 'remote';
+/**
+ * Against the bot, two players on one device (table mode), two devices (PLAN.md §7 bis), or one
+ * person moving both sides from a position set up on the free board (§7 ter).
+ */
+export type GameMode = 'bot' | 'local' | 'remote' | 'practice';
+
+export const GAME_MODES: readonly GameMode[] = ['bot', 'local', 'remote', 'practice'];
 
 export interface Session {
   mode: GameMode;
-  /** Side the human plays against the bot (ignored in local mode). */
+  /** Side the human plays against the bot; in practice, the side at the bottom (ignored in local mode). */
   humanColor: Color;
   level: LevelId;
   game: SavedGame;
@@ -138,7 +144,7 @@ export class Persistence {
     const raw = read<Session>(this.store, KEYS.session);
     if (!raw) return null;
     try {
-      if (raw.mode !== 'bot' && raw.mode !== 'local' && raw.mode !== 'remote') return null;
+      if (!GAME_MODES.includes(raw.mode)) return null;
       if (raw.mode === 'remote' && !isSavedRemote(raw.remote)) return null;
       if (raw.mode !== 'remote') delete raw.remote;
       if (raw.humanColor !== 'w' && raw.humanColor !== 'b') return null;
@@ -174,6 +180,16 @@ export class Persistence {
 
   saveProgress(progress: Progress): void {
     write(this.store, KEYS.progress, progress);
+  }
+
+  /** The position last left on the free board, as a FEN (whatever it was, even unplayable). */
+  loadEditor(): string | null {
+    const raw = read<unknown>(this.store, KEYS.editor);
+    return typeof raw === 'string' && raw.length < 100 ? raw : null;
+  }
+
+  saveEditor(fen: string): void {
+    write(this.store, KEYS.editor, fen);
   }
 
   loadFriends(): Friend[] {

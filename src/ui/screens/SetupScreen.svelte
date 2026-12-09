@@ -3,6 +3,7 @@
   import type { AppController } from '../../app/controller.svelte';
   import { LEVELS, STARTING_LEVEL, type Experience, type LevelId } from '../../core/levels';
   import type { ColorChoice } from '../../core/persistence';
+  import BotArt from '../components/BotArt.svelte';
   import Icon from '../components/Icon.svelte';
   import Owl from '../components/Owl.svelte';
   import Piece from '../components/Piece.svelte';
@@ -63,7 +64,10 @@
             }}
           >
             <input type="radio" name="level" value={info.id} bind:group={level} />
-            <span class="num" aria-hidden="true">{info.id}</span>
+            <span class="portrait" aria-hidden="true">
+              <BotArt level={info.id} />
+              <span class="num">{info.id}</span>
+            </span>
             <span class="text">
               <span class="name">
                 {c.levelName(info.id)}
@@ -104,10 +108,16 @@
           {/each}
         </div>
       </fieldset>
-      <button class="btn clock-choice" onclick={() => c.openDialog('clock', 'w')}>
-        <Icon name="clock" />
-        <span>{c.t('clock.label')}<small>{c.clockChoice?.id ?? c.t('clock.none')}</small></span>
-      </button>
+      <div class="choices">
+        <button class="btn" onclick={() => c.openDialog('clock', 'w')}>
+          <Icon name="clock" />
+          <span>{c.t('clock.label')}<small>{c.clockChoice?.id ?? c.t('clock.none')}</small></span>
+        </button>
+        <button class="btn" onclick={() => c.openOdds()}>
+          <Icon name="odds" />
+          <span>{c.t('odds.label')}<small>{c.oddsLabel()}</small></span>
+        </button>
+      </div>
       <button class="btn primary center start" onclick={() => c.startBotGame(level, color)}>
         <span>{c.t('setup.start')}<small>{c.levelName(level)} {c.levelLabel(level)}</small></span>
       </button>
@@ -182,7 +192,7 @@
 
   .rung {
     display: grid;
-    grid-template-columns: 2.25rem 1fr auto;
+    grid-template-columns: 3.25rem 1fr auto;
     align-items: center;
     gap: 12px;
     min-block-size: 64px;
@@ -210,13 +220,35 @@
     pointer-events: none;
   }
 
-  .num {
+  /* The bot's portrait on a tile like the board's, its rung in a corner badge. */
+  .portrait {
+    position: relative;
     display: grid;
     place-items: center;
-    block-size: 2.25rem;
-    border-radius: 50%;
+    block-size: 3.25rem;
+    padding: 3px 6px 2px;
+    border-radius: 12px;
+    background: var(--frame);
+    border: 1px solid var(--frame-line);
+  }
+
+  .portrait :global(.piece-art) {
+    block-size: 100%;
+    inline-size: auto;
+  }
+
+  .num {
+    position: absolute;
+    inset: auto -6px -6px auto;
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.35rem;
+    block-size: 1.35rem;
+    padding-inline: 3px;
+    border-radius: 999px;
+    font-size: 0.75rem;
     font-weight: 700;
-    background: var(--surface-2);
+    background: var(--surface);
     border: 1px solid var(--line);
   }
 
@@ -285,6 +317,28 @@
   .footer {
     display: grid;
     gap: 12px;
+  }
+
+  /* Clock and advantage side by side: two short choices of the same kind. */
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .choices .btn {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+
+  .choices small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .choices .btn > span {
+    min-inline-size: 0;
   }
 
   .colors legend {

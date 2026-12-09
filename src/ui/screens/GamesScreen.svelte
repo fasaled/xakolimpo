@@ -12,12 +12,13 @@
   function title(e: ArchivedGame): string {
     if (e.mode === 'remote')
       return e.rival ? c.t('games.remote', { name: e.rival }) : c.t('games.remoteUnknown');
+    if (e.mode === 'practice') return c.t('games.practice');
     return e.mode === 'bot' ? c.t('games.vsBot', { name: c.levelName(e.level) }) : c.t('games.local');
   }
 
   function result(e: ArchivedGame): { text: string; tone: 'win' | 'loss' | 'draw' } {
     const r = resultFor(e);
-    if (e.mode === 'local' && e.outcome.winner)
+    if ((e.mode === 'local' || e.mode === 'practice') && e.outcome.winner)
       return { text: c.t(e.outcome.winner === 'w' ? 'over.whiteWins' : 'over.blackWins'), tone: 'draw' };
     return { text: c.t(`games.${r}`), tone: r };
   }

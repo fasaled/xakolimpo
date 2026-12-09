@@ -20,6 +20,11 @@
   import RemoteOfferDialog from './dialogs/RemoteOfferDialog.svelte';
   import TurnPhone from './components/TurnPhone.svelte';
   import LicensesDialog from './dialogs/LicensesDialog.svelte';
+  import EditorScreen from './screens/EditorScreen.svelte';
+  import EditorPlayDialog from './dialogs/EditorPlayDialog.svelte';
+  import FenDialog from './dialogs/FenDialog.svelte';
+  import OddsDialog from './dialogs/OddsDialog.svelte';
+  import EditorRightsDialog from './dialogs/EditorRightsDialog.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
 </script>
@@ -48,6 +53,8 @@
   <PairScreen controller={c} />
 {:else if c.shownScreen === 'friends'}
   <FriendsScreen controller={c} />
+{:else if c.shownScreen === 'editor'}
+  <EditorScreen controller={c} />
 {:else}
   <GameScreen controller={c} />
 {/if}
@@ -68,6 +75,10 @@
 <ClockDialog controller={c} />
 <TwoPlayersDialog controller={c} />
 <RemoteOfferDialog controller={c} />
+<OddsDialog controller={c} />
+<EditorPlayDialog controller={c} />
+<FenDialog controller={c} />
+<EditorRightsDialog controller={c} />
 <ConfirmDialog
   controller={c}
   kind="confirmResign"

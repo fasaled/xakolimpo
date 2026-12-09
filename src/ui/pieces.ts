@@ -5,7 +5,7 @@ import type { PieceType } from '../core/types';
  * first, small Greek details. Each shape has a role that the stylesheet colours per side:
  * `body` (fill + outline), `detail` (accent fill), `line` (accent stroke), `eye` (outline colour).
  */
-export type ShapeRole = 'body' | 'detail' | 'line' | 'eye';
+export type ShapeRole = 'body' | 'detail' | 'line' | 'casing' | 'eye';
 export type Shape = readonly [ShapeRole, string];
 
 const circle = (cx: number, cy: number, r: number) =>
