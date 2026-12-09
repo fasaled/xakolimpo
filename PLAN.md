@@ -714,7 +714,7 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
   Ajustes y volver; los e2e siguen solo en Chromium.
 
 **Pendiente / conocido**
-- Confirmar en iPhone real.
+- Nada: confirmado en iPhone real (2026-12-09).
 
 ### v1.3.1 — Muestras de estilo en Safari (2026-12-09)
 
