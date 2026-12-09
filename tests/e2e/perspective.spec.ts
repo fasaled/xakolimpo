@@ -57,3 +57,17 @@ test('two players at one table always see the board from above', async ({ page }
   await expect(page.locator('.frame')).toHaveCount(1);
   await expect(page.locator('.frame.persp')).toHaveCount(0);
 });
+
+test('a tilted board waits out the slide between screens and then shows', async ({ page }) => {
+  await openFresh(page);
+  await startBotGame(page);
+  await expect(page.locator('.stage.tilted')).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => ({
+        sliding: 'sliding' in document.documentElement.dataset,
+        opacity: getComputedStyle(document.querySelector('.stage')!).opacity,
+      })),
+    )
+    .toEqual({ sliding: false, opacity: '1' });
+});

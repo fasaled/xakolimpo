@@ -446,7 +446,9 @@
     flex: 1;
     min-block-size: 0;
     overflow-y: auto;
-    padding-block: 4px 12px;
+    /* Room on the sides for focus rings, which a scrolling box would cut. */
+    padding: 4px 8px 12px;
+    margin-inline: -8px;
   }
 
   .foot {

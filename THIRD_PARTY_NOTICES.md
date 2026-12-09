@@ -2,12 +2,14 @@
 
 Xakolimpo ships the following third-party components in its build (`dist/`). Build-time tools are not listed. `npm run licenses:check` verifies that every locked package has a GPL-3.0-compatible licence.
 
+The build also ships the full licence text of each component: `licenses.txt`, generated from `node_modules` by `scripts/sync-notices.mjs` and shown in the app under Settings › About › Licences, and Stockfish's own `engine/COPYING.txt`.
+
 | Component | Version | Licence | Use |
 | --- | --- | --- | --- |
 | [Stockfish](https://stockfishchess.org) via [`stockfish`](https://github.com/nmrugg/stockfish.js) (WebAssembly port by Nathan Rugg) | 19.0.1 | GPL-3.0 | Chess engine (`engine/stockfish.js`, `engine/stockfish.wasm`). Licence text: `engine/COPYING.txt`. Source: https://github.com/official-stockfish/Stockfish and https://github.com/nmrugg/stockfish.js |
 | [chess.js](https://github.com/jhlywa/chess.js) | 1.4.0 | BSD-2-Clause | Move generation and rules |
 | [Svelte](https://github.com/sveltejs/svelte) | 5.60.2 | MIT | UI framework (compiled runtime) |
-| [workbox-window](https://github.com/GoogleChrome/workbox) and Workbox service worker modules | 7.4.1 | MIT | Offline support and updates |
+| [workbox-window](https://github.com/GoogleChrome/workbox) and the Workbox service worker modules (`workbox-core`, `workbox-precaching`, `workbox-routing`, `workbox-strategies`) | 7.4.1 | MIT | Offline support and updates |
 | [Nunito](https://github.com/googlefonts/nunito) via `@fontsource/nunito` | 5.3.1 | SIL OFL 1.1 | Interface text (The Nunito Project Authors) |
 | [Cinzel](https://github.com/NDISCOVER/Cinzel) via `@fontsource/cinzel` | 5.3.1 | SIL OFL 1.1 | The app's name on the main menu (The Cinzel Project Authors) |
 | [uqr](https://github.com/unjs/uqr) | 0.1.3 | MIT | Draws the pairing QR codes for play between two devices (Project Nayuki, Anthony Fu) |

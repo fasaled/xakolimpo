@@ -8,7 +8,7 @@
   let { controller: c }: { controller: AppController } = $props();
 
   const FILES = 'abcdefgh';
-  /** Square size a dragged piece is lifted by, so the finger does not hide it. */
+  /** Square size a piece dragged with a finger is lifted by, so the finger does not hide it. */
   const LIFT = 0.7;
   /** Pointer travel (px) before a press becomes a drag. */
   const DRAG_START = 6;
@@ -55,7 +55,15 @@
   let boardEl: HTMLDivElement;
   let stageEl: HTMLDivElement;
   let frameEl: HTMLDivElement;
-  let press: { square: Square; x: number; y: number; draggable: boolean; wasSelected: boolean } | null = null;
+  let press: {
+    square: Square;
+    x: number;
+    y: number;
+    draggable: boolean;
+    wasSelected: boolean;
+    /** A finger hides what it drags; a mouse or a pen does not. */
+    touch: boolean;
+  } | null = null;
   /** The piece under the finger: position in squares from the board's top-left corner. */
   let drag = $state<{ id: number; from: Square; x: number; y: number; over: Square | null } | null>(null);
 
@@ -115,7 +123,7 @@
     if (!square) return;
     const wasSelected = c.highlights.selected === square;
     const draggable = c.beginDrag(square);
-    press = { square, x: e.clientX, y: e.clientY, draggable, wasSelected };
+    press = { square, x: e.clientX, y: e.clientY, draggable, wasSelected, touch: e.pointerType === 'touch' };
     if (draggable) boardEl.setPointerCapture(e.pointerId);
   }
 
@@ -125,7 +133,8 @@
     const piece = occupant.get(press.square);
     if (!piece) return;
     const p = local(e);
-    const lift = turned(piece.color) ? LIFT : -LIFT;
+    // Lifted above a finger (towards the player who holds it); right under a mouse pointer.
+    const lift = press.touch ? (turned(piece.color) ? LIFT : -LIFT) : 0;
     drag = { id: piece.id, from: press.square, x: p.x, y: p.y + lift, over: squareAt(p.x, p.y + lift) };
   }
 
@@ -164,6 +173,7 @@
 -->
 <div
   class="stage"
+  class:tilted
   role="group"
   aria-label={c.t('game.boardLabel')}
   bind:this={stageEl}
@@ -278,6 +288,20 @@
     inset: auto 0 0;
     inline-size: 100%;
     aspect-ratio: 1;
+  }
+
+  /*
+   * Screens slide in as a picture of themselves (a view transition), and Safari draws that picture
+   * without the 3D tilt, so a tilted board would look bent until the slide ends. It waits out of
+   * sight instead and fades in once the screen is in place (`data-sliding` on <html>).
+   */
+  .stage.tilted {
+    transition: opacity 0.2s ease-out;
+  }
+
+  :global(:root[data-sliding]) .stage.tilted {
+    opacity: 0;
+    transition: none;
   }
 
   .defs {

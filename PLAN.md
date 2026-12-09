@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v0.9.0 cerrada (2026-12-09): partida entre dos dispositivos, con amigos. Siguiente iteración: v1.0 (publicación).
+> Estado: **VALIDADO** (2026-12-07). v1.0.0 cerrada (2026-12-09): publicación. Pendiente fuera de versión: hacer público el repositorio cuando lo decida el usuario.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -287,6 +287,22 @@ no se parecían a egunsaio y los vóxeles parecían polígonos. Se valida una ma
   la casilla de destino.
 - **Capturas**: la pieza comida estalla en fragmentos cuando llega la atacante (solo se desvanece
   con `prefers-reduced-motion`).
+- **Fondo de la partida** (pedido el 2026-12-09): en Ajustes, «Olimpo» por defecto (decidido el
+  2026-12-09; «Liso» deja el fondo claro u oscuro de la app). «Olimpo» pone detrás del tablero una escena SVG propia de cada
+  estilo, con versión de día y de noche: *Mármol*, la cumbre del Olimpo con su templo sobre un mar
+  de nubes; *Cerámica*, las cenefas de un vaso de figuras negras (de figuras rojas de noche);
+  *Lapislázuli*, el Egeo con una isla y su templo bajo el sol o bajo estrellas de oro; *Infantil*,
+  colinas con arcoíris o con luna. La escena queda detrás del tablero y no recibe toques; el
+  tablero conserva su marco y sus casillas, así que la legibilidad no cambia.
+- **Solo en vertical en el móvil** (decidido el 2026-12-09): el manifiesto fija `portrait` (Android
+  instalada); iOS no deja bloquear el giro a una web, así que un móvil tumbado (táctil y de menos
+  de 500 px de alto) muestra un aviso «Gira el móvil» a pantalla completa que bloquea la app y
+  pausa el reloj (salvo entre dos móviles). Tablets y ordenador funcionan en horizontal. Se
+  descartó girar la vista con CSS (barras del sistema y gestos quedan de lado) y adaptar el juego a
+  horizontal en el móvil (el tablero queda pequeño; el modo mesa solo tiene sentido en vertical).
+  Al girar, WebKit puede dejar sin actualizar el margen seguro superior (bug 191363); `main.ts`
+  reescribe la etiqueta `viewport` tras cada giro para que lo mida de nuevo (pendiente de confirmar
+  en un iPhone).
 
 ## 4 ter. Skills de agente usadas en el desarrollo
 
@@ -380,9 +396,29 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   como opción; el modo mesa, siempre plano). CSS 3D, sin volver a Three.js.
 - **v0.9 — Partida entre dos dispositivos** (§7 bis): cada persona en su móvil, conectados
   directamente por la red local (WebRTC) y emparejados con un código QR, sin servidor.
-- **v1.0 — Publicación**: auditoría de rendimiento (Lighthouse, dispositivos reales), capturas
-  y demo en el README, revisión de licencias, despliegue final. **Hacer público el repositorio**
-  de GitHub: el enlace «Código fuente» de la web apunta a él (hasta entonces da 404 a terceros).
+- **v1.0 — Publicación**: auditoría de rendimiento (Lighthouse sobre la build en local, peso del
+  bundle), capturas y demo en el README, revisión de licencias y de `npm audit`, despliegue final
+  (Vercel despliega al subir a `main`). Hacer público el repositorio queda **fuera de la v1.0**
+  (decisión del usuario, 2026-12-09): se hará más adelante con el interruptor `SOURCE_PUBLIC`. Las pruebas en
+  móviles reales las ha ido haciendo el usuario durante el desarrollo; no forman parte de la v1.0.
+  Ajustes incluidos en la v1.0 (2026-12-09): fondo «Olimpo» detrás del tablero (por defecto, uno
+  por estilo, de día y de noche), aviso «Gira el móvil» en horizontal, arreglo del margen seguro
+  de iOS tras girar, margen de la franja del rival, arrastre con ratón bajo el puntero, tablero en
+  perspectiva oculto durante el deslizamiento entre pantallas, y README con capturas nuevas y el
+  enlace a la demo.
+  Revisión de licencias y `npm audit` (2026-12-09): todas las dependencias del lockfile tienen
+  licencia compatible con GPL-3 (`npm run licenses:check`). La build lleva ahora el texto de cada
+  licencia empaquetada en `licenses.txt` (generado por `scripts/sync-notices.mjs`, se lee en Ajustes ›
+  Acerca de › Licencias): la minificación quitaba los avisos que piden MIT, BSD, Apache y OFL. `npm audit`
+  marcaba 4 avisos moderados en `glob`/`minimatch`, solo de build (vía `workbox-build`); se fuerza
+  `glob` 14.0.9 dentro de `workbox-build` (`overrides`), con el mismo precache. 0 vulnerabilidades.
+  Sección «Acerca de» al final de Ajustes, como en las apps nativas: versión, código fuente ↗,
+  licencias › (pantalla propia que lee `licenses.txt`, con el texto reflowado para el móvil) y
+  autor ↗. El menú principal se queda sin pie de enlaces (se borra `Credits.svelte`).
+  Mientras el repositorio sea privado, la fila «Código fuente» se oculta (`SOURCE_PUBLIC = false`
+  en `src/ui/links.ts`), y la app no menciona su propia licencia (GPL-3.0-or-later, que se
+  mantiene): ni en Ajustes ni en la cabecera de `licenses.txt`. Al hacerlo público, poner `true`
+  (activa las dos cosas) y ajustar los e2e.
 
 ## 7 bis. Historial, revisión y reloj (añadido el 2026-12-08, propuesta)
 
@@ -603,6 +639,37 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
 
 ## 9. Registro de iteraciones
 
+### v1.0.0 — Publicación (2026-12-09)
+
+**Hecho**
+- **Rendimiento** (Lighthouse 12, móvil con 4G lenta simulada, build local): rendimiento 97,
+  accesibilidad 100, buenas prácticas 100, SEO 100. FCP 2,0 s, LCP 2,2 s, TBT 30 ms, CLS 0,03;
+  178 KiB en la carga. JS principal 107 kB gzip; jsQR (46 kB gzip) solo se carga al escanear;
+  el motor WASM (1,8 MB) se precachea para jugar sin conexión.
+- **Fondo «Olimpo»** detrás del tablero, por defecto: uno por estilo de piezas, de día y de
+  noche, con el templo del menú compartido (`Temple.svelte`). Se puede volver al fondo liso.
+- **Solo en vertical** en el móvil: aviso «Gira el móvil» en horizontal, que pausa el reloj
+  (salvo en partidas entre dos dispositivos). Arreglo del margen seguro de iOS tras girar (fallo
+  de WebKit 191363; pendiente de confirmar en iPhone) y margen de la franja del rival.
+- Arrastre con ratón bajo el puntero (la elevación solo es para el dedo); tablero en perspectiva
+  oculto durante el deslizamiento entre pantallas.
+- Pantalla de arranque que enlaza con la app, pasos de instalación en iPhone según la versión de
+  Safari, salida para otros navegadores, banda contra el desenfoque de la barra de estado en
+  iOS 26+, sonidos más suaves y `robots.txt`.
+- **Licencias**: revisión completa y `npm audit` a 0 (ver §7). Ajustes › Acerca de: versión,
+  licencias en una pantalla propia (`licenses.txt`, generado en cada build) y autor. El menú
+  queda sin pie.
+- **Repositorio privado por ahora** (decisión del usuario): un solo interruptor,
+  `SOURCE_PUBLIC` en `src/ui/links.ts`, oculta el enlace al código, la mención a la GPL en la
+  app y en `licenses.txt`, y los mapas de código de la build (Vercel ya los bloquea, pero `dist/`
+  debe servir en cualquier hosting). La licencia del código sigue siendo GPL-3.0-or-later.
+- README con capturas nuevas y enlace a la demo (https://xakolimpo.fasl.dev).
+
+**Pendiente / conocido**
+- Al hacer público el repositorio: `SOURCE_PUBLIC = true` y ajustar los dos e2e que comprueban
+  que no aparecen el enlace ni la GPL.
+- Confirmar en un iPhone real el arreglo del margen seguro tras girar.
+
 ### v0.9.0 — Partida entre dos dispositivos (2026-12-09)
 
 **Hecho**
@@ -638,8 +705,7 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   conexión y reanudación tras volver a emparejar.
 
 **Pendiente / conocido**
-- Sin probar aún en móviles reales: lectura del QR con cámara en iOS y Android y la conexión por
-  wifi (redes con aislamiento de clientes o VPN pueden impedirla; la app lo explica).
+- Redes con aislamiento de clientes o VPN pueden impedir la conexión; la app lo explica.
 - iOS corta la conexión al bloquear la pantalla o pasar a segundo plano: hay que volver a emparejar.
 - La identidad es del navegador: en iPhone, Safari y la app instalada son identidades distintas.
 

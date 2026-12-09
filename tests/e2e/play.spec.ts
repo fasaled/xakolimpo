@@ -1,7 +1,16 @@
 import { expect, test } from '@playwright/test';
 
 test.use({ locale: 'en-US' });
-import { dragPiece, openFresh, playMove, plies, tapSquare, waitForPlies, startTwoPlayers } from './helpers';
+import {
+  dragPiece,
+  openFresh,
+  playMove,
+  plies,
+  startTwoPlayers,
+  tapSquare,
+  touchDragPiece,
+  waitForPlies,
+} from './helpers';
 
 test('plays a game against the bot and keeps it after a reload', async ({ page }) => {
   await openFresh(page);
@@ -45,16 +54,24 @@ test('two players on one device, with an illegal tap ignored', async ({ page }) 
 test('drags a piece with the finger and captures', async ({ page }) => {
   await openFresh(page);
   await startTwoPlayers(page);
-  await dragPiece(page, 'e2', 'e4');
+  await touchDragPiece(page, 'e2', 'e4');
   await waitForPlies(page, 1);
-  await dragPiece(page, 'd7', 'd5', true);
+  await touchDragPiece(page, 'd7', 'd5', true);
   await waitForPlies(page, 2);
-  await dragPiece(page, 'e4', 'd5');
+  await touchDragPiece(page, 'e4', 'd5');
   await waitForPlies(page, 3);
   await expect(page.locator('[data-square="d5"]')).toHaveAccessibleName(/White’s Pawn/);
   // A drop on an illegal square leaves the game as it was.
-  await dragPiece(page, 'd8', 'd1', true);
+  await touchDragPiece(page, 'd8', 'd1', true);
   expect(await plies(page)).toBe(3);
+});
+
+test('a piece dragged with the mouse lands right under the pointer', async ({ page }) => {
+  await openFresh(page);
+  await startTwoPlayers(page);
+  await dragPiece(page, 'g1', 'f3');
+  await waitForPlies(page, 1);
+  await expect(page.locator('[data-square="f3"]')).toHaveAccessibleName(/White’s Knight/);
 });
 
 test('table mode: each side opens its own menu, facing them', async ({ page }) => {
@@ -99,6 +116,46 @@ test('switches language from settings', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
 });
 
+test('the Olympus background follows the piece style and can be turned off', async ({ page }) => {
+  await openFresh(page);
+  await startTwoPlayers(page);
+  const backdrop = page.locator('.backdrop');
+  await expect(backdrop).toHaveAttribute('data-scene', 'marble');
+  // Behind the board: a tap still reaches the squares.
+  await tapSquare(page, 'e2');
+  await tapSquare(page, 'e4');
+  await expect(page.getByRole('button', { name: 'e4, White’s Pawn' })).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByText('Pottery', { exact: true }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue game' }).click();
+  await expect(backdrop).toHaveAttribute('data-scene', 'pottery');
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByText('Plain', { exact: true }).click();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue game' }).click();
+  await expect(page.getByRole('button', { name: 'e4, White’s Pawn' })).toBeVisible();
+  await expect(backdrop).toHaveCount(0);
+});
+
+test('a phone held sideways asks to be turned upright and cannot be used meanwhile', async ({ page }) => {
+  await openFresh(page);
+  await startTwoPlayers(page);
+  const notice = page.getByRole('dialog', { name: 'Turn your phone' });
+  await expect(notice).toBeHidden();
+  await page.setViewportSize({ width: 915, height: 412 });
+  await expect(notice).toBeVisible();
+  // The board behind it does not take taps.
+  await page.mouse.click(457, 206);
+  await page.setViewportSize({ width: 412, height: 915 });
+  await expect(notice).toBeHidden();
+  await playMove(page, 'e2', 'e4');
+});
+
 test('works offline after the first load', async ({ page, context }) => {
   await openFresh(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -114,10 +171,45 @@ test('works offline after the first load', async ({ page, context }) => {
   await waitForPlies(page, 1);
 });
 
-test('the menu links to the source code and to the author, outside the app', async ({ page }) => {
+test('settings › about links to the author, outside the app; the source link waits for a public repo', async ({
+  page,
+}) => {
   await openFresh(page);
-  const source = page.getByRole('link', { name: 'Source code' });
-  await expect(source).toHaveAttribute('href', 'https://github.com/fasaled/xakolimpo');
-  await expect(source).toHaveAttribute('target', '_blank');
-  await expect(page.getByRole('link', { name: 'fasl.dev' })).toHaveAttribute('href', 'https://fasl.dev');
+  // The menu itself stays clean: no footer links.
+  await expect(page.getByRole('link')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const about = page.getByRole('dialog').getByRole('region', { name: 'About' });
+  // Hidden while the repository is private (SOURCE_PUBLIC in src/ui/links.ts): it would 404.
+  await expect(about.getByRole('link', { name: 'Source code' })).toHaveCount(0);
+  await expect(about).not.toContainText('GPL');
+  const author = about.getByRole('link', { name: /fasl\.dev/ });
+  await expect(author).toHaveAttribute('href', 'https://fasl.dev');
+  await expect(author).toHaveAttribute('target', '_blank');
+});
+
+test('settings › licences lists the third-party licences, shipped with the app', async ({ page }) => {
+  await openFresh(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Licences' }).click();
+  const list = page.getByRole('dialog', { name: 'Licences' });
+  await expect(list).toBeVisible();
+  for (const name of [
+    'stockfish',
+    'chess.js',
+    'svelte',
+    'workbox-window',
+    'uqr',
+    'jsqr',
+    '@fontsource/nunito',
+  ])
+    await expect(list.locator('summary', { hasText: name })).toHaveCount(1);
+  await list.locator('summary', { hasText: '@fontsource/nunito' }).click();
+  await expect(list.getByText('SIL OPEN FONT LICENSE').first()).toBeVisible();
+  // Back returns to Settings.
+  await list.getByRole('button', { name: 'Back to Settings' }).click();
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  const text = await (await page.request.get('licenses.txt')).text();
+  expect(text).toContain('SIL OPEN FONT LICENSE');
+  // Says nothing of the app's own licence while the repository is private.
+  expect(text).not.toContain('Xakolimpo is free software');
 });

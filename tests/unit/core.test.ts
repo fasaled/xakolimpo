@@ -68,6 +68,12 @@ describe('settings', () => {
     expect(resolveTheme('light', true)).toBe('light');
   });
 
+  it('shows the Olympus background unless the plain one was chosen', () => {
+    expect(DEFAULT_SETTINGS.backdrop).toBe('olympus');
+    expect(sanitizeSettings({ backdrop: 'plain' }).backdrop).toBe('plain');
+    expect(sanitizeSettings({ backdrop: 'space' }).backdrop).toBe('olympus');
+  });
+
   it('reduced motion disables animation', () => {
     expect(animFactor('slow', true)).toBe(0);
     expect(animFactor('fast', false)).toBeLessThan(animFactor('normal', false));

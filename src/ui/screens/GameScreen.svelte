@@ -3,6 +3,7 @@
   import { formatClock } from '../../core/clock';
   import { levelInfo } from '../../core/levels';
   import type { Color } from '../../core/types';
+  import Backdrop from '../components/Backdrop.svelte';
   import Board from '../components/Board.svelte';
   import Icon from '../components/Icon.svelte';
   import PlayerStrip from '../components/PlayerStrip.svelte';
@@ -56,6 +57,7 @@
     <PlayerStrip {...strip(top)} />
   </div>
   <div class="table">
+    {#if c.settings.backdrop === 'olympus'}<Backdrop style={c.settings.pieceStyle} />{/if}
     <div class="board-box" style:--ratio={c.perspective ? FOOTPRINT : 1}><Board controller={c} /></div>
   </div>
   <div class="bottom">
@@ -100,8 +102,10 @@
     padding-inline: var(--safe-left) var(--safe-right);
   }
 
+  /* At least the height of the opaque band at the top edge (styles.css), which would otherwise
+     cover the top of the strip where the system reserves no space above it. */
   .top {
-    padding-block-start: var(--safe-top);
+    padding-block-start: max(var(--safe-top), 11px);
     background: var(--surface);
     border-block-end: 1px solid var(--line);
   }
@@ -109,7 +113,7 @@
   /* Table mode: the top player sits across the table, so their strip faces them. */
   .table-mode .top {
     rotate: 180deg;
-    padding-block: 0 var(--safe-top);
+    padding-block: 0 max(var(--safe-top), 11px);
     border-block: 1px solid var(--line) 0;
   }
 
@@ -120,6 +124,7 @@
   }
 
   .table {
+    position: relative;
     display: grid;
     place-items: center;
     min-block-size: 0;

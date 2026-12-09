@@ -1,9 +1,15 @@
 <script lang="ts">
   import { cleanName, MAX_NAME } from '../../core/friends';
   import type { AppController } from '../../app/controller.svelte';
-  import { PIECE_STYLES, type AnimSpeed, type LanguagePref, type ThemePref } from '../../core/settings';
-  import Credits from '../components/Credits.svelte';
+  import {
+    PIECE_STYLES,
+    type AnimSpeed,
+    type Backdrop,
+    type LanguagePref,
+    type ThemePref,
+  } from '../../core/settings';
   import Icon from '../components/Icon.svelte';
+  import { AUTHOR_SITE, AUTHOR_URL, SOURCE_PUBLIC, SOURCE_URL } from '../links';
   import Modal from '../components/Modal.svelte';
   import Piece from '../components/Piece.svelte';
   import Segmented from '../components/Segmented.svelte';
@@ -49,6 +55,16 @@
           {/each}
         </div>
       </fieldset>
+      <Segmented
+        legend={c.t('settings.backdrop')}
+        name="backdrop"
+        options={[
+          { value: 'plain', label: c.t('settings.backdrop.plain') },
+          { value: 'olympus', label: c.t('settings.backdrop.olympus') },
+        ]}
+        value={s.backdrop}
+        onchange={(v) => c.updateSettings({ backdrop: v as Backdrop })}
+      />
       <div class="switches">
         <SwitchRow
           label={c.t('settings.sound')}
@@ -125,11 +141,36 @@
         onchange={(v) => c.updateSettings({ language: v as LanguagePref })}
       />
     </div>
-    <p class="about">
-      {c.t('settings.about')}
-      {c.t('settings.version', { version: __APP_VERSION__ })}
-    </p>
-    <Credits controller={c} />
+    <section class="about" aria-labelledby="about-title">
+      <h2 id="about-title">{c.t('settings.aboutTitle')}</h2>
+      <div class="rows">
+        <div class="row app">
+          <span class="text">
+            <b>Xakolimpo</b>
+            <small>{c.t(SOURCE_PUBLIC ? 'settings.about' : 'settings.engine')}</small>
+          </span>
+          <span class="version">{c.t('settings.version', { version: __APP_VERSION__ })}</span>
+        </div>
+        <!-- Links leave the app for the browser (↗); Licences stays in it (›). -->
+        {#if SOURCE_PUBLIC}
+          <a class="row" href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
+            <Icon name="code" />
+            <span class="text">{c.t('about.source')}</span>
+            <span class="go"><Icon name="external" size={18} /></span>
+          </a>
+        {/if}
+        <button class="row" onclick={() => c.openDialog('licenses')}>
+          <Icon name="scroll" />
+          <span class="text">{c.t('about.licenses')}</span>
+          <span class="go"><Icon name="next" size={18} /></span>
+        </button>
+        <a class="row" href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">
+          <Icon name="person" />
+          <span class="text">{c.t('about.madeBy')} {AUTHOR_SITE}</span>
+          <span class="go"><Icon name="external" size={18} /></span>
+        </a>
+      </div>
+    </section>
   </div>
 </Modal>
 
@@ -224,9 +265,89 @@
   }
 
   .about {
-    margin-block-start: 16px;
-    font-size: 0.85rem;
+    display: grid;
+    gap: 6px;
+    margin-block-start: 20px;
+  }
+
+  .about h2 {
+    margin: 0;
     color: var(--muted);
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .rows {
+    display: grid;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--lift);
+    overflow: hidden;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-block-size: 52px;
+    padding: 10px 14px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-align: start;
+    text-decoration: none;
+  }
+
+  .row + .row {
+    border-block-start: 1px solid var(--line);
+  }
+
+  a.row,
+  button.row {
+    cursor: pointer;
+  }
+
+  a.row:focus-visible,
+  button.row:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+    border-radius: var(--radius);
+  }
+
+  .row :global(.icon) {
+    color: var(--primary);
+  }
+
+  .text {
+    flex: 1;
+    display: grid;
+    gap: 2px;
+    min-inline-size: 0;
+  }
+
+  .text small {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 400;
+  }
+
+  .version {
+    flex: none;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .go {
+    display: flex;
+    color: var(--muted);
+  }
+
+  .go :global(.icon) {
+    color: inherit;
   }
 
   .name-field {

@@ -33,6 +33,17 @@ document.documentElement.lang = controller.locale;
 // iOS Safari only shows :active (the press feedback on buttons) once a touch listener exists.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
+// After a rotation WebKit can keep the old safe-area insets (bugs.webkit.org/show_bug.cgi?id=191363):
+// back in portrait it may report no status bar, which puts the top buttons under it, where iOS
+// takes the taps. Rewriting the viewport tag once the rotation settles makes it measure them again.
+screen.orientation?.addEventListener('change', () => {
+  const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (!viewport) return;
+  const content = viewport.content;
+  viewport.content = content.replace('viewport-fit=cover', 'viewport-fit=auto');
+  requestAnimationFrame(() => requestAnimationFrame(() => (viewport.content = content)));
+});
+
 mount(App, { target: document.getElementById('app')!, props: { controller } });
 registerServiceWorker(controller);
 watchInstall(controller);

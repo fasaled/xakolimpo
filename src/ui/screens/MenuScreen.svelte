@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
-  import Credits from '../components/Credits.svelte';
   import Hero from '../components/Hero.svelte';
   import Icon from '../components/Icon.svelte';
   import MenuGlyph from '../components/MenuGlyph.svelte';
@@ -47,7 +46,6 @@
       <span>{c.t('menu.settings')}</span>
     </button>
   </nav>
-  <footer><Credits controller={c} /></footer>
 </main>
 
 <style>

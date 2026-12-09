@@ -10,6 +10,8 @@ export type PieceStyle = 'marble' | 'pottery' | 'lapis' | 'kids';
 export const PIECE_STYLES: readonly PieceStyle[] = ['marble', 'pottery', 'lapis', 'kids'];
 /** The board seen from the player's chair, or from above (PLAN.md §7 bis, v0.8). */
 export type BoardView = 'perspective' | 'flat';
+/** Behind the board: the plain page, or an Olympus scene drawn for the chosen piece style. */
+export type Backdrop = 'plain' | 'olympus';
 
 export interface Settings {
   sound: boolean;
@@ -23,6 +25,7 @@ export interface Settings {
   owl: boolean;
   /** How the board is seen against the bot; two players at one table always see it flat. */
   view: BoardView;
+  backdrop: Backdrop;
   /** The player's own name, shown to friends on other devices (empty until first asked). */
   name: string;
 }
@@ -37,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pieceStyle: 'marble',
   owl: true,
   view: 'perspective',
+  backdrop: 'olympus',
   name: '',
 };
 
@@ -63,6 +67,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     pieceStyle: oneOf(r.pieceStyle, PIECE_STYLES, d.pieceStyle),
     owl: bool(r.owl, d.owl),
     view: oneOf(r.view, ['perspective', 'flat'], d.view),
+    backdrop: oneOf(r.backdrop, ['plain', 'olympus'], d.backdrop),
     name: typeof r.name === 'string' ? cleanName(r.name) : d.name,
   };
 }

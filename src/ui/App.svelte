@@ -18,6 +18,8 @@
   import PairScreen from './screens/PairScreen.svelte';
   import TwoPlayersDialog from './dialogs/TwoPlayersDialog.svelte';
   import RemoteOfferDialog from './dialogs/RemoteOfferDialog.svelte';
+  import TurnPhone from './components/TurnPhone.svelte';
+  import LicensesDialog from './dialogs/LicensesDialog.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
 </script>
@@ -50,7 +52,14 @@
   <GameScreen controller={c} />
 {/if}
 
+<!--
+  iOS 26+ draws a blur under the status bar of Home Screen apps, over the top rows of each screen,
+  unless an opaque fixed box spans the top edge. This band, the colour of the page, keeps it off.
+-->
+<div class="top-edge" aria-hidden="true"></div>
+
 <SettingsDialog controller={c} />
+<LicensesDialog controller={c} />
 <HistoryDialog controller={c} />
 <GameMenuDialog controller={c} />
 <PromotionDialog controller={c} />
@@ -88,3 +97,4 @@
   }}
 />
 <Toasts controller={c} />
+<TurnPhone controller={c} />

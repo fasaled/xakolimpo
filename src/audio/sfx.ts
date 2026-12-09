@@ -45,8 +45,13 @@ export class Sfx {
     if (!Ctor) return;
     this.ctx = new Ctor();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.55;
-    this.master.connect(this.ctx.destination);
+    this.master.gain.value = 0.5;
+    // Everything goes through a gentle low-pass: wood and stone, never a hiss.
+    const soften = this.ctx.createBiquadFilter();
+    soften.type = 'lowpass';
+    soften.frequency.value = 4200;
+    soften.Q.value = 0.5;
+    this.master.connect(soften).connect(this.ctx.destination);
     const length = Math.floor(this.ctx.sampleRate * 0.4);
     this.noise = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
     const data = this.noise.getChannelData(0);
@@ -74,12 +79,12 @@ export class Sfx {
         this.pluck(t, 660, 0.1, 0.25);
         break;
       case 'ui':
-        this.clack(t, 2600, 0.16);
-        this.thump(t, 230, 0.1, 0.05);
+        this.clack(t, 1500, 0.09);
+        this.thump(t, 210, 0.09, 0.05);
         break;
       case 'uiBack':
-        this.clack(t, 1800, 0.14);
-        this.thump(t, 160, 0.1, 0.06);
+        this.clack(t, 1100, 0.08);
+        this.thump(t, 150, 0.09, 0.06);
         break;
       case 'illegal':
         this.thump(t, 110, 0.3, 0.12);
@@ -99,8 +104,8 @@ export class Sfx {
         break;
       case 'lowTime':
         // Two short high ticks: ten seconds left.
-        this.pluck(t, 1567.98, 0.22, 0.25);
-        this.pluck(t + 0.12, 1567.98, 0.22, 0.25);
+        this.pluck(t, 1174.66, 0.2, 0.25);
+        this.pluck(t + 0.12, 1174.66, 0.2, 0.25);
         break;
       case 'draw':
         [392, 523.25].forEach((f, i) => this.pluck(t + i * 0.14, f, 0.3, 1.2));
@@ -175,7 +180,12 @@ export class Sfx {
     const out = buffer.getChannelData(0);
     const period = Math.max(2, Math.round(rate / freq));
     const ring = new Float32Array(period);
-    for (let i = 0; i < period; i++) ring[i] = Math.random() * 2 - 1;
+    // Smoothed noise to start: a rounder, less metallic string.
+    let prev = 0;
+    for (let i = 0; i < period; i++) {
+      prev = 0.5 * prev + 0.5 * (Math.random() * 2 - 1);
+      ring[i] = prev * 1.6;
+    }
     let idx = 0;
     const damping = 0.996;
     for (let i = 0; i < length; i++) {

@@ -7,9 +7,11 @@ Every visual and sound asset in Xakolimpo is original and made for this project,
 | Pieces (hoplite pawn, Doric column rook, winged horse knight, mitre bishop, diadem queen, crowned king) and their capture shards | `src/ui/pieces.ts` | Hand-drawn SVG paths | Xakolimpo contributors | CC BY-SA 4.0 |
 | Board frame, four colour styles, Greek key band | `src/ui/styles.css`, `src/ui/components/Board.svelte` | Original CSS | Xakolimpo contributors | CC BY-SA 4.0 (design), GPL-3.0 (code) |
 | Menu illustration (Doric temple on Mount Olympus) | `src/ui/components/Hero.svelte` | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
+| Game backgrounds (Mount Olympus, black-figure vase bands, Aegean island, kids' hillside; day and night) | `src/ui/components/Backdrop.svelte` | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
 | Athena's owl (three moods, olive sprig) | `src/ui/components/Owl.svelte` | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
 | Line icons | `src/ui/components/Icon.svelte` | Hand-drawn SVG paths | Xakolimpo contributors | CC BY-SA 4.0 |
 | App icon (winged-horse knight on a marble plinth with a Greek key) | `assets/icon.svg` → `public/*.png` (`npm run icons`) | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
+| Launch screen (the app icon's knight alone, on the app's light or dark background) | `assets/splash.svg` → `public/apple-splash-*.png` (`npm run icons`) | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
 | Favicon (the app icon without its Greek key; lighter rim on dark browser chrome) | `public/favicon.svg` | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
 | iOS launch screens | `public/apple-splash-*.png` | Generated from the app icon | Xakolimpo contributors | CC BY-SA 4.0 |
 | Sound effects (move, capture, check, lyre chords) | `src/audio/sfx.ts` | Synthesised at runtime with Web Audio | Xakolimpo contributors | CC BY-SA 4.0 (design), GPL-3.0 (code) |

@@ -32,16 +32,45 @@ export async function tapSquare(page: Page, square: string): Promise<void> {
  * above the finger, towards the top of the screen, or towards the bottom for the player across
  * the table (`facingTop`), so the finger ends just past the target square.
  */
-export async function dragPiece(page: Page, from: string, to: string, facingTop = false): Promise<void> {
+/**
+ * Drags a piece with the mouse, which carries it right under the pointer: the drop is where the
+ * pointer is.
+ */
+export async function dragPiece(page: Page, from: string, to: string): Promise<void> {
   await settleScreen(page);
   const a = await page.locator(`[data-square="${from}"]`).boundingBox();
   const b = await page.locator(`[data-square="${to}"]`).boundingBox();
   if (!a || !b) throw new Error('Square not on screen');
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
-  const y = facingTop ? b.y - b.height * 0.2 : b.y + b.height * 1.2;
-  await page.mouse.move(b.x + b.width / 2, y, { steps: 8 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
   await page.mouse.up();
+}
+
+/**
+ * Drags a piece with a finger (real touch events, Chromium only). The piece rides above the finger,
+ * towards the player holding it, so the finger stops short of the square: below it, or above it
+ * for the player across the table (`facingTop`).
+ */
+export async function touchDragPiece(page: Page, from: string, to: string, facingTop = false): Promise<void> {
+  await settleScreen(page);
+  const a = await page.locator(`[data-square="${from}"]`).boundingBox();
+  const b = await page.locator(`[data-square="${to}"]`).boundingBox();
+  if (!a || !b) throw new Error('Square not on screen');
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+    });
+  const x0 = a.x + a.width / 2;
+  const y0 = a.y + a.height / 2;
+  const x1 = b.x + b.width / 2;
+  const y1 = facingTop ? b.y - b.height * 0.2 : b.y + b.height * 1.2;
+  await touch('touchStart', x0, y0);
+  for (let i = 1; i <= 8; i++) await touch('touchMove', x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * i) / 8);
+  await touch('touchEnd', x1, y1);
+  await cdp.detach();
 }
 
 /** Plays a move by tapping origin then destination, waiting for it to be applied. */

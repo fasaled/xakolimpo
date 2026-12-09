@@ -80,6 +80,7 @@ export type Dialog =
   | 'localStart'
   | 'twoPlayers'
   | 'remoteOffer'
+  | 'licenses'
   | null;
 
 /** What one player can propose to the other in a game between two devices. */
@@ -235,6 +236,8 @@ export class AppController {
   clockNow = $state(0);
   /** Whether the page is on screen: clocks stop while the app is in the background. */
   private visible = $state(true);
+  /** A phone held sideways: the app asks to turn it upright and cannot be used until then. */
+  sideways = $state(false);
   private tickTimer: ReturnType<typeof setTimeout> | undefined;
   private lowTimeWarned: Record<Color, boolean> = { w: false, b: false };
 
@@ -343,6 +346,12 @@ export class AppController {
     document.addEventListener('visibilitychange', () => {
       this.visible = document.visibilityState !== 'hidden';
     });
+    // Phones only (touch, little height when turned); tablets and computers work either way.
+    const sideways = window.matchMedia(
+      '(orientation: landscape) and (pointer: coarse) and (max-height: 500px)',
+    );
+    this.sideways = sideways.matches;
+    sideways.addEventListener('change', (e) => (this.sideways = e.matches));
     // Whatever stops or starts play (screens, dialogs, the app going to the background) brings
     // the clocks in step.
     $effect.root(() => {
@@ -350,6 +359,7 @@ export class AppController {
         void this.screen;
         void this.dialog;
         void this.visible;
+        void this.sideways;
         untrack(() => this.syncClock());
       });
     });
@@ -581,10 +591,16 @@ export class AppController {
     }
     document.documentElement.dataset.nav =
       SCREEN_ORDER[this.screen] < SCREEN_ORDER[from] ? 'back' : 'forward';
-    doc.startViewTransition(() => {
+    // A tilted board hides while the screens slide (Board.svelte explains why).
+    const root = document.documentElement;
+    root.dataset.sliding = '';
+    const transition = doc.startViewTransition(() => {
       this.shownScreen = this.screen;
       flushSync();
-    });
+    }) as { finished?: Promise<void> } | undefined;
+    const done = () => delete root.dataset.sliding;
+    if (transition?.finished) void transition.finished.then(done, done);
+    else done();
   }
 
   // ------------------------------------------------------------------ play
@@ -1606,6 +1622,8 @@ export class AppController {
     if (!this.clock || this.screen !== 'game' || !this.visible || this.game.isOver) return false;
     if (this.game.history.length < 2) return false;
     if (this.mode === 'local' && this.dialog !== null && this.dialog !== 'promotion') return false;
+    // Held sideways the board is hidden; between two devices the other clock cannot be stopped.
+    if (this.sideways && this.mode !== 'remote') return false;
     // Between two devices both clocks stop while the connection is down.
     if (this.mode === 'remote' && !this.rivalPresent) return false;
     return true;

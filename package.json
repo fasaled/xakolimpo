@@ -1,6 +1,6 @@
 {
   "name": "xakolimpo",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Greek-mythology chess. Mobile-first, offline PWA.",
   "license": "GPL-3.0-or-later",
@@ -10,9 +10,10 @@
   },
   "scripts": {
     "engine:sync": "node scripts/sync-engine.mjs",
-    "predev": "npm run engine:sync",
+    "notices:sync": "node scripts/sync-notices.mjs",
+    "predev": "npm run engine:sync && npm run notices:sync",
     "dev": "vite",
-    "prebuild": "npm run engine:sync",
+    "prebuild": "npm run engine:sync && npm run notices:sync",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p tsconfig.node.json",
@@ -21,7 +22,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "icons": "pwa-assets-generator",
+    "icons": "pwa-assets-generator && node scripts/launch-assets.mjs",
     "licenses:check": "node scripts/check-licenses.mjs",
     "check": "npm run licenses:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e",
     "calibrate": "vitest run --config vitest.calibrate.config.ts"
@@ -56,5 +57,10 @@
     "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.2",
     "workbox-window": "7.4.1"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "14.0.9"
+    }
   }
 }

@@ -292,6 +292,17 @@ body {
   inset: 0;
 }
 
+/* See App.svelte: WebKit skips its status-bar blur when an opaque fixed box (most of the width,
+   over 10 px tall) sits at the top edge. It covers the status bar area, or 11 px without one. */
+.top-edge {
+  position: fixed;
+  inset: 0 0 auto;
+  block-size: max(var(--safe-top), 11px);
+  background: var(--bg);
+  pointer-events: none;
+  z-index: 50;
+}
+
 h1,
 h2,
 h3 {

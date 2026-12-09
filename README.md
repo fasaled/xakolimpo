@@ -1,14 +1,14 @@
 # Xakolimpo
 
-**Chess on Mount Olympus.** A mobile-first chess game you can install on your phone and play offline: against a bot with ten clearly labelled levels, or against a friend on the same device.
+**Chess on Mount Olympus.** A mobile-first chess game you can install on your phone and play offline: against a bot with ten clearly labelled levels, or against a friend, on one phone or on two.
 
-> Demo: _coming soon_ (the build deploys to any static host).
+**Play it at [xakolimpo.fasl.dev](https://xakolimpo.fasl.dev)**, and add it to your home screen to install it.
 
 <p align="center">
   <img src="docs/screenshots/menu.png" width="240" alt="Main menu with a Doric temple on Mount Olympus">
   <img src="docs/screenshots/levels.png" width="240" alt="Opponent ladder with an Elo estimate next to every level">
-  <img src="docs/screenshots/game.png" width="240" alt="A game in progress with the legal moves of a pawn highlighted">
-  <img src="docs/screenshots/dark.png" width="240" alt="The same game with the dark interface and the pottery style">
+  <img src="docs/screenshots/game.png" width="240" alt="A game in perspective below the summit of Olympus, with the legal moves of a bishop marked">
+  <img src="docs/screenshots/dark.png" width="240" alt="The same game with the dark interface and the pottery style, between the bands of a Greek vase">
 </p>
 
 ## Features
@@ -24,11 +24,12 @@
 - **Game history and review**: every finished game is kept on your device. Step through it move by move, or let the engine review it: each move is rated (best, good, inaccuracy, mistake, blunder) with an accuracy score, an advantage graph, the key moments and a short explanation of what went wrong ("leaves the knight undefended", "allows mate in two"). Delete one game, a selection or all of them, with undo.
 - **Athena's owl** asks how much chess you know to suggest a level, and has a word for you when a game against the bot ends. It can be switched off in Settings.
 - **Game feel**: pieces lift as they slide and knights jump, check throbs, a promoted pawn pops into its new piece, and a beaten king topples over.
-- **Works offline** and installs as an app on Android and iOS. Updates are only applied when you choose, and never interrupt a game.
+- **Works offline** and installs as an app on Android and iOS. Updates are only applied when you choose, and never interrupt a game. On a phone it is played upright: turned on its side, it asks to be turned back.
 - **Private by design**: no accounts, no analytics, no network requests while you play. Everything runs on your device; a game on two devices goes straight from one phone to the other on the local network, with signed messages and no servers in between.
 - **Spanish and English**, picked from your browser language, with a manual override.
 - **Four piece styles**: marble and bronze, Attic pottery, ivory and lapis lazuli, and a bright one for kids. Light and dark interface.
-- **Original flat art**: Staunton silhouettes with small Greek details (hoplite helmet, Doric column, winged horse), drawn in SVG.
+- **An Olympus scene behind the board**, one for each style, by day or by night: the summit of Olympus with its temple, the bands of a Greek vase, an island of the Aegean, a hillside with a rainbow. It can be switched to a plain background in Settings.
+- **Original flat art**: Staunton silhouettes with small Greek details (hoplite helmet, Doric column, winged horse), drawn in SVG, like every illustration in the game.
 - Settings for sound, haptics, animation speed and legal-move hints. Respects `prefers-reduced-motion`.
 
 ## How it works
@@ -75,26 +76,28 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions.
 - Original art (pieces, icons and illustrations): [CC BY-SA 4.0](assets/LICENSE). See [ASSETS.md](ASSETS.md).
 - Third-party components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Xakolimpo is an original work. It uses no assets, names, textures, sounds, fonts or logos from Minecraft or Mojang.
-
 ---
 
 ## En español
 
 **Ajedrez en el Olimpo.** Un juego de ajedrez pensado para el móvil: se instala como una app y funciona sin conexión. Puedes jugar contra un bot con diez niveles, cada uno con su Elo aproximado, o contra otra persona, en el mismo dispositivo o cada una en el suyo.
 
+**Juega en [xakolimpo.fasl.dev](https://xakolimpo.fasl.dev)** y añádelo a la pantalla de inicio para instalarlo.
+
 - Reglas completas: enroque, captura al paso, coronación con selector, jaque, mate, ahogado, triple repetición, regla de los 50 movimientos y material insuficiente.
 - Diez rivales, de _Mortal_ (≈ 400) a _Zeus_ (2800+). Los niveles bajos cometen errores humanos, no jugadas absurdas. Al empezar te pregunta cuánto sabes de ajedrez para recomendarte un nivel.
 - Dos jugadores cara a cara con el móvil sobre la mesa; cada uno tiene su menú. Arrastra las piezas con el dedo; las capturadas estallan.
 - Partida entre dos móviles por la wifi, sin servidor ni internet: os emparejáis escaneando el código QR del otro, y la conexión se mantiene entre partidas mientras las dos apps sigan abiertas. Los amigos se recuerdan (se pueden renombrar y borrar); al volver a emparejar, la partida a medias sigue donde estaba.
 - Cuatro estilos de piezas (mármol, cerámica, lapislázuli e infantil) y tema claro u oscuro.
-- Vista en perspectiva contra el bot: el tablero se ve desde tu silla, con las piezas de pie (la vista plana sigue a un toque).
+- Una escena del Olimpo detrás del tablero, distinta para cada estilo y con versión de día y de noche: la cumbre del Olimpo con su templo, las cenefas de un vaso griego, una isla del Egeo y una colina con arcoíris. En Ajustes se puede dejar el fondo liso.
+- Vista en perspectiva contra el bot y entre dos móviles: el tablero se ve desde tu silla, con las piezas de pie (la vista plana sigue a un toque).
 - Reloj opcional con los controles estándar (de bala 1+0 a clásica 30+20), contra el bot o entre dos personas. Los bots flojos administran mal el tiempo, como una persona: pueden perder por tiempo y juegan peor en apuros.
 - Deshacer, pista, reiniciar, rendirse e historial de jugadas. La partida se guarda tras cada jugada.
 - Historial de partidas y revisión automática: cada jugada se califica (mejor, buena, imprecisión, error, error grave), con precisión, gráfica de ventaja, momentos clave y una explicación breve. Se puede borrar una partida, una selección o todas, con opción de deshacer.
 - El búho de Atenea te pregunta cuánto sabes para recomendarte un nivel y comenta el resultado contra el bot. Se puede desactivar en Ajustes.
 - Animaciones cuidadas: el caballo salta, el jaque late, el peón coronado se transforma y el rey vencido cae.
 - Sin cuentas, sin analíticas y sin peticiones de red mientras juegas.
+- En el móvil se juega en vertical: si lo giras, te pide que lo vuelvas a poner derecho.
 - Interfaz en español e inglés (automática según el navegador, con opción de cambiarla).
 
 Para desarrollar: `npm install` y `npm run dev`. El código es GPL-3.0 y el arte original es CC BY-SA 4.0.

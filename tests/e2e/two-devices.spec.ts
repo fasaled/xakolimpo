@@ -86,7 +86,7 @@ test('two devices pair, play, agree a draw and keep the connection for a rematch
   await playMove(b, 'e7', 'e5');
   await waitForPlies(a, 2);
 
-  await b.getByRole('button', { name: 'Menu' }).click();
+  await b.getByRole('button', { name: 'Menu', exact: true }).click();
   await b.getByRole('button', { name: /^Offer a draw/ }).click();
   await expect(b.getByText('Draw offered. Waiting for an answer…')).toBeVisible();
   await expect(a.getByRole('heading', { name: 'Bea offers a draw' })).toBeVisible();
@@ -103,7 +103,7 @@ test('two devices pair, play, agree a draw and keep the connection for a rematch
   await waitForPlies(a, 1);
 
   // Back in the menu the friend is still connected: one tap to their room.
-  await a.getByRole('button', { name: 'Menu' }).click();
+  await a.getByRole('button', { name: 'Menu', exact: true }).click();
   await a.getByRole('button', { name: /^Back to menu/ }).click();
   await a.getByRole('button', { name: /^Two players/ }).click();
   await a.getByRole('button', { name: /^Play with Bea/ }).click();
@@ -118,7 +118,7 @@ test('a resignation reaches the other device', async ({ browser }) => {
   await play(a, b);
   await playMove(a, 'e2', 'e4');
   await waitForPlies(b, 1);
-  await b.getByRole('button', { name: 'Menu' }).click();
+  await b.getByRole('button', { name: 'Menu', exact: true }).click();
   await b.getByRole('button', { name: /^Resign/ }).click();
   await b.getByRole('button', { name: 'Resign', exact: true }).click();
   await expect(a.getByRole('heading', { name: 'You won!' })).toBeVisible({ timeout: 10_000 });
@@ -137,7 +137,7 @@ test('a game is left, carried on, cut off and resumed after pairing again', asyn
   await waitForPlies(a, 2);
 
   // Ana goes to the menu: Bea is told; Ana carries on over the same connection.
-  await a.getByRole('button', { name: 'Menu' }).click();
+  await a.getByRole('button', { name: 'Menu', exact: true }).click();
   await a.getByRole('button', { name: /^Back to menu/ }).click();
   await expect(b.locator('.notice').getByText('Ana went back to the menu. The game is saved.')).toBeVisible();
   await a.getByRole('button', { name: /^Continue game With Bea/ }).click();
@@ -146,7 +146,7 @@ test('a game is left, carried on, cut off and resumed after pairing again', asyn
   await waitForPlies(b, 3);
 
   // Ana disconnects: Bea sees the connection is gone and that pairing again is needed.
-  await a.getByRole('button', { name: 'Menu' }).click();
+  await a.getByRole('button', { name: 'Menu', exact: true }).click();
   await a.getByRole('button', { name: /^Back to menu/ }).click();
   await a.getByRole('button', { name: /^Two players/ }).click();
   await a.getByRole('button', { name: /^Play with Bea/ }).click();

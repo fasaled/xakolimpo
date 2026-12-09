@@ -3,6 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
+import { SOURCE_PUBLIC } from './src/ui/links';
 
 /**
  * Content Security Policy for the production build: everything comes from the
@@ -40,7 +41,8 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
-    sourcemap: true,
+    // Source maps carry the whole source: shipped only once the repository is public.
+    sourcemap: SOURCE_PUBLIC,
     chunkSizeWarningLimit: 900,
   },
   plugins: [
@@ -60,7 +62,8 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0e5e6f',
+        // The launch screen is the app's own background, so opening flows into the first screen.
+        background_color: '#f4f0e8',
         theme_color: '#f4f0e8',
         categories: ['games', 'entertainment'],
         icons: [
@@ -77,6 +80,7 @@ export default defineConfig({
         // The engine WASM (~1.8 MB) must be precached for offline play.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         cleanupOutdatedCaches: true,
+        sourcemap: SOURCE_PUBLIC,
         navigateFallback: 'index.html',
       },
       devOptions: { enabled: false },
