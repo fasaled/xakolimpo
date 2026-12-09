@@ -86,6 +86,7 @@ export type Dialog =
   | 'gameOver'
   | 'installIos'
   | 'confirmClearHistory'
+  | 'confirmResetRecords'
   | 'clock'
   | 'localStart'
   | 'twoPlayers'
@@ -542,6 +543,18 @@ export class AppController {
     const level = STARTING_LEVEL[experience];
     this.progress = { ...this.progress, onboardingDone: true, lastLevel: level };
     this.persistence.saveProgress(this.progress);
+  }
+
+  /** Whether any level has a record of games against the bot. */
+  get hasRecords(): boolean {
+    return Object.keys(this.progress.levels).length > 0;
+  }
+
+  /** Forgets the wins, losses and draws against every bot (Settings); the rest of the progress stays. */
+  resetRecords(): void {
+    this.progress = { ...this.progress, levels: {} };
+    this.persistence.saveProgress(this.progress);
+    this.suggestion = null;
   }
 
   /** The time control chosen for new games (remembered), or null for no clock. */

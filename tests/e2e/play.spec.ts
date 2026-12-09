@@ -214,3 +214,36 @@ test('settings › licences lists the third-party licences, shipped with the app
   expect(text).toContain('Xakolimpo is free software under the GNU General Public License');
   expect(text).toContain('https://github.com/fasaled/xakolimpo');
 });
+
+test('settings › the record against the bots can be reset', async ({ page }) => {
+  await openFresh(page);
+  await page.evaluate(() => {
+    const progress = {
+      onboardingDone: true,
+      lastLevel: 2,
+      lastColor: 'w',
+      lastClock: null,
+      levels: { 2: { wins: 3, losses: 1, draws: 2, streak: 1 } },
+    };
+    localStorage.setItem('xakolimpo:progress', JSON.stringify({ v: 1, data: progress }));
+  });
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.__xakolimpo));
+
+  await page.getByRole('button', { name: 'Play the bot' }).click();
+  await expect(page.getByText('3 won, 1 lost, 2 drawn')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: /Reset your record against the bots/ }).click();
+  await expect(page.getByRole('heading', { name: 'Reset your record?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await page.getByRole('button', { name: 'Play the bot' }).click();
+  await expect(page.getByText('3 won, 1 lost, 2 drawn')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  // Once empty, the row says so and there is nothing left to reset.
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('button', { name: /Reset your record against the bots/ })).toBeDisabled();
+  await expect(page.getByText('No games against the bots yet')).toBeVisible();
+});

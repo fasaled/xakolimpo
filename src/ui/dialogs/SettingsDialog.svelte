@@ -141,6 +141,18 @@
         onchange={(v) => c.updateSettings({ language: v as LanguagePref })}
       />
     </div>
+    <section class="about" aria-labelledby="records-title">
+      <h2 id="records-title">{c.t('settings.recordsTitle')}</h2>
+      <div class="rows">
+        <button class="row" disabled={!c.hasRecords} onclick={() => c.openDialog('confirmResetRecords')}>
+          <Icon name="restart" />
+          <span class="text">
+            {c.t('settings.resetRecords')}
+            <small>{c.t(c.hasRecords ? 'settings.resetRecordsHint' : 'settings.noRecords')}</small>
+          </span>
+        </button>
+      </div>
+    </section>
     <section class="about" aria-labelledby="about-title">
       <h2 id="about-title">{c.t('settings.aboutTitle')}</h2>
       <div class="rows">
@@ -308,6 +320,11 @@
   a.row,
   button.row {
     cursor: pointer;
+  }
+
+  button.row:disabled {
+    cursor: default;
+    opacity: 0.55;
   }
 
   a.row:focus-visible,

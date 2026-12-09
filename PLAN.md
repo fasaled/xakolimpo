@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.2.2 cerrada (2026-12-09): repositorio público.
+> Estado: **VALIDADO** (2026-12-07). v1.3.0 cerrada (2026-12-09): reiniciar el récord contra los bots.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -702,6 +702,18 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.3.0 — Reiniciar el récord (2026-12-09)
+
+**Hecho**
+- Ajustes › Progreso: «Reiniciar el récord contra los bots» borra las ganadas, perdidas y tablas
+  de cada nivel (y con ellas la sugerencia de subir o bajar), tras confirmarlo; no se puede
+  deshacer. El último rival, color y reloj elegidos se mantienen. Sin récord, la fila sale
+  desactivada. e2e en los dos móviles.
+- Releases en un solo commit por versión (`chore(release): vX — título`), como el historial reescrito.
+
+**Pendiente / conocido**
+- Nada.
 
 ### v1.2.2 — Repositorio público (2026-12-09)
 

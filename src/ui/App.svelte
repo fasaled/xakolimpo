@@ -105,5 +105,16 @@
     void c.history.removeAll();
   }}
 />
+<ConfirmDialog
+  controller={c}
+  kind="confirmResetRecords"
+  title={c.t('confirm.records.title')}
+  body={c.t('confirm.records.body')}
+  confirmLabel={c.t('confirm.records.ok')}
+  onconfirm={() => {
+    c.dialog = null;
+    c.resetRecords();
+  }}
+/>
 <Toasts controller={c} />
 <TurnPhone controller={c} />
