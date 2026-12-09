@@ -171,17 +171,17 @@ test('works offline after the first load', async ({ page, context }) => {
   await waitForPlies(page, 1);
 });
 
-test('settings › about links to the author, outside the app; the source link waits for a public repo', async ({
-  page,
-}) => {
+test('settings › about links to the source and the author, outside the app', async ({ page }) => {
   await openFresh(page);
   // The menu itself stays clean: no footer links.
   await expect(page.getByRole('link')).toHaveCount(0);
   await page.getByRole('button', { name: 'Settings' }).click();
   const about = page.getByRole('dialog').getByRole('region', { name: 'About' });
-  // Hidden while the repository is private (SOURCE_PUBLIC in src/ui/links.ts): it would 404.
-  await expect(about.getByRole('link', { name: 'Source code' })).toHaveCount(0);
-  await expect(about).not.toContainText('GPL');
+  // The repository is public (SOURCE_PUBLIC in src/ui/links.ts): the source and the licence.
+  const source = about.getByRole('link', { name: 'Source code' });
+  await expect(source).toHaveAttribute('href', 'https://github.com/fasaled/xakolimpo');
+  await expect(source).toHaveAttribute('target', '_blank');
+  await expect(about).toContainText('GPL-3.0');
   const author = about.getByRole('link', { name: /fasl\.dev/ });
   await expect(author).toHaveAttribute('href', 'https://fasl.dev');
   await expect(author).toHaveAttribute('target', '_blank');
@@ -210,6 +210,7 @@ test('settings › licences lists the third-party licences, shipped with the app
   await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
   const text = await (await page.request.get('licenses.txt')).text();
   expect(text).toContain('SIL OPEN FONT LICENSE');
-  // Says nothing of the app's own licence while the repository is private.
-  expect(text).not.toContain('Xakolimpo is free software');
+  // Names the app's own licence and where its source is (the repository is public).
+  expect(text).toContain('Xakolimpo is free software under the GNU General Public License');
+  expect(text).toContain('https://github.com/fasaled/xakolimpo');
 });

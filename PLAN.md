@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.2.1 cerrada (2026-12-09): el reloj como fila de ajuste. Pendiente fuera de versión: hacer público el repositorio cuando lo decida el usuario.
+> Estado: **VALIDADO** (2026-12-07). v1.2.2 cerrada (2026-12-09): repositorio público.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -427,10 +427,10 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   Sección «Acerca de» al final de Ajustes, como en las apps nativas: versión, código fuente ↗,
   licencias › (pantalla propia que lee `licenses.txt`, con el texto reflowado para el móvil) y
   autor ↗. El menú principal se queda sin pie de enlaces (se borra `Credits.svelte`).
-  Mientras el repositorio sea privado, la fila «Código fuente» se oculta (`SOURCE_PUBLIC = false`
-  en `src/ui/links.ts`), y la app no menciona su propia licencia (GPL-3.0-or-later, que se
-  mantiene): ni en Ajustes ni en la cabecera de `licenses.txt`. Al hacerlo público, poner `true`
-  (activa las dos cosas) y ajustar los e2e.
+  Mientras el repositorio fue privado, la fila «Código fuente» se ocultaba y la app no mencionaba
+  su propia licencia (`SOURCE_PUBLIC = false` en `src/ui/links.ts`). Desde la v1.2.2 es público
+  (`true`): enlace al código, GPL-3.0-or-later en Ajustes y en `licenses.txt`, y mapas de código
+  en la build.
 - **v1.1 — Tablero libre y partidas con ventaja** (pedido el 2026-12-09; ver §7 ter). Cerrada el
   2026-12-09 (ver registro).
 
@@ -674,7 +674,7 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
     `'wasm-unsafe-eval'` para Stockfish. En dev no se aplica porque rompe el HMR.
 11. Pantallas de arranque de iOS solo en vertical, y fuera del precache (iOS las lee al instalar).
 12. **Sin CI** (2026-12-07): aplicación personal; todas las comprobaciones se hacen en local antes
-    de cada commit. Repo en GitHub, privado hasta terminar el desarrollo.
+    de cada commit. Repo en GitHub, público desde la v1.2.2 (2026-12-09).
 13. (v0.2) Legibilidad medida con `scripts/legibility.mjs`: todas las piezas en el centro del
     tablero, captura a 360 px de ancho, en gris y desenfocada. Se repite en cada cambio de arte.
 14. (v0.2) La niebla empieza detrás del tablero (se calcula con la distancia de la cámara): antes
@@ -693,7 +693,7 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
 
 ## 8 bis. Cómo retomar el trabajo (otro ordenador o sesión nueva)
 
-1. `git clone https://github.com/fasaled/xakolimpo.git` (repo **privado** hasta terminar el desarrollo).
+1. `git clone https://github.com/fasaled/xakolimpo.git` (repo público).
 2. Node.js ≥ 22. Luego `npm install` y `npx playwright install chromium`. El motor
    (`public/engine/`) se copia solo desde `node_modules` al hacer `npm run dev` o `npm run build`.
 3. Reinstalar las skills de agente según §4 ter (opcional, pero se usan como guía).
@@ -702,6 +702,23 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.2.2 — Repositorio público (2026-12-09)
+
+**Hecho**
+- Revisión antes de abrirlo: sin secretos, rutas locales ni correos en el código ni en el
+  historial. Los commits llevan el nombre y el correo del autor (decisión del usuario: se mantiene).
+- **Historial reescrito** antes de abrirlo (decisión del usuario): un commit por versión, de la
+  v0.1.0 a la v1.2.2, con su fecha original y, en el cuerpo, la lista de los commits que agrupa.
+  Las etiquetas apuntan a esos commits.
+- Tests del reloj contra el bot: pierde quien se queda sin tiempo, en los dos sentidos.
+- `SOURCE_PUBLIC = true`: Ajustes › Acerca de enlaza al código y dice «Software libre (GPL-3.0)»,
+  `licenses.txt` nombra la licencia de la app y la build vuelve a llevar mapas de código. El e2e de
+  Acerca de comprueba el enlace y la licencia.
+- Repositorio de GitHub con visibilidad pública.
+
+**Pendiente / conocido**
+- Nada.
 
 ### v1.2.1 — Retoques (2026-12-09)
 

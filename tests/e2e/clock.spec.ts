@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFresh, playMove } from './helpers';
+import { openFresh, playMove, waitForPlies } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -75,4 +75,38 @@ test('against the bot a timed game has no hint and no undo', async ({ page }) =>
   await expect(clockOf(page, 'You')).toHaveText('3:00');
   await expect(page.getByRole('button', { name: 'Hint' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+});
+
+async function startTimedBotGame(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^Play the bot/ }).click();
+  await page.getByRole('button', { name: "I'm learning" }).click();
+  await page.getByRole('button', { name: /^Clock/ }).click();
+  await page.getByRole('dialog').getByText('1+0', { exact: true }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('radio', { name: /White/ }).check({ force: true });
+  await page.getByRole('button', { name: /^Start/ }).click();
+  await playMove(page, 'e2', 'e4');
+  await waitForPlies(page, 2);
+}
+
+test('against the bot, the player whose time runs out loses', async ({ page }) => {
+  await page.clock.install();
+  await openFresh(page);
+  await startTimedBotGame(page);
+  await playMove(page, 'd2', 'd4');
+  await waitForPlies(page, 4);
+  await page.clock.fastForward(61_000);
+  await expect(page.getByRole('dialog', { name: 'You lost' })).toContainText('Time ran out.');
+});
+
+test('against the bot, the bot loses when its time runs out while it thinks', async ({ page }) => {
+  await openFresh(page);
+  await startTimedBotGame(page);
+  // Leave the bot a sliver of time, then give it the move.
+  await page.evaluate(() => {
+    const c = window.__xakolimpo as unknown as { clock: { remaining: Record<'w' | 'b', number> } };
+    c.clock = { ...c.clock, remaining: { ...c.clock.remaining, b: 150 } };
+  });
+  await playMove(page, 'd2', 'd4');
+  await expect(page.getByRole('dialog', { name: 'You won!' })).toContainText('Time ran out.');
 });
