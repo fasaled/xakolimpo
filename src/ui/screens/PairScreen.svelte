@@ -151,7 +151,7 @@
           <span>{c.t('clock.label')}<small>{c.clockChoice?.id ?? c.t('clock.none')}</small></span>
         </button>
         {#if c.roomStart}
-          <!-- A free-board position replaces the advantage: it already says where each piece is. -->
+          <!-- A free-board position, brought from the free board's "Play with…". -->
           <div class="position">
             <span class="thumb"><StaticBoard pieces={positionPieces} /></span>
             <span class="text"><b>{c.t('room.position')}</b><small>{c.t('room.positionHint')}</small></span>
@@ -163,11 +163,6 @@
               <Icon name="close" />
             </button>
           </div>
-        {:else}
-          <button class="btn" onclick={() => c.openOdds()}>
-            <Icon name="odds" />
-            <span>{c.t('odds.label')}<small>{c.oddsLabel()}</small></span>
-          </button>
         {/if}
       {/if}
       {#if c.remoteNotice}<p class="notice" role="status">{c.remoteNoticeText}</p>{/if}
@@ -212,8 +207,7 @@
       {:else}
         <button
           class="btn primary center"
-          onclick={() =>
-            c.proposeGame(color, c.clockChoice?.id ?? null, c.roomStart ? { fen: c.roomStart } : undefined)}
+          onclick={() => c.proposeGame(color, c.clockChoice?.id ?? null, c.roomStart ?? undefined)}
         >
           <Icon name="play" /><span>{c.t('room.propose')}</span>
         </button>

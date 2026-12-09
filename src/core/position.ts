@@ -3,9 +3,9 @@ import { START_FEN } from './game';
 import type { Color, PieceType, Square } from './types';
 
 /**
- * A position being set up by hand (the free board) and the classic odds games. Everything that
- * makes a position playable is checked here: chess.js accepts positions Stockfish cannot handle,
- * such as the side not to move being in check, or castling without the king and rook at home.
+ * A position being set up by hand (the free board). Everything that makes a position playable
+ * is checked here: chess.js accepts positions Stockfish cannot handle, such as the side not to
+ * move being in check, or castling without the king and rook at home.
  */
 
 export interface Placed {
@@ -214,51 +214,7 @@ export function playableFen(fen: string): string | null {
   return setupToFen(setup);
 }
 
-// ------------------------------------------------------------------ odds
-
-/** Classic odds: the piece the stronger player gives away, from the least to the most. */
-export type Odds = 'pawn' | 'knight' | 'rook' | 'queen';
-export const ODDS: readonly Odds[] = ['pawn', 'knight', 'rook', 'queen'];
-
-/** Which piece goes, by the giver's colour: the f-pawn, the queen's knight and rook, the queen. */
-const ODDS_SQUARE: Record<Odds, Record<Color, Square>> = {
-  pawn: { w: 'f2', b: 'f7' },
-  knight: { w: 'b1', b: 'b8' },
-  rook: { w: 'a1', b: 'a8' },
-  queen: { w: 'd1', b: 'd8' },
-};
-
-/** The starting position without the piece `giver` gives away (castling follows the rook). */
-export function oddsSetup(giver: Color, odds: Odds): Setup {
-  const setup = startSetup();
-  delete setup.board[ODDS_SQUARE[odds][giver]];
-  return normalize(setup);
-}
-
-export function oddsFen(giver: Color, odds: Odds): string {
-  return setupToFen(oddsSetup(giver, odds));
-}
-
-/** Recognizes a classic odds start, to name it; null for the standard start or anything else. */
-export function oddsOf(fen: string): { giver: Color; odds: Odds } | null {
-  const placement = fen.split(' ').slice(0, 3).join(' ');
-  for (const giver of ['w', 'b'] as const)
-    for (const odds of ODDS)
-      if (oddsFen(giver, odds).split(' ').slice(0, 3).join(' ') === placement) return { giver, odds };
-  return null;
-}
-
 /** Whether a game starts from the standard position (side to move and castling included). */
 export function isStandardStart(fen: string): boolean {
   return fen.split(' ').slice(0, 4).join(' ') === START_FEN.split(' ').slice(0, 4).join(' ');
-}
-
-/**
- * The start of a game set up for the player playing `setFor`, when they play `color`: the same
- * position, except that an odds start moves the advantage along with the player.
- */
-export function carryStart(fen: string, setFor: Color, color: Color): string {
-  if (setFor === color) return fen;
-  const odds = oddsOf(fen);
-  return odds ? oddsFen(odds.giver === 'w' ? 'b' : 'w', odds.odds) : fen;
 }

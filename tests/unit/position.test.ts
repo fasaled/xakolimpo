@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { START_FEN } from '../../src/core/game';
 import {
-  carryStart,
   emptySetup,
   enPassantSquares,
   isStandardStart,
-  oddsFen,
-  oddsOf,
   playableFen,
   possibleCastling,
   setupFromFen,
@@ -111,45 +108,10 @@ describe('what keeps a position from being played', () => {
   });
 });
 
-describe('odds', () => {
-  it('removes the piece the giver gives away', () => {
-    expect(oddsFen('w', 'pawn')).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPP1PP/RNBQKBNR w KQkq - 0 1');
-    expect(oddsFen('b', 'knight')).toBe('r1bqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-    expect(oddsFen('w', 'queen')).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1');
-  });
-
-  it('takes long castling away with the rook', () => {
-    expect(oddsFen('b', 'rook')).toBe('1nbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQk - 0 1');
-  });
-
-  it('every odds start can be played', () => {
-    for (const giver of ['w', 'b'] as const)
-      for (const odds of ['pawn', 'knight', 'rook', 'queen'] as const)
-        expect(playableFen(oddsFen(giver, odds))).not.toBeNull();
-  });
-
-  it('recognizes an odds start, and nothing else', () => {
-    expect(oddsOf(oddsFen('b', 'rook'))).toEqual({ giver: 'b', odds: 'rook' });
-    expect(oddsOf(START_FEN)).toBeNull();
-    expect(oddsOf('4k3/8/8/8/8/8/8/4K3 w - - 0 1')).toBeNull();
-  });
-
+describe('standard start', () => {
   it('tells the standard start apart', () => {
     expect(isStandardStart(START_FEN)).toBe(true);
-    expect(isStandardStart(oddsFen('w', 'pawn'))).toBe(false);
+    expect(isStandardStart('rnbqkbnr/pppppppp/8/8/8/8/PPPPP1PP/RNBQKBNR w KQkq - 0 1')).toBe(false);
     expect(isStandardStart(START_FEN.replace(' w ', ' b '))).toBe(false);
-  });
-
-  it('moves the advantage with the player when colours swap', () => {
-    // Set up for White receiving a rook (Black gives it); the player now plays Black.
-    const start = oddsFen('b', 'rook');
-    expect(carryStart(start, 'w', 'w')).toBe(start);
-    expect(carryStart(start, 'w', 'b')).toBe(oddsFen('w', 'rook'));
-  });
-
-  it('keeps any other position as it is, whoever plays which side', () => {
-    const custom = '4k3/8/8/3pP3/8/8/8/4K2R w K d6 0 1';
-    expect(carryStart(custom, 'w', 'b')).toBe(custom);
-    expect(carryStart(START_FEN, 'b', 'w')).toBe(START_FEN);
   });
 });

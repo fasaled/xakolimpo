@@ -195,32 +195,20 @@ test('a game is left, carried on, cut off and resumed after pairing again', asyn
 const startOf = (page: Page): Promise<string> =>
   page.evaluate(() => (window.__xakolimpo as unknown as { game: { initialFen: string } }).game.initialFen);
 
-test('an odds game and a free-board position, between two devices', async ({ browser }) => {
+test('a free-board position, between two devices', async ({ browser }) => {
   test.setTimeout(120_000);
   const a = await device(browser);
   const b = await device(browser);
   await pair(a, b);
 
-  // A friend on an older version would start from the usual position: the sheet says so instead.
-  await a.evaluate(() => ((window.__xakolimpo as unknown as { peerVersion: number }).peerVersion = 1));
-  await a.getByRole('button', { name: /^Advantage/ }).click();
-  const sheet = a.getByRole('dialog', { name: 'Odds game' });
-  await expect(sheet.getByText(/Bea has an older version/)).toBeVisible();
-  await sheet.getByRole('button', { name: 'Done' }).click();
-  await a.evaluate(() => ((window.__xakolimpo as unknown as { peerVersion: number }).peerVersion = 2));
-
-  // Ana takes a knight's odds and white.
-  await a.getByRole('button', { name: /^Advantage/ }).click();
-  await sheet.locator('label').getByText('You', { exact: true }).click();
-  await sheet.locator('label').getByText('A knight', { exact: true }).click();
-  await sheet.getByRole('button', { name: 'Done' }).click();
+  // A first game from the usual start, which Bea resigns.
   await a.getByText('White', { exact: true }).click();
   await a.getByRole('button', { name: 'Propose a game' }).click();
   await expect(b.getByRole('heading', { name: 'Ana proposes a game' })).toBeVisible();
-  await expect(b.getByText('For Ana: a knight')).toBeVisible();
+  await expect(b.getByText('From a set-up position')).toBeHidden();
   await b.getByRole('button', { name: 'Accept' }).click();
-  const odds = 'r1bqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-  for (const p of [a, b]) await expect.poll(() => startOf(p)).toBe(odds);
+  const standard = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  for (const p of [a, b]) await expect.poll(() => startOf(p)).toBe(standard);
   await playMove(a, 'e2', 'e4');
   await waitForPlies(b, 1);
   await b.getByRole('button', { name: 'Menu', exact: true }).click();
@@ -236,7 +224,12 @@ test('an odds game and a free-board position, between two devices', async ({ bro
   const position = '4k3/pppp4/8/8/8/8/4PPPP/4K3 w - - 0 1';
   await fen.getByRole('textbox').fill(position);
   await fen.getByRole('button', { name: 'Load' }).click();
+  // A friend on an older version would start from the usual position: the sheet says so instead.
+  await a.evaluate(() => ((window.__xakolimpo as unknown as { peerVersion: number }).peerVersion = 1));
   await a.getByRole('button', { name: /Play from here/ }).click();
+  await expect(a.getByText(/Bea has an older version/)).toBeVisible();
+  await expect(a.getByRole('button', { name: /^Play with Bea/ })).toBeDisabled();
+  await a.evaluate(() => ((window.__xakolimpo as unknown as { peerVersion: number }).peerVersion = 2));
   await a.getByRole('button', { name: /^Play with Bea/ }).click();
   await expect(a.getByText('From your position')).toBeVisible();
   await a.getByRole('button', { name: 'Propose a game' }).click();

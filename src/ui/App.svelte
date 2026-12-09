@@ -23,7 +23,6 @@
   import EditorScreen from './screens/EditorScreen.svelte';
   import EditorPlayDialog from './dialogs/EditorPlayDialog.svelte';
   import FenDialog from './dialogs/FenDialog.svelte';
-  import OddsDialog from './dialogs/OddsDialog.svelte';
   import EditorRightsDialog from './dialogs/EditorRightsDialog.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
@@ -75,7 +74,6 @@
 <ClockDialog controller={c} />
 <TwoPlayersDialog controller={c} />
 <RemoteOfferDialog controller={c} />
-<OddsDialog controller={c} />
 <EditorPlayDialog controller={c} />
 <FenDialog controller={c} />
 <EditorRightsDialog controller={c} />

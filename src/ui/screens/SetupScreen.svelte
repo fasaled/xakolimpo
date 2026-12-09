@@ -108,16 +108,10 @@
           {/each}
         </div>
       </fieldset>
-      <div class="choices">
-        <button class="btn" onclick={() => c.openDialog('clock', 'w')}>
-          <Icon name="clock" />
-          <span>{c.t('clock.label')}<small>{c.clockChoice?.id ?? c.t('clock.none')}</small></span>
-        </button>
-        <button class="btn" onclick={() => c.openOdds()}>
-          <Icon name="odds" />
-          <span>{c.t('odds.label')}<small>{c.oddsLabel()}</small></span>
-        </button>
-      </div>
+      <button class="btn clock" onclick={() => c.openDialog('clock', 'w')}>
+        <Icon name="clock" />
+        <span>{c.t('clock.label')}<small>{c.clockChoice?.id ?? c.t('clock.none')}</small></span>
+      </button>
       <button class="btn primary center start" onclick={() => c.startBotGame(level, color)}>
         <span>{c.t('setup.start')}<small>{c.levelName(level)} {c.levelLabel(level)}</small></span>
       </button>
@@ -314,24 +308,13 @@
   }
 
   /* Clock and advantage side by side: two short choices of the same kind. */
-  .choices {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .choices .btn {
-    gap: 10px;
-    padding-inline: 12px;
-  }
-
-  .choices small {
+  .clock small {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .choices .btn > span {
+  .clock > span {
     min-inline-size: 0;
   }
 

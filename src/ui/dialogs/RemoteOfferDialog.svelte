@@ -2,10 +2,8 @@
   import type { AppController } from '../../app/controller.svelte';
   import Modal from '../components/Modal.svelte';
   import Piece from '../components/Piece.svelte';
-  import Icon from '../components/Icon.svelte';
   import StaticBoard from '../components/StaticBoard.svelte';
   import { piecesFromFen } from '../../core/archive';
-  import { oddsOf } from '../../core/position';
 
   /**
    * The friend proposes something: a new game (their colour and clock), carrying on the unfinished
@@ -18,19 +16,8 @@
   const name = $derived(friend ? c.friendName(friend) : c.t('remote.rival'));
   const pendingMoves = $derived(friend?.game?.game.moves.length ?? 0);
 
-  /** The start proposed, if not the standard one: an advantage (for whom, how much) or a position. */
-  const start = $derived.by(() => {
-    if (!game?.fen) return null;
-    const odds = oddsOf(game.fen);
-    if (!odds)
-      return { kind: 'position' as const, pieces: piecesFromFen(game.fen).map((p, id) => ({ ...p, id })) };
-    const mine = game.color === 'w' ? 'b' : 'w';
-    const amount = c.t(`odds.${odds.odds}`).toLocaleLowerCase(c.locale);
-    // The giver starts without the piece; the advantage is the other side's.
-    const text =
-      odds.giver === mine ? c.t('odds.forFriend', { name, amount }) : c.t('odds.forYou', { amount });
-    return { kind: 'odds' as const, text };
-  });
+  /** The pieces of the position proposed, if it is not the standard start. */
+  const startPieces = $derived(game?.fen ? piecesFromFen(game.fen).map((p, id) => ({ ...p, id })) : null);
 </script>
 
 <Modal
@@ -54,11 +41,9 @@
           })}
         </span>
       </div>
-      {#if start?.kind === 'odds'}
-        <div class="card"><span class="mark"><Icon name="odds" /></span><span>{start.text}</span></div>
-      {:else if start?.kind === 'position'}
+      {#if startPieces}
         <div class="card">
-          <span class="thumb"><StaticBoard pieces={start.pieces} flipped={mine === 'b'} /></span>
+          <span class="thumb"><StaticBoard pieces={startPieces} flipped={mine === 'b'} /></span>
           <span>{c.t('remote.offer.position')}</span>
         </div>
       {/if}
@@ -87,14 +72,6 @@
     border-radius: var(--radius);
     background: var(--surface-2);
     font-weight: 700;
-  }
-
-  .mark {
-    display: grid;
-    place-items: center;
-    inline-size: 32px;
-    flex: none;
-    color: var(--primary);
   }
 
   .thumb {

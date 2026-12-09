@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.1.0 cerrada (2026-12-09): tablero libre y partidas con ventaja. Pendiente fuera de versión: hacer público el repositorio cuando lo decida el usuario.
+> Estado: **VALIDADO** (2026-12-07). v1.2.0 cerrada (2026-12-09): más simple, sin «Ventaja». Pendiente fuera de versión: hacer público el repositorio cuando lo decida el usuario.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -470,24 +470,18 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
   se recuerda.
 - Las partidas se guardan en el historial y se revisan como las demás (con su FEN inicial).
 
-### Partidas con ventaja
-- Lo tradicional (y lo que hacen Chess.com y, a mano, Lichess) es **quitar piezas** al que da
-  ventaja. «Una torre más para ti» = el rival empieza sin una torre: mismo desequilibrio y una
-  posición reconocible. Niveles: peón (f), caballo (b), torre (a, sin enroque largo) y dama.
-  «Personalizar» abre el tablero libre con la posición cargada (para piezas de más o lo que sea).
-- Un botón «Ventaja» junto al de «Reloj» (rejilla de dos en la pantalla del bot; debajo del reloj
-  en la hoja de dos jugadores y en la sala del amigo) que abre una hoja con el mismo estilo: quién
-  la recibe (nadie, tú o el rival; blancas o negras en un móvil) y de cuánto. La elección dura la
-  sesión: al volver al menú se olvida. En la revancha la ventaja sigue al jugador que la recibió.
-- En la sala del amigo, una posición del tablero libre («Jugar con …» desde «Jugar desde aquí»)
-  sustituye a la ventaja y se muestra en miniatura, con un botón para quitarla. El que recibe la
-  propuesta ve la ventaja en una frase o la miniatura de la posición. Una propuesta con una
-  posición no jugable se rechaza sola.
-- En los tres modos: contra el bot, dos jugadores en un móvil y dos móviles. Entre dos móviles la
-  propuesta lleva la posición inicial y la reanudación tras volver a emparejar también. Los
-  móviles se anuncian la versión del protocolo: si el otro tiene una versión antigua (que
-  ignoraría la posición), la ventaja no se ofrece y se explica que debe actualizar.
-- Las partidas con ventaja o desde una posición libre **no cuentan** para el récord de cada nivel
+### Partidas con ventaja (retiradas en la v1.2, 2026-12-09)
+- En la v1.1 había un botón «Ventaja» junto a «Reloj» para empezar sin un peón, un caballo, una
+  torre o la dama. Se quitó por decisión del usuario: aportaba poco y el tablero libre hace lo
+  mismo y más (quitar cualquier pieza o varias, cualquier posición). Menos botones en la pantalla
+  de rival, sin hoja propia ni lógica de ventaja entre dispositivos. Las partidas con ventaja ya
+  guardadas siguen en el historial como partidas desde una posición.
+- En la sala del amigo, una posición del tablero libre («Jugar con …» desde «Jugar desde aquí») se
+  muestra en miniatura, con un botón para quitarla; quien recibe la propuesta ve la miniatura. Una
+  propuesta con una posición no jugable se rechaza sola. Si el otro móvil tiene una versión antigua
+  del protocolo (que ignoraría la posición), «Jugar con …» se desactiva y se explica que debe
+  actualizar. En la revancha la posición se mantiene y los colores se cambian.
+- Las partidas desde una posición libre (y las de ventaja de la v1.1) **no cuentan** para el récord de cada nivel
   ni para la sugerencia de subir o bajar de nivel.
 
 ## 7 bis. Historial, revisión y reloj (añadido el 2026-12-08, propuesta)
@@ -709,6 +703,20 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
 
 ## 9. Registro de iteraciones
 
+### v1.2.0 — Más simple (2026-12-09)
+
+**Hecho**
+- **Fuera «Ventaja»** (decisión del usuario): el tablero libre la cubre y es más potente (ver
+  §7 ter). La pantalla de rival queda con «Reloj» a todo el ancho; la hoja de dos jugadores y la
+  sala del amigo, sin el botón.
+- **Héroe, Titán y Semidiós rehechos**: Heracles bajo la cabeza del león, con los colmillos sobre
+  la frente y la maza al hombro; Atlas levantando la esfera celeste, codos fuera y ojos apretados;
+  Perseo con casco alado, espada en alto y escudo pulido.
+- Confirmado por el usuario en su iPhone: tras girar y volver, los toques caen en su sitio (v1.1.0).
+
+**Pendiente / conocido**
+- Nada nuevo.
+
 ### v1.1.1 — Arreglos tras la 1.1.0 (2026-12-09)
 
 **Hecho**
@@ -725,7 +733,7 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
   (antes se quedaba hasta otro aviso).
 
 **Pendiente / conocido**
-- Lo de la v1.1.0 (confirmar en el iPhone instalado los toques tras girar).
+- Lo de la v1.1.0 (confirmar en el iPhone instalado los toques tras girar; confirmado después).
 
 ### v1.1.0 — Tablero libre y partidas con ventaja (2026-12-09)
 

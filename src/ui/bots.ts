@@ -71,9 +71,6 @@ function mane(cx: number, cy: number, inner: number, outer: number): string {
   return `${d}L${r(cx + inner * 0.7)} ${r(cy + 22)}Q${cx} ${r(cy + 28)} ${r(cx - inner * 0.7)} ${r(cy + 22)}z`;
 }
 
-const star = (x: number, y: number, s: number) =>
-  `M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}z`;
-
 export const BOT_SHAPES: Record<LevelId, readonly Shape[]> = {
   // Mortal: a tousled youngster with a cowlick, eager and smiling.
   1: [
@@ -123,45 +120,65 @@ export const BOT_SHAPES: Record<LevelId, readonly Shape[]> = {
     ['eye', eyes(57, 52)],
     ['eye', smile(52, 61.5, 4)],
   ],
-  // Hero: Heracles in the lion's skin, its jaws over his brow, and his club.
+  // Hero: Heracles under the lion's head, its fangs over his brow, the club on his shoulder.
   5: [
     ...BASE,
-    ['body', 'M66 99l7-52c1-4 9-4 9 1l-9 51z'],
-    ['body', circle(80, 50, 2.6) + circle(75, 62, 2.3) + circle(79, 74, 2)],
+    ['body', 'M59.8 74.8L76.8 37.1A6 6 0 0 1 87.2 42.9L64.2 77.2z'],
+    ['body', circle(78.6, 56.6, 2.3) + circle(74.4, 42.6, 2.3) + circle(85.6, 48.4, 2.1)],
     ...STEM,
-    ['detail', mane(50, 49, 18, 23)],
-    ['detail', circle(35, 32, 5.5) + circle(65, 32, 5.5)],
-    ['detail', 'M30 64c-4-17 4-34 20-35c16 1 24 18 20 35c-3-3-6-4-9-4H39c-3 0-6 1-9 4z'],
-    ['eye', circle(42.5, 37.5, 1.8) + circle(57.5, 37.5, 1.8) + 'M46.5 41h7l-3.5 3.5z'],
-    ['body', circle(50, 58, 10)],
-    ['eye', eyes(58, 50, 4.5, 1.8)],
+    ['detail', mane(50, 45, 18, 27)],
+    ['detail', circle(37, 28, 4) + circle(63, 28, 4)],
+    ['detail', 'M33 52c-3 6-2 12 1 16l4-2c-2-4-3-9-2-13zM67 52c3 6 2 12-1 16l-4-2c2-4 3-9 2-13z'],
+    ['body', circle(50, 58, 11)],
+    ['detail', 'M32 52c-3-14 4-26 18-27c14 1 21 13 18 27c-5-3-11-5-18-5s-13 2-18 5z'],
+    ['body', 'M41 49.6l2 5l2-5.6zM55 49l2 5.6l2-5z'],
+    ['eye', circle(43, 36.5, 1.8) + circle(57, 36.5, 1.8) + 'M46.5 40h7l-3.5 3.5z'],
+    ['eye', 'M50 43.5v2M44.5 45q2.8 2.2 5.5 0q2.7 2.2 5.5 0v1.2q-2.8 2-5.5 0q-2.7 2-5.5 0z'],
+    ['eye', 'M42.5 54.6l5 .9v1.6l-5-.5zM57.5 54.6l-5 .9v1.6l5-.5z'],
+    ['eye', eyes(59, 50, 4.5, 1.9)],
+    ['eye', 'M46 63.5q4.5 2.6 8.5-1.2q-4.3 1.3-8.5 1.2z'],
     ['detail', 'M40 72c4 6 16 6 20 0c-1 5-4 8-10 9c-6-1-9-4-10-9z'],
   ],
-  // Demigod: Perseus in the winged cap, a star above.
+  // Demigod: Perseus in the winged helmet, sword raised, his polished shield at his side.
   6: [
     ...BASE,
-    ['detail', star(50, 17, 6)],
-    ['detail', [195, 218, 241].map((a, i) => leaf(38, 47 - i * 1.5, a, 22 - i * 3, 5)).join('')],
-    ['detail', [345, 322, 299].map((a, i) => leaf(62, 47 - i * 1.5, a, 22 - i * 3, 5)).join('')],
+    ['body', 'M28 64V30l2.5-6l2.5 6v34z'],
+    ['detail', 'M23 64h15v3.5H23z'],
+    ['body', 'M28.5 67.5h4v7h-4z'],
+    ['detail', circle(30.5, 76.5, 2.4)],
+    ['detail', [200, 222, 244].map((a, i) => leaf(38, 45 - i * 1.5, a, 24 - i * 3.5, 5.5)).join('')],
+    ['detail', [340, 318, 296].map((a, i) => leaf(62, 45 - i * 1.5, a, 24 - i * 3.5, 5.5)).join('')],
     ...STEM,
-    ['body', circle(50, 56, 13)],
-    ['body', 'M36 51c-1-10 5-17 14-17s15 7 14 17c-4-2-9-3-14-3s-10 1-14 3z'],
-    ['eye', eyes(59)],
-    ['eye', smile(50, 63.5, 4)],
+    ['body', circle(30.5, 70.5, 3.8)],
+    ['body', circle(50, 58, 12)],
+    ['body', 'M35 52c-1-11 6-19 15-19s16 8 15 19c-4-2-9-3-15-3s-11 1-15 3z'],
+    ['detail', 'M35 52c5-2.5 10-3.5 15-3.5s10 1 15 3.5l-.6 3.2c-5-2.2-9.4-3.2-14.4-3.2s-9.4 1-14.4 3.2z'],
+    ['eye', 'M41.5 57.4l6 .8v1.6l-6-.6zM58.5 57.4l-6 .8v1.6l6-.6z'],
+    ['eye', eyes(61.5, 50, 5, 1.9)],
+    ['eye', 'M47 66h6v1.5h-6z'],
+    ['detail', circle(67, 81, 12)],
+    ['body', circle(67, 81, 8)],
+    ['detail', circle(67, 81, 3)],
   ],
-  // Titan: Atlas, arms up under the sky's orb, straining.
+  // Titan: Atlas, straining under the sphere of the heavens.
   7: [
     ...BASE,
-    ['body', 'M35 73c-7-5-11-14-10-25l7-1c0 9 3 16 8 21zM65 73c7-5 11-14 10-25l-7-1c0 9-3 16-8 21z'],
-    ['body', circle(50, 30, 20)],
-    ['line', 'M31 26c12 5 26 5 38 0M50 10c-8 9-8 31 0 40M50 10c8 9 8 31 0 40'],
-    ['body', circle(28.5, 46, 4.5) + circle(71.5, 46, 4.5)],
-    ['body', 'M33 98c3-11 6-19 9-27h16c3 8 6 16 9 27z'],
-    ['detail', ellipse(50, 71, 17, 4.5)],
-    ['body', circle(50, 58, 10.5)],
-    ['body', 'M40 60c0 9 4 14 10 14s10-5 10-14c-3 2-6 3-10 3s-7-1-10-3z'],
-    ['eye', 'M42.5 54l5 2l-5 2l1.2-2zM57.5 54l-5 2l5 2l-1.2-2z'],
-    ['detail', 'M64 49c2 3 3 5 1.5 6.5s-3.5 0-3.5-2c0-1 1-2.5 2-4.5z'],
+    [
+      'body',
+      'M31 73L19.5 56.5Q18 54 20 51.5L28.5 39.5L35.5 43L28 54.5Q27 56 28 57.5L38 68zM69 73L80.5 56.5Q82 54 80 51.5L71.5 39.5L64.5 43L72 54.5Q73 56 72 57.5L62 68z',
+    ],
+    ['body', circle(50, 27, 19)],
+    ['line', 'M32 31c12 1 26-4 36-13'],
+    ['line', 'M40 18h.01M47 14h.01M56 22h.01M42 38h.01M58 36h.01M36 26h.01'],
+    ['line', 'M61 23.5v9M56.5 28h9'],
+    ['body', circle(32, 40.5, 4.3) + circle(68, 40.5, 4.3)],
+    ...STEM,
+    ['body', 'M29 72c2-7 10-11 21-11s19 4 21 11z'],
+    ['body', circle(50, 55, 11)],
+    ['eye', 'M42 51.2l6 1.6v1.6l-6-1.2zM58 51.2l-6 1.6v1.6l6-1.2z'],
+    ['eye', 'M42.8 56q2.6-2.4 5.2 0v1.3q-2.6-2-5.2 0zM52 56q2.6-2.4 5.2 0v1.3q-2.6-2-5.2 0z'],
+    ['eye', 'M45 60.5h10c0 3-2 4.5-5 4.5s-5-1.5-5-4.5z'],
+    ['detail', 'M63.5 47c2 3 3 5 1.5 6.5s-3.5 0-3.5-2c0-1 1-2.5 2-4.5z'],
   ],
   // Oracle: the Pythia, veiled, eyes closed over her smoking bowl.
   8: [

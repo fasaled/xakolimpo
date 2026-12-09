@@ -49,7 +49,6 @@
     paste:
       'M9 3h6v3H9zM9 4.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1h-3M12 10v7M9 14l3 3l3-3',
     load: 'M3 12h11M10 8l4 4l-4 4M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5',
-    odds: 'M12 4v16M7 20h10M5 7h14M5 7l-2.5 6a2.5 2 0 0 0 5 0zM19 7l-2.5 6a2.5 2 0 0 0 5 0zM12 4h.01',
   } as const;
   export type IconName = keyof typeof ICONS;
 </script>

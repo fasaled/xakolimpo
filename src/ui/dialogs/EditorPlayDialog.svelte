@@ -73,7 +73,7 @@
             <span>{c.t('two.room', { name: c.friendName(friend) })}<small>{c.t('two.roomHint')}</small></span>
           </button>
           {#if !c.peerTakesPositions}
-            <p class="note">{c.t('odds.oldFriend', { name: c.friendName(friend) })}</p>
+            <p class="note">{c.t('editor.oldFriend', { name: c.friendName(friend) })}</p>
           {/if}
         {/if}
       </div>
@@ -121,7 +121,7 @@
       </div>
       <div class="actions">
         <!-- svelte-ignore a11y_autofocus -->
-        <button class="btn primary center" autofocus onclick={() => c.startBotGame(level, color, { fen })}>
+        <button class="btn primary center" autofocus onclick={() => c.startBotGame(level, color, fen)}>
           <span>{c.t('setup.start')}<small>{c.levelName(level)} {c.levelLabel(level)}</small></span>
         </button>
       </div>

@@ -11,7 +11,6 @@ const game = (page: Page): Promise<{ fen: string; initialFen: string; mode: stri
     return { fen: c.game.fen, initialFen: c.game.initialFen, mode: c.mode };
   });
 
-const STANDARD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 /** White can take en passant on d6 and castle short. */
 const STUDY = '4k3/8/8/3pP3/8/8/8/4K2R w K d6 0 1';
 
@@ -153,40 +152,4 @@ test('plays the bot from a position, and the bot moves first when it is its turn
   await page.getByRole('button', { name: /^Start game/ }).click();
   await waitForPlies(page, 1);
   expect(await game(page)).toMatchObject({ mode: 'bot', initialFen: '4k3/8/8/3q4/8/8/8/4K3 b - - 0 1' });
-});
-
-test('an odds game against the bot: the bot starts without its queen', async ({ page }) => {
-  await openFresh(page);
-  await page.getByRole('button', { name: 'Play the bot' }).click();
-  await page.getByRole('button', { name: "I'm learning" }).click();
-  await page.getByRole('button', { name: /^Advantage/ }).click();
-  const sheet = page.getByRole('dialog', { name: 'Odds game' });
-  await sheet.locator('label').getByText('You', { exact: true }).click();
-  await sheet.locator('label').getByText('The queen', { exact: true }).click();
-  await sheet.getByRole('button', { name: 'Done' }).click();
-  await expect(page.getByRole('button', { name: /^Advantage/ })).toContainText('For you: the queen');
-  await page.getByRole('radio', { name: /White/ }).check({ force: true });
-  await page.getByRole('button', { name: /Start game/ }).click();
-  await settleScreen(page);
-  expect((await game(page)).initialFen).toBe(STANDARD.replace('rnbqkbnr', 'rnb1kbnr'));
-
-  // Back in the menu the choice is forgotten: the next game starts even.
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
-  await page.getByRole('button', { name: /^Back to menu/ }).click();
-  await page.getByRole('button', { name: 'Play the bot' }).click();
-  await expect(page.getByRole('button', { name: /^Advantage/ })).toContainText('None');
-});
-
-test('two players on one device, Black receiving a rook', async ({ page }) => {
-  await openFresh(page);
-  await page.getByRole('button', { name: /^Two players On this device/ }).click();
-  await page.getByRole('button', { name: /^On this device Taking turns/ }).click();
-  await page.getByRole('button', { name: /^Advantage/ }).click();
-  const sheet = page.getByRole('dialog', { name: 'Odds game' });
-  await sheet.locator('label').getByText('Black', { exact: true }).click();
-  await sheet.locator('label').getByText('A rook', { exact: true }).click();
-  await sheet.getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: 'Start the game' }).click();
-  await settleScreen(page);
-  expect((await game(page)).initialFen).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/1NBQKBNR w Kkq - 0 1');
 });
