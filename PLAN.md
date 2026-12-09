@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.2.0 cerrada (2026-12-09): más simple, sin «Ventaja». Pendiente fuera de versión: hacer público el repositorio cuando lo decida el usuario.
+> Estado: **VALIDADO** (2026-12-07). v1.2.1 cerrada (2026-12-09): el reloj como fila de ajuste. Pendiente fuera de versión: hacer público el repositorio cuando lo decida el usuario.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -702,6 +702,14 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.2.1 — Retoques (2026-12-09)
+
+**Hecho**
+- **Reloj como fila de ajuste** en la pantalla de rival y en la sala del amigo: «Reloj» a la
+  izquierda, el valor a la derecha y `›`, como en Ajustes. A todo el ancho quedaba hueco como botón
+  (decisión del usuario; se descartó poner «Al azar» junto al reloj: es parte del mismo grupo de
+  colores).
 
 ### v1.2.0 — Más simple (2026-12-09)
 

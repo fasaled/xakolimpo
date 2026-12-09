@@ -146,9 +146,11 @@
             {/each}
           </div>
         </fieldset>
-        <button class="btn" onclick={() => c.openDialog('clock', 'w')}>
+        <button class="btn setting" onclick={() => c.openDialog('clock', 'w')}>
           <Icon name="clock" />
-          <span>{c.t('clock.label')}<small>{c.clockChoice?.id ?? c.t('clock.none')}</small></span>
+          <span class="label">{c.t('clock.label')}</span>
+          <span class="value">{c.clockChoice?.id ?? c.t('clock.none')}</span>
+          <span class="go"><Icon name="next" size={18} /></span>
         </button>
         {#if c.roomStart}
           <!-- A free-board position, brought from the free board's "Play with…". -->

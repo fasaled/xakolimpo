@@ -108,9 +108,11 @@
           {/each}
         </div>
       </fieldset>
-      <button class="btn clock" onclick={() => c.openDialog('clock', 'w')}>
+      <button class="btn setting" onclick={() => c.openDialog('clock', 'w')}>
         <Icon name="clock" />
-        <span>{c.t('clock.label')}<small>{c.clockChoice?.id ?? c.t('clock.none')}</small></span>
+        <span class="label">{c.t('clock.label')}</span>
+        <span class="value">{c.clockChoice?.id ?? c.t('clock.none')}</span>
+        <span class="go"><Icon name="next" size={18} /></span>
       </button>
       <button class="btn primary center start" onclick={() => c.startBotGame(level, color)}>
         <span>{c.t('setup.start')}<small>{c.levelName(level)} {c.levelLabel(level)}</small></span>
@@ -308,16 +310,6 @@
   }
 
   /* Clock and advantage side by side: two short choices of the same kind. */
-  .clock small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .clock > span {
-    min-inline-size: 0;
-  }
-
   .colors legend {
     font-weight: 700;
     margin-block-end: 6px;

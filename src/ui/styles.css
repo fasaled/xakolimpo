@@ -403,6 +403,27 @@ button {
   color: var(--danger);
 }
 
+/* A setting chosen in a sheet, as a row: its name, the value on the right, and › to change it. */
+.btn.setting {
+  min-block-size: 52px;
+}
+
+.btn.setting .label {
+  flex: 1;
+}
+
+.btn.setting .value {
+  color: var(--muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.btn.setting .go {
+  display: flex;
+  margin-inline-start: -4px;
+  color: var(--muted);
+}
+
 .btn.center {
   justify-content: center;
   text-align: center;
