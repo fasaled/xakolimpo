@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.3.1 cerrada (2026-12-09): las muestras de estilo no se borran en Safari.
+> Estado: **VALIDADO** (2026-12-07). v1.3.2 cerrada (2026-12-09): muestras de estilo bien dibujadas en Safari.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -703,6 +703,19 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
 
 ## 9. Registro de iteraciones
 
+### v1.3.2 — Muestras de estilo en Safari, bis (2026-12-09)
+
+**Hecho**
+- Sin el recorte de la v1.3.1, en iPhone las muestras de estilo se salían del marco: Safari
+  ensanchaba cada casilla al tamaño propio del dibujo y no resolvía el alto del 100 % en una caja
+  con `aspect-ratio`. Ahora las columnas son `minmax(0, 1fr)` y la pieza toma su tamaño del ancho
+  (80 %, `aspect-ratio: 100 / 120`), centrada en la casilla.
+- Verificado con el WebKit de Playwright (perfil iPhone 14), también tras bajar al final de
+  Ajustes y volver; los e2e siguen solo en Chromium.
+
+**Pendiente / conocido**
+- Confirmar en iPhone real.
+
 ### v1.3.1 — Muestras de estilo en Safari (2026-12-09)
 
 **Hecho**
@@ -713,7 +726,7 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
 - CLAUDE.md: un commit por versión (`chore(release): vX.Y.Z — título`), sin commits intermedios.
 
 **Pendiente / conocido**
-- Confirmar el arreglo en iPhone.
+- Resuelto en la v1.3.2: sin el recorte, las muestras se salían de su marco en Safari.
 
 ### v1.3.0 — Reiniciar el récord (2026-12-09)
 

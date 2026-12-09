@@ -259,7 +259,8 @@
 
   .preview {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* minmax(0, …): Safari would otherwise widen each square to the piece drawing's own size. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     inline-size: 100%;
     border-radius: 4px;
     border: 1px solid var(--frame-line);
@@ -271,8 +272,11 @@
    * unpainted after it scrolled out of this sheet and back.
    */
   .sq {
+    display: grid;
+    place-items: center;
     aspect-ratio: 1;
-    padding: 3px 5px;
+    min-inline-size: 0;
+    padding: 3px;
     background: var(--sq-light);
     border-radius: 3px 0 0 3px;
   }
@@ -282,7 +286,11 @@
     border-radius: 0 3px 3px 0;
   }
 
+  /* Sized from the square's width: Safari does not resolve a height of 100% in an aspect-ratio box. */
   .sq :global(.piece-art) {
+    inline-size: 80%;
+    block-size: auto;
+    aspect-ratio: 100 / 120;
     filter: none;
   }
 
