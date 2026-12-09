@@ -294,9 +294,11 @@ no se parecían a egunsaio y los vóxeles parecían polígonos. Se valida una ma
   paisaje queda **detrás del horizonte**, anclado al borde del fondo de ese suelo y no al borde de la
   pantalla; nada de nubes ni mar delante del tablero, que en perspectiva parecían tiradas en el
   suelo. Todo se mide en anchos de tablero desde su caja (unidades de contenedor), así que guarda
-  las proporciones en cualquier pantalla; en pantallas anchas el horizonte no sube del 18 % y el
-  paisaje se ve a los lados. Si el cielo no da para lo más alto (~145 unidades: el sol y su halo),
-  como con el tablero plano en un móvil, el paisaje lejano se encoge en vez de cortarse. *Mármol*: terraza de losas con greca dorada, mar de nubes tras el
+  las proporciones en cualquier pantalla. En perspectiva, en pantallas anchas el horizonte no sube
+  del 18 % y el paisaje se ve a los lados y detrás. Con el tablero **plano** el horizonte va siempre
+  justo encima del tablero (v1.1.1: antes el tablero tapaba la base del dibujo). Si el cielo no da
+  para lo más alto (~145 unidades: el sol y su halo), el paisaje lejano se encoge en vez de cortarse,
+  sin dejar de cubrir el ancho; en pantalla ancha y plano no queda cielo y se ve solo el suelo. *Mármol*: terraza de losas con greca dorada, mar de nubes tras el
   borde, cordilleras nevadas y la cumbre con el templo. *Cerámica*: patio con baldosas en rombo y
   greca; la pared pintada como un vaso (rayos, greca, palmetas, lengüetas) con ánforas; de noche,
   figuras rojas. *Lapislázuli*: terraza cicládica de losas con juntas encaladas, pretil blanco con
@@ -706,6 +708,24 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.1.1 — Arreglos tras la 1.1.0 (2026-12-09)
+
+**Hecho**
+- **Fondo con el tablero plano**: el horizonte va justo encima del tablero, así que el paisaje ya no
+  queda cortado por él; se encoge para caber y siempre cubre el ancho.
+- **Retratos de los bots rehechos** (a petición del usuario: parecían estatuas genéricas): cada uno es
+  una figura con el pie y el cuello de las piezas y un personaje propio en la cabeza, con ojos y
+  expresión, casi siempre asimétrico (casco corintio de perfil, Heracles con la piel de león, Atlas
+  sosteniendo el globo, la Pitia con los ojos cerrados, Apolo con la lira, Zeus con el rayo). En las
+  fichas se encuadran como un retrato: cabeza y hombros, cortados por el borde.
+- **Retrato del bot en la partida**: se dibuja como en la escalera de niveles, juegue con el color
+  que juegue; con negras en tema oscuro apenas se veía.
+- **Entre dos dispositivos**, «no acepta las tablas / deshacer» se muestra unos segundos y desaparece
+  (antes se quedaba hasta otro aviso).
+
+**Pendiente / conocido**
+- Lo de la v1.1.0 (confirmar en el iPhone instalado los toques tras girar).
 
 ### v1.1.0 — Tablero libre y partidas con ventaja (2026-12-09)
 

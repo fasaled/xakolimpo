@@ -449,13 +449,24 @@
   /** The board's box height over its width, and how far the horizon stands above it. */
   const ratio = $derived(perspective ? FOOTPRINT : 1);
   const lift = $derived(perspective ? 0 : 0.03);
+  /* How high the horizon may go. The tilted board's far edge sits low enough for the landscape to
+     show behind it; the flat board would hide whatever stands below its top edge, so there the
+     horizon always sits just above the board. */
+  const skyMin = $derived(perspective ? '18cqh' : '0px');
 </script>
 
 {#snippet cloud(x: number, y: number, s: number)}
   <path class="cloud" d={CLOUD} transform="translate({x} {y}) scale({s})" style:stroke-width="{1.5 / s}px" />
 {/snippet}
 
-<div class="backdrop" data-scene={style} style:--ratio={ratio} style:--lift={lift} aria-hidden="true">
+<div
+  class="backdrop"
+  data-scene={style}
+  style:--ratio={ratio}
+  style:--lift={lift}
+  style:--sky-min={skyMin}
+  aria-hidden="true"
+>
   <!-- Behind the floor: the landscape, its horizon at y = 0. -->
   <svg class="far" viewBox="-800 -600 2000 600" preserveAspectRatio="xMidYMax meet">
     <defs>
@@ -642,13 +653,14 @@
    */
   .backdrop {
     --W: min(100cqw, 100cqh / var(--ratio), 40rem);
-    /* Never higher than a fifth of the way down: on a wide screen, where the board takes the whole
-       height, the landscape shows beside it instead of vanishing above. */
-    --horizon: max(18cqh, calc(8px + 50cqh - var(--W) * var(--ratio) / 2 - var(--W) * var(--lift)));
+    /* In perspective, never higher than a fifth of the way down: on a wide screen, where the board
+       takes the whole height, the landscape shows beside and behind it instead of vanishing above. */
+    --horizon: max(var(--sky-min), calc(8px + 50cqh - var(--W) * var(--ratio) / 2 - var(--W) * var(--lift)));
     /* The landscape's own width unit: the board's, unless the sky is too short for the tallest
        landmarks (about 145 units: the sun and its halo), as when the flat board fills a phone. Then it
-       shrinks into the distance rather than lose its top. */
-    --F: min(var(--W), var(--horizon) * 2.75);
+       shrinks into the distance rather than lose its top; never so far that, five units wide,
+       it no longer spans the table (its content box, which `cqw` measures, plus 8px padding each side). */
+    --F: max(20cqw + 4px, min(var(--W), var(--horizon) * 2.75));
     position: absolute;
     inset: 0;
     overflow: hidden;

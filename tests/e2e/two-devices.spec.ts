@@ -86,6 +86,14 @@ test('two devices pair, play, agree a draw and keep the connection for a rematch
   await playMove(b, 'e7', 'e5');
   await waitForPlies(a, 2);
 
+  // Declined, the news shows a while and then goes.
+  await b.getByRole('button', { name: 'Menu', exact: true }).click();
+  await b.getByRole('button', { name: /^Offer a draw/ }).click();
+  await expect(a.getByRole('heading', { name: 'Bea offers a draw' })).toBeVisible();
+  await a.getByRole('button', { name: 'Decline' }).click();
+  await expect(b.getByRole('main').getByText('Ana declines the draw.')).toBeVisible();
+  await expect(b.getByRole('main').getByText('Ana declines the draw.')).toBeHidden({ timeout: 8_000 });
+
   await b.getByRole('button', { name: 'Menu', exact: true }).click();
   await b.getByRole('button', { name: /^Offer a draw/ }).click();
   await expect(b.getByText('Draw offered. Waiting for an answer…')).toBeVisible();

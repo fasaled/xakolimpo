@@ -151,6 +151,8 @@ const PROMOTE_MS = 600;
 /** Pause between a decisive end and the game-over dialog, so the king's fall can be seen. */
 const END_PAUSE_MS = 1300;
 const DRAW_PAUSE_MS = 650;
+/** How long a passing note about the other device (an offer declined) stays up. */
+const PASSING_NOTICE_MS = 4500;
 
 /** Depth of each screen, for the direction of the slide between them. */
 const SCREEN_ORDER: Record<Screen, number> = {
@@ -302,6 +304,7 @@ export class AppController {
   outgoingOffer = $state<RemoteOffer | null>(null);
   /** A short note about the other device (connection lost, offer declined…). */
   remoteNotice = $state<MessageKey | null>(null);
+  private noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** Finished games and their review. */
   readonly history: HistoryController;
@@ -1309,6 +1312,15 @@ export class AppController {
     this.syncClock();
   }
 
+  /** A note that is news, not a state (an offer declined): it shows a while, then goes. */
+  private passingNotice(key: MessageKey): void {
+    this.remoteNotice = key;
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = setTimeout(() => {
+      if (this.remoteNotice === key) this.remoteNotice = null;
+    }, PASSING_NOTICE_MS);
+  }
+
   private remoteLost(): void {
     this.incomingGame = null;
     this.outgoingGame = null;
@@ -1419,7 +1431,7 @@ export class AppController {
         if (this.outgoingOffer !== body.what) return;
         this.outgoingOffer = null;
         if (body.accept) this.applyOffer(body.what, this.humanColor);
-        else this.remoteNotice = `remote.declined.${body.what}`;
+        else this.passingNotice(`remote.declined.${body.what}`);
         return;
       case 'leave':
         this.rivalHere = false;

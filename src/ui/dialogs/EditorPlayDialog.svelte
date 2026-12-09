@@ -161,7 +161,7 @@
   /* One rung of the ladder, with steps to an easier or harder level. */
   .level {
     display: grid;
-    grid-template-columns: 2.75rem 1fr auto auto;
+    grid-template-columns: 3rem 1fr auto auto;
     align-items: center;
     gap: 10px;
     min-block-size: 64px;
@@ -173,18 +173,12 @@
 
   /* The bot's portrait, on the same tile as on the ladder. */
   .portrait {
-    display: grid;
-    place-items: center;
+    --bot-art-radius: 11px;
     block-size: 3rem;
-    padding: 3px 6px 2px;
+    aspect-ratio: 1;
     border-radius: 12px;
     background: var(--frame);
     border: 1px solid var(--frame-line);
-  }
-
-  .portrait :global(.piece-art) {
-    block-size: 100%;
-    inline-size: auto;
   }
 
   .text {

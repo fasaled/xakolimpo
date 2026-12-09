@@ -37,7 +37,8 @@
     clock?: { ms: number; running: boolean; low: boolean } | null;
     /** Accessible text for the clock ("4:59 left"). */
     clockLabel?: string;
-    /** The bot's rung, when this side is the bot: its portrait instead of the king. */
+    /** The bot's rung, when this side is the bot: its portrait instead of the king, drawn as on
+     * the levels ladder whatever side it plays (a dark figure would vanish on the dark theme). */
     bot?: LevelId;
   } = $props();
 
@@ -45,8 +46,8 @@
 </script>
 
 <section class="strip" class:active class:check aria-label={name}>
-  <span class="avatar">
-    {#if bot}<BotArt level={bot} {color} />{:else}<Piece type="k" {color} />{/if}
+  <span class="avatar" class:portrait={bot}>
+    {#if bot}<BotArt level={bot} />{:else}<Piece type="k" {color} />{/if}
   </span>
   <span class="who">
     <b>{name}</b>
@@ -100,6 +101,14 @@
     border-radius: var(--radius);
     background: var(--surface-2);
     border: 1px solid var(--line);
+  }
+
+  /* A bot's portrait fills the tile, framed like the ladder's. */
+  .avatar.portrait {
+    --bot-art-radius: calc(var(--radius) - 1px);
+    padding: 0;
+    background: var(--frame);
+    border-color: var(--frame-line);
   }
 
   .who {

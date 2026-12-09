@@ -2,26 +2,32 @@ import type { LevelId } from '../core/levels';
 import type { Shape } from './pieces';
 
 /**
- * A portrait for each rung of the bot's ladder, drawn like the pieces (PLAN.md §4 quater): the
- * same viewBox (0 0 100 120), the same base, the same roles and so the same colours in every
- * style. Each is a bust on the pieces' plinth, told apart by what it wears or carries, from the
- * bare-headed mortal to Zeus with his thunderbolt. No faces, as the pieces have none.
+ * A figure for each rung of the bot's ladder, drawn like the pieces (PLAN.md §4 quater): the same
+ * viewBox (0 0 100 120), base, stem and collar, the same roles and so the same colours in every
+ * style. The head is the character: each its own silhouette, most of them off-centre, with eyes
+ * that give it a mood, as the winged horse's eye gives the knight one. From the mortal to Zeus.
  */
 
 const r = (v: number) => Math.round(v * 10) / 10;
 const circle = (cx: number, cy: number, rad: number) =>
   `M${cx - rad} ${cy}a${rad} ${rad} 0 1 0 ${2 * rad} 0a${rad} ${rad} 0 1 0 ${-2 * rad} 0z`;
+const ellipse = (cx: number, cy: number, rx: number, ry: number) =>
+  `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`;
 
-/** The pieces' plinth. */
+/** The pieces' plinth, stem and collar. */
 const BASE: Shape[] = [
   ['body', 'M20 114h60c3 0 4-2 3-5l-3-6H20l-3 6c-1 3 0 5 3 5z'],
   ['detail', 'M24 103h52l-2-5H26z'],
 ];
+const STEM: Shape[] = [
+  ['body', 'M35 98c3-11 6-19 8-27h14c2 8 5 16 8 27z'],
+  ['detail', ellipse(50, 71, 15, 4.5)],
+];
 
-const SHOULDERS = 'M26 98c0-16 10-26 24-26s24 10 24 26z';
-const HEAD = circle(50, 54, 14);
-/** Short hair over the crown of the head. */
-const HAIR = 'M36 52c-1-12 5-20 14-20s15 8 14 20c-4-5-9-7-14-7s-10 2-14 7z';
+/** Two round eyes at height y, centred on x. */
+const eyes = (y: number, x = 50, gap = 5.5, size = 2) => circle(x - gap, y, size) + circle(x + gap, y, size);
+/** A small smile under the eyes. */
+const smile = (x: number, y: number, w = 5) => `M${x - w} ${y}q${w} 3.6 ${2 * w} 0q${-w} 1.6 ${-2 * w} 0z`;
 
 /** A laurel leaf from (x, y), pointing at `angle` degrees. */
 function leaf(x: number, y: number, angle: number, len = 8, width = 3): string {
@@ -33,22 +39,6 @@ function leaf(x: number, y: number, angle: number, len = 8, width = 3): string {
   const mx = (x + tx) / 2;
   const my = (y + ty) / 2;
   return `M${r(x)} ${r(y)}Q${r(mx + nx)} ${r(my + ny)} ${r(tx)} ${r(ty)}Q${r(mx - nx)} ${r(my - ny)} ${r(x)} ${r(y)}z`;
-}
-
-/** A wreath round the head: leaves on both sides, pointing up towards the brow's middle. */
-function wreath(cx: number, cy: number, radius: number): string {
-  let d = '';
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const deg = side < 0 ? 200 + i * 22 : 340 - i * 22;
-      const a = (deg * Math.PI) / 180;
-      const x = cx + Math.cos(a) * radius;
-      const y = cy + Math.sin(a) * radius;
-      // Each leaf follows the head round, towards the top.
-      d += leaf(x, y, deg + (side < 0 ? 70 : -70));
-    }
-  }
-  return d;
 }
 
 /** Rays round the head, as on a radiate crown. */
@@ -85,103 +75,139 @@ const star = (x: number, y: number, s: number) =>
   `M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}z`;
 
 export const BOT_SHAPES: Record<LevelId, readonly Shape[]> = {
-  // Mortal: bare-headed, in a plain tunic.
-  1: [...BASE, ['body', SHOULDERS], ['line', 'M42 77l8 9l8-9'], ['body', HEAD], ['body', HAIR]],
-  // Shepherd: a broad-brimmed petasos, and the crook.
+  // Mortal: a tousled youngster with a cowlick, eager and smiling.
+  1: [
+    ...BASE,
+    ...STEM,
+    ['body', circle(50, 53, 14)],
+    [
+      'detail',
+      'M36 51c-2-10 4-18 14-18c1-5 5-8 9-7c-2 2-3 4-3 8c6 2 9 8 8 14c-3-3-7-4-10-3c0-3-2-5-5-5c-2 2-3 4-3 6c-4-1-7 1-10 5z',
+    ],
+    ['eye', eyes(56)],
+    ['eye', smile(50, 61)],
+  ],
+  // Shepherd: a tilted petasos, the crook over his shoulder.
   2: [
     ...BASE,
-    ['body', 'M74 98V36h5v62z'],
-    ['body', 'M74 36c0-11 17-11 17 0v4h-5v-4c0-5-7-5-7 0z'],
-    ['body', SHOULDERS],
-    ['line', 'M42 77l8 9l8-9'],
-    ['body', HEAD],
-    ['body', 'M27 47c5-4 14-5 23-5s18 1 23 5c-3 3-12 4-23 4s-20-1-23-4z'],
-    ['body', 'M38 43c0-8 5-12 12-12s12 4 12 12z'],
-    ['detail', 'M38 43h24v-4H38z'],
+    ['body', 'M70 99l5-57h5l-5 57z'],
+    ['body', 'M75 42c-2-10 3-17 10-16c6 1 8 8 4 13l-4-3c2-3 1-6-1-6c-4-1-6 4-4 12z'],
+    ...STEM,
+    ['body', circle(50, 55, 13)],
+    ['eye', eyes(58)],
+    ['eye', smile(50, 62.5, 4.5)],
+    ['body', 'M38 46c-1-8 4-14 11-14s12 4 12 11z'],
+    ['detail', 'M38 46c7-2 15-3 23-3l-.2-4c-8 0-15 1-22.6 3z'],
+    ['body', 'M24 50c1-5 13-9 26-10s22 1 23 5c0 4-11 6-23 7s-25 2-26-2z'],
   ],
-  // Hoplite: a Corinthian helmet with its crest, the visor slit as on the pawn.
+  // Hoplite: a Corinthian helmet seen side on, its crest swept back.
   3: [
     ...BASE,
-    ['body', SHOULDERS],
-    ['detail', 'M36 80c8 5 20 5 28 0l-2 7c-8 3-16 3-24 0z'],
-    ['body', 'M35 68c-3-11-2-23 4-30c6-6 16-6 22 0c6 7 7 19 4 30h-9v-9h-12v9z'],
-    ['eye', 'M42 50h16v3.4h-6.3v8h-3.4v-8H42z'],
-    ['detail', 'M33 47c-3-18 6-28 17-28s20 10 17 28l-6-2c1-12-4-19-11-19s-12 7-11 19z'],
+    ...STEM,
+    ['detail', 'M37 34c4-11 16-17 29-14c9 2 15 9 17 19c-4-3-8-4-12-3c-3-6-9-9-16-9c-7 0-13 3-18 7z'],
+    ['body', 'M35 70c-3-10-4-20-1-28c3-9 11-14 20-14c11 0 19 8 19 19c0 6-2 11-4 14l6 9z'],
+    ['line', 'M44 39c8-4 18-4 25 2'],
+    ['eye', 'M35 47c5-2.5 12-2.5 17 0c-5 3-12 3-17 0zM36 52h4v14h-4z'],
   ],
-  // Athlete: a ribbon round the hair and the discus behind.
+  // Athlete: the discus raised, ribbons flying from his headband.
   4: [
     ...BASE,
-    ['body', circle(27, 70, 13)],
-    ['detail', circle(27, 70, 4.5)],
-    ['body', SHOULDERS],
-    ['body', HEAD],
-    ['body', HAIR],
-    ['detail', 'M36 46h28v-5H36z'],
-    ['detail', 'M63 42l10 6l-2 4l-9-5zM63 44l7 10l-4 2l-5-8z'],
+    ['body', circle(27, 61, 11)],
+    ['detail', circle(27, 61, 4)],
+    ...STEM,
+    ['body', circle(37.5, 64, 4)],
+    ['body', circle(52, 54, 13)],
+    ['body', 'M39 51c-2-9 4-16 13-16s15 6 13 15c-2-3-5-4-8-4c-2-2-5-3-8-2c-4-1-7 2-10 7z'],
+    ['detail', 'M64 47c5 0 10-2 14-6c-1 5-4 8-8 9c4 1 8 1 11-1c-3 5-9 6-16 2z'],
+    ['detail', 'M39 47c8-3 18-3 26 0l-1 4c-8-3-16-3-24 0z'],
+    ['eye', eyes(57, 52)],
+    ['eye', smile(52, 61.5, 4)],
   ],
-  // Hero: the lion's skin over the head, its paws knotted on the chest.
+  // Hero: Heracles in the lion's skin, its jaws over his brow, and his club.
   5: [
     ...BASE,
-    ['body', SHOULDERS],
-    ['body', circle(50, 57, 10)],
-    ['body', circle(37, 33, 5) + circle(63, 33, 5)],
-    ['body', mane(50, 54, 17, 23)],
-    ['body', circle(50, 56, 11)],
-    ['body', 'M38 50c2-8 7-11 12-11s10 3 12 11c-4-3-8-4-12-4s-8 1-12 4z'],
-    ['eye', circle(44, 45, 1.8) + circle(56, 45, 1.8)],
-    ['detail', 'M40 82c5 5 15 5 20 0l-2 7c-5 2-11 2-16 0z'],
+    ['body', 'M66 99l7-52c1-4 9-4 9 1l-9 51z'],
+    ['body', circle(80, 50, 2.6) + circle(75, 62, 2.3) + circle(79, 74, 2)],
+    ...STEM,
+    ['detail', mane(50, 49, 18, 23)],
+    ['detail', circle(35, 32, 5.5) + circle(65, 32, 5.5)],
+    ['detail', 'M30 64c-4-17 4-34 20-35c16 1 24 18 20 35c-3-3-6-4-9-4H39c-3 0-6 1-9 4z'],
+    ['eye', circle(42.5, 37.5, 1.8) + circle(57.5, 37.5, 1.8) + 'M46.5 41h7l-3.5 3.5z'],
+    ['body', circle(50, 58, 10)],
+    ['eye', eyes(58, 50, 4.5, 1.8)],
+    ['detail', 'M40 72c4 6 16 6 20 0c-1 5-4 8-10 9c-6-1-9-4-10-9z'],
   ],
-  // Demigod: a laurel wreath and a star above.
+  // Demigod: Perseus in the winged cap, a star above.
   6: [
     ...BASE,
-    ['body', SHOULDERS],
-    ['line', 'M31 92c10-10 24-16 40-18'],
-    ['body', HEAD],
-    ['body', HAIR],
-    ['detail', wreath(50, 52, 15)],
-    ['detail', star(50, 22, 7)],
+    ['detail', star(50, 17, 6)],
+    ['detail', [195, 218, 241].map((a, i) => leaf(38, 47 - i * 1.5, a, 22 - i * 3, 5)).join('')],
+    ['detail', [345, 322, 299].map((a, i) => leaf(62, 47 - i * 1.5, a, 22 - i * 3, 5)).join('')],
+    ...STEM,
+    ['body', circle(50, 56, 13)],
+    ['body', 'M36 51c-1-10 5-17 14-17s15 7 14 17c-4-2-9-3-14-3s-10 1-14 3z'],
+    ['eye', eyes(59)],
+    ['eye', smile(50, 63.5, 4)],
   ],
-  // Titan: broad as a mountain, the sky's orb on his shoulders, bearded.
+  // Titan: Atlas, arms up under the sky's orb, straining.
   7: [
     ...BASE,
-    ['body', circle(50, 33, 22)],
-    ['line', 'M30 29c13 5 27 5 40 0M50 11c-8 9-8 35 0 44M50 11c8 9 8 35 0 44'],
-    ['body', 'M17 98c0-18 14-28 33-28s33 10 33 28z'],
-    ['body', circle(50, 58, 13)],
-    ['body', 'M37 58c0 13 6 21 13 21s13-8 13-21c-4 3-8 5-13 5s-9-2-13-5z'],
-    ['body', 'M38 56c-1-9 5-14 12-14s13 5 12 14c-3-3-7-4-12-4s-9 1-12 4z'],
+    ['body', 'M35 73c-7-5-11-14-10-25l7-1c0 9 3 16 8 21zM65 73c7-5 11-14 10-25l-7-1c0 9-3 16-8 21z'],
+    ['body', circle(50, 30, 20)],
+    ['line', 'M31 26c12 5 26 5 38 0M50 10c-8 9-8 31 0 40M50 10c8 9 8 31 0 40'],
+    ['body', circle(28.5, 46, 4.5) + circle(71.5, 46, 4.5)],
+    ['body', 'M33 98c3-11 6-19 9-27h16c3 8 6 16 9 27z'],
+    ['detail', ellipse(50, 71, 17, 4.5)],
+    ['body', circle(50, 58, 10.5)],
+    ['body', 'M40 60c0 9 4 14 10 14s10-5 10-14c-3 2-6 3-10 3s-7-1-10-3z'],
+    ['eye', 'M42.5 54l5 2l-5 2l1.2-2zM57.5 54l-5 2l5 2l-1.2-2z'],
+    ['detail', 'M64 49c2 3 3 5 1.5 6.5s-3.5 0-3.5-2c0-1 1-2.5 2-4.5z'],
   ],
-  // Oracle: veiled, with the vapours rising either side.
+  // Oracle: the Pythia, veiled, eyes closed over her smoking bowl.
   8: [
     ...BASE,
-    ['casing', 'M24 54c-5-6 4-10-1-16M76 54c5-6-4-10 1-16'],
-    ['line', 'M24 54c-5-6 4-10-1-16M76 54c5-6-4-10 1-16'],
-    ['body', 'M28 98c2-20 4-36 8-48c3-10 8-17 14-17s11 7 14 17c4 12 6 28 8 48z'],
-    ['body', circle(50, 56, 10.5)],
-    ['detail', 'M38 48c7-5 17-5 24 0l-1 5c-7-4-15-4-22 0z'],
-    ['line', 'M41 84c6 3 12 3 18 0'],
+    ['casing', 'M22 62c-6-7 5-12-1-19c-4-5 1-9 0-13M78 62c6-7-5-12 1-19c4-5-1-9 0-13'],
+    ['line', 'M22 62c-6-7 5-12-1-19c-4-5 1-9 0-13M78 62c6-7-5-12 1-19c4-5-1-9 0-13'],
+    ['body', 'M30 98c1-18 3-34 7-46c3-11 8-18 13-18s10 7 13 18c4 12 6 28 7 46z'],
+    ['body', circle(50, 55, 10)],
+    ['detail', 'M39 48c7-4 15-4 22 0l-1 4c-7-3-13-3-20 0z'],
+    ['eye', 'M42 56q3 2.6 6 0q-3 1.2-6 0zM52 56q3 2.6 6 0q-3 1.2-6 0z'],
+    ['detail', 'M36 82h28c-1.5 7-7.5 10-14 10s-12.5-3-14-10z'],
+    ['casing', 'M50 80c-3-3 3-5 0-9'],
+    ['line', 'M50 80c-3-3 3-5 0-9'],
   ],
-  // Olympian: curls, a radiate crown and a cloak pinned at the shoulder.
+  // Olympian: Apollo, radiant, curly-haired, with his lyre.
   9: [
     ...BASE,
-    ['detail', rays(50, 51, 23, 33)],
-    ['body', SHOULDERS],
-    ['body', 'M26 98c2-12 10-22 22-25l-6 25z'],
-    ['detail', circle(37, 80, 3.5)],
-    ['body', HEAD],
+    ['detail', rays(50, 52, 22, 32)],
+    ...STEM,
+    ['body', circle(50, 53, 13)],
     [
-      'body',
-      'M35 54c-4-4-2-11 3-13c0-6 7-9 11-6c4-4 11-3 12 3c5 0 9 7 5 11c3 3 2 8-1 9c-4-5-9-6-15-6s-11 1-15 6z',
+      'detail',
+      'M36 53c-4-3-3-9 1-11c0-6 6-9 10-7c3-4 10-4 12 1c5-1 9 4 7 9c4 2 4 8 0 10c-3-4-9-6-16-6s-11 1-14 4z',
     ],
+    ['eye', eyes(56.5)],
+    ['eye', smile(50, 61, 4)],
+    ['body', 'M59 97c-3-9-3-19 1-26l3 1c-3 7-3 15-1 22h10c2-7 2-15-1-22l3-1c4 7 4 17 1 26z'],
+    ['body', 'M58 71h21v4H58z'],
+    ['line', 'M65.5 77v16M69 77v16M72.5 77v16'],
   ],
-  // Zeus: a full beard, a crown, and the thunderbolt.
+  // Zeus: crowned and bearded, brows drawn, the thunderbolt held high.
   10: [
     ...BASE,
-    ['detail', 'M82 34l-12 24h8l-7 22l17-29h-8l7-17z'],
-    ['body', 'M23 98c0-17 12-27 27-27s27 10 27 27z'],
-    ['body', HEAD],
-    ['body', 'M35 55c-1 17 6 28 15 28s16-11 15-28c-4 4-9 6-15 6s-11-2-15-6z'],
-    ['body', 'M36 52c-1-11 5-18 14-18s15 7 14 18c-4-4-9-6-14-6s-10 2-14 6z'],
-    ['detail', 'M36 40l2-13l6 7l6-11l6 11l6-7l2 13z'],
+    ['detail', 'M82 13l-14 26h9l-9 24l20-32h-9l9-18z'],
+    ['body', 'M62 74c6-4 10-10 11-20l5 1c-1 11-5 19-12 23z'],
+    ['body', circle(75, 53, 4.5)],
+    ...STEM,
+    ['body', circle(50, 52, 14)],
+    ['body', 'M36 52c-2-11 4-19 14-19s16 8 14 19c-4-4-9-6-14-6s-10 2-14 6z'],
+    ['detail', 'M37 39l2-12l5 6l6-10l6 10l5-6l2 12z'],
+    [
+      'body',
+      'M36 56c-1 8 1 15 5 19c-1 3 1 5 3 5c1 2 4 3 6 3s5-1 6-3c2 0 4-2 3-5c4-4 6-11 5-19c-4 4-9 6-14 6s-10-2-14-6z',
+    ],
+    ['body', 'M42 63c3-2.5 6-2.5 8-.5c2-2 5-2 8 .5c-2 2.5-5.5 2.5-8 1c-2.5 1.5-6 1.5-8-1z'],
+    ['eye', 'M40.5 49.5l7.5 2.2v1.9l-7.5-1.6zM59.5 49.5l-7.5 2.2v1.9l7.5-1.6z'],
+    ['eye', eyes(56, 50, 5, 1.9)],
   ],
 };

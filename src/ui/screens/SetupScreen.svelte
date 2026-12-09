@@ -222,19 +222,13 @@
 
   /* The bot's portrait on a tile like the board's, its rung in a corner badge. */
   .portrait {
+    --bot-art-radius: 11px;
     position: relative;
-    display: grid;
-    place-items: center;
     block-size: 3.25rem;
-    padding: 3px 6px 2px;
+    aspect-ratio: 1;
     border-radius: 12px;
     background: var(--frame);
     border: 1px solid var(--frame-line);
-  }
-
-  .portrait :global(.piece-art) {
-    block-size: 100%;
-    inline-size: auto;
   }
 
   .num {
