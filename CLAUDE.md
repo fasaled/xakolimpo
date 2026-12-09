@@ -41,5 +41,8 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 - **Un commit por versión**: `chore(release): vX.Y.Z — título breve`, con en el cuerpo la lista de
   cambios en formato Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`…). Mientras
   se trabaja en una versión no se hacen commits intermedios.
+- Excepción: un cambio solo de documentación (`PLAN.md`, `README.md`, este fichero…) que no
+  forma parte de una versión puede ir en su propio commit `docs:` sin etiqueta, para no dejar
+  cambios sin subir.
 - Nunca commitear secretos, rutas locales absolutas ni datos personales.
 - Etiqueta `vX.Y.Z` al cerrar cada iteración (SemVer) y anotar el resumen en el registro de `PLAN.md`.
