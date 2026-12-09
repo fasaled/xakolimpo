@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v0.8.0 cerrada (2026-12-08): vista en perspectiva e interfaz renovada. Siguiente iteración: v0.9 (partida entre dos dispositivos).
+> Estado: **VALIDADO** (2026-12-07). v0.9.0 cerrada (2026-12-09): partida entre dos dispositivos, con amigos. Siguiente iteración: v1.0 (publicación).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -525,6 +525,30 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   lectura de QR en JS donde no (Safari en iOS), por ejemplo jsQR (Apache-2.0, compatible con
   GPL-3); se revisará su licencia al añadirla. Generar el QR también necesita una librería
   pequeña o código propio.
+- **Amigos y conexión que se mantiene** (decisión del usuario, 2026-12-09):
+  - Emparejar es **conectar con una persona**, no crear una partida: emparejar → «Conectado con
+    Ana» → jugar. Color y reloj se eligen ya conectados (uno propone, el otro acepta), así que el
+    primer código no lleva datos de partida y es más pequeño.
+  - **La conexión se mantiene** mientras las dos apps sigan abiertas: entre partidas y al volver
+    al menú, que muestra «Conectado con…» para jugar otra con un toque. iOS la corta si se bloquea
+    la pantalla o la app pasa a segundo plano.
+  - **Amigos recordados**: cada persona emparejada se guarda (su clave pública y su nombre). Cada
+    uno escribe **su propio nombre** la primera vez que empareja y viaja en la conexión; el otro lo
+    puede renombrar. Al reconectar se la reconoce y se retoma vuestra partida pendiente (una por
+    amigo). El historial muestra su nombre.
+  - **Los amigos se pueden borrar**, uno a uno o varios, como las partidas, para no acumular un
+    histórico infinito; borrar un amigo borra también su partida pendiente.
+  - **El nombre propio** se pide antes de enseñar el primer QR y se guarda en los ajustes para
+    reutilizarlo (editable en ese mismo paso y en Ajustes).
+  - **Alcanzable o no**: las mismas personas se ven en sitios y redes distintos, así que un amigo
+    recordado no implica conexión. La lista lo deja claro: «Conectado» solo con el canal abierto;
+    si no, «No disponible · emparejad de nuevo» con un botón para volver a escanear (los dos
+    códigos). Al reconocerlo se retoma su partida pendiente.
+  - **No se puede** reconectar sin volver a escanear tras cerrar la app: sin servidor, cada conexión
+    necesita credenciales y puertos nuevos que el navegador genera y no deja fijar.
+- **Sonido en los botones** (decisión del usuario, 2026-12-09): botones, interruptores y opciones
+  dan un «tic» de madera muy corto y suave (más grave en Atrás y Cerrar); el tablero conserva sus
+  sonidos propios. Sigue el ajuste de sonido y el interruptor de silencio del iPhone.
 - **Excepción a la regla de red** (aceptada por el usuario el 2026-12-08): en este modo hay
   tráfico entre los dos dispositivos de la red local. Ningún dato sale a internet ni a
   terceros; el resto de la app sigue sin conexiones de red.
@@ -578,6 +602,46 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v0.9.0 — Partida entre dos dispositivos (2026-12-09)
+
+**Hecho**
+- WebRTC directo en la red local, sin STUN/TURN ni servidores (`src/net/peer.ts`): canal de datos
+  negociado, sin trickle ICE. Del SDP solo viaja lo imprescindible (ufrag, pwd, huella DTLS y
+  candidatos de host, incluidos los mDNS `.local`), en binario y base64url (`src/net/signal.ts`):
+  el SDP completo se reconstruye en el otro lado.
+- **Emparejar conecta personas**, no partidas (decisión del usuario): dos QR, los dos escanean.
+  Cada pantalla dice el paso («Paso 1 de 2») y quién muestra y quién escanea (dos móviles
+  dibujados). Cada uno escribe su nombre antes de mostrar su código; se guarda y se puede cambiar
+  en Ajustes. La invitación es un enlace a la app con el código tras `#`: la cámara del móvil
+  también sirve. Si no hay cámara (o no hay permiso), se pega el código.
+- Cada móvil tiene una **identidad** (par de claves ECDSA P-256 en IndexedDB, privada no
+  exportable), la misma para todos sus amigos. Los mensajes van firmados, con número de secuencia
+  contra repeticiones y un resumen de las jugadas para notar si se desincronizan
+  (`src/net/protocol.ts`).
+- Ya conectados, uno propone partida (color y reloj) y el otro acepta. La **conexión se
+  mantiene** entre partidas y al ir al menú («Jugar con Ana · Conectado ahora»); revancha con
+  colores cambiados. Tablas y deshacer necesitan que el otro acepte; la rendición no. Cada móvil
+  solo marca la caída de bandera de su jugador; los relojes se paran si el otro no está.
+- **Amigos** (`src/core/friends.ts`): clave, nombre propio, nombre local opcional y una partida a
+  medias cada uno. La lista dice si está conectado o «No disponible · emparejad de nuevo»; se
+  renombran y se borran como las partidas. Al volver a emparejar se reconoce a la persona por su
+  clave y la partida sigue: los dos comparan su partida y aplican la misma regla (si solo uno la
+  tiene se descarta; si difieren, la más larga gana si la otra es su principio; si no, las dos
+  vuelven a la última jugada común). El historial guarda el nombre del rival.
+- Sonido en la app instalada en iPhone (el audio se desbloquea al terminar el toque y se reanuda
+  si iOS lo deja «interrumpido») y un «tic» suave en botones e interruptores.
+- Dependencias: uqr (MIT) para generar QR y jsQR (Apache-2.0) para leerlos donde no hay
+  `BarcodeDetector`; ambas en el bundle, sin cargas externas.
+- e2e `two-devices.spec.ts` con dos contextos de navegador conectados de verdad: emparejar,
+  proponer, tablas, revancha, conexión que sigue en el menú, rendición, salir y volver, corte de
+  conexión y reanudación tras volver a emparejar.
+
+**Pendiente / conocido**
+- Sin probar aún en móviles reales: lectura del QR con cámara en iOS y Android y la conexión por
+  wifi (redes con aislamiento de clientes o VPN pueden impedirla; la app lo explica).
+- iOS corta la conexión al bloquear la pantalla o pasar a segundo plano: hay que volver a emparejar.
+- La identidad es del navegador: en iPhone, Safari y la app instalada son identidades distintas.
 
 ### v0.8.0 — Vista en perspectiva (2026-12-08)
 

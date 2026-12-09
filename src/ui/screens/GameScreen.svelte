@@ -18,6 +18,7 @@
   function nameOf(color: Color): { name: string; detail?: string } {
     if (c.mode === 'local') return { name: c.sideName(color) };
     if (color === c.humanColor) return { name: c.t('game.you'), detail: c.sideName(color) };
+    if (c.mode === 'remote') return { name: c.rivalName, detail: c.sideName(color) };
     return { name: c.levelName(c.level), detail: levelInfo(c.level).eloLabel };
   }
 
@@ -25,6 +26,7 @@
     if (c.view.outcome || c.view.turn !== color) return '';
     if (c.view.inCheck) return c.t('game.check');
     if (c.mode === 'bot' && color !== c.humanColor) return c.t('game.thinking');
+    if (c.mode === 'remote' && color !== c.humanColor) return '';
     if (c.hint) return c.t('hint.move', { san: c.hint.san });
     return c.t('game.yourTurn');
   }
@@ -57,10 +59,22 @@
     <div class="board-box" style:--ratio={c.perspective ? FOOTPRINT : 1}><Board controller={c} /></div>
   </div>
   <div class="bottom">
+    {#if c.mode === 'remote' && !c.view.outcome && (c.remoteNotice || c.outgoingOffer)}
+      <div class="notice" role="status">
+        <p>
+          {c.outgoingOffer ? c.t(`remote.waiting.${c.outgoingOffer}`) : c.remoteNoticeText}
+        </p>
+        {#if !c.remote.connected}
+          <button class="btn center" onclick={() => c.openPair(c.remoteInfo?.rivalKey ?? null)}>
+            <Icon name="link" /><span>{c.t('remote.reconnect')}</span>
+          </button>
+        {/if}
+      </div>
+    {/if}
     <PlayerStrip {...strip(bottom)} />
     {#if !c.tableMode}
       <nav class="bar" aria-label={c.t('game.menu')}>
-        {#if !(c.timed && c.mode === 'bot')}
+        {#if !c.timed}
           <button disabled={!c.canUndo} onclick={() => c.undo()}>
             <Icon name="undo" />{c.t('game.undo')}
           </button>
@@ -118,6 +132,23 @@
     position: relative;
     inline-size: min(100cqw, 100cqh / var(--ratio), 40rem);
     aspect-ratio: 1 / var(--ratio);
+  }
+
+  /* About the other device: an offer waiting for an answer, or the connection lost. */
+  .notice {
+    display: grid;
+    gap: 8px;
+    margin: 0 12px 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--primary-soft);
+    color: var(--ink);
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .notice p {
+    margin: 0;
   }
 
   .bar {

@@ -10,7 +10,8 @@ function clockOf(page: Page, side: 'White' | 'Black' | 'You') {
 
 async function startTimedTwoPlayers(page: Page, control: string): Promise<void> {
   await page.getByRole('button', { name: /^Two players On this device/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Two players' })).toBeVisible();
+  await page.getByRole('button', { name: /^On this device Taking turns/ }).click();
+  await expect(page.getByRole('button', { name: 'Start the game' })).toBeVisible();
   // The radios are drawn as their labels: tap the label, as a person would.
   await page.getByRole('dialog').getByText(control, { exact: true }).click();
   await page.getByRole('button', { name: 'Start the game' }).click();

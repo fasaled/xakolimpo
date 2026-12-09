@@ -11,7 +11,7 @@ import {
   type ClockState,
   type TimeControl,
 } from '../core/clock';
-import { GameState } from '../core/game';
+import { GameState, START_FEN } from '../core/game';
 import { detectLocale, translate, type Locale, type MessageKey } from '../core/i18n';
 import { levelInfo, STARTING_LEVEL, type Experience, type LevelId } from '../core/levels';
 import {
@@ -23,6 +23,7 @@ import {
   type KeyValueStore,
   type Progress,
   type SavedClock,
+  type SavedRemote,
 } from '../core/persistence';
 import { animFactor, resolveTheme, type Settings, type Theme } from '../core/settings';
 import {
@@ -43,8 +44,28 @@ import { describeMove } from './announce';
 import { openArchiveStore, type ArchiveStore } from './archive-store';
 import { HistoryController } from './history.svelte';
 import { BoardModel, type BoardPiece } from './board-model';
+import { RemoteSession, type RemotePeer } from './remote.svelte';
+import {
+  linkHasInvite,
+  movesHash,
+  newId,
+  type Body,
+  type GameSync,
+  type Proposal,
+  type Remaining,
+} from '../net/protocol';
+import {
+  cleanName,
+  friendName,
+  meetFriend,
+  removeFriends,
+  renameFriend,
+  setPendingGame,
+  type Friend,
+  type PendingGame,
+} from '../core/friends';
 
-export type Screen = 'menu' | 'setup' | 'game' | 'games' | 'review';
+export type Screen = 'menu' | 'setup' | 'game' | 'games' | 'review' | 'pair' | 'friends';
 export type Dialog =
   | 'settings'
   | 'history'
@@ -57,7 +78,20 @@ export type Dialog =
   | 'confirmClearHistory'
   | 'clock'
   | 'localStart'
+  | 'twoPlayers'
+  | 'remoteOffer'
   | null;
+
+/** What one player can propose to the other in a game between two devices. */
+export type RemoteOffer = Proposal;
+
+/** A game proposed between two devices: the proposer's colour and clock (or carrying one on). */
+export interface GameProposal {
+  id: string;
+  color: Color;
+  control: string | null;
+  resume?: boolean;
+}
 
 export interface Highlights {
   selected: Square | null;
@@ -90,7 +124,15 @@ const END_PAUSE_MS = 1300;
 const DRAW_PAUSE_MS = 650;
 
 /** Depth of each screen, for the direction of the slide between them. */
-const SCREEN_ORDER: Record<Screen, number> = { menu: 0, setup: 1, games: 1, game: 2, review: 2 };
+const SCREEN_ORDER: Record<Screen, number> = {
+  menu: 0,
+  setup: 1,
+  games: 1,
+  friends: 1,
+  pair: 2,
+  game: 3,
+  review: 3,
+};
 
 const NO_HIGHLIGHTS: Highlights = { selected: null, targets: [], lastMove: null, check: null, hint: null };
 /** A clock under this many ms shows tenths, turns red and warns once. */
@@ -196,6 +238,29 @@ export class AppController {
   private tickTimer: ReturnType<typeof setTimeout> | undefined;
   private lowTimeWarned: Record<Color, boolean> = { w: false, b: false };
 
+  /** Play between two devices: pairing and the connection. */
+  readonly remote: RemoteSession;
+  /** The game with another device: its id, the rival's key and the clock. */
+  remoteInfo = $state<SavedRemote | null>(null);
+  /** People played with on other devices. */
+  friends = $state<Friend[]>([]);
+  selectingFriends = $state(false);
+  friendSelection = $state<string[]>([]);
+  /** Pairing again with a known friend (their key), for the pairing screen's words. */
+  pairWith = $state<string | null>(null);
+  /** A game the friend proposes, waiting for an answer. */
+  incomingGame = $state<GameProposal | null>(null);
+  /** Our proposal of a game, waiting for the friend's answer. */
+  outgoingGame = $state<GameProposal | null>(null);
+  /** Whether the friend is in the game on the board (not paused in their menu). */
+  private rivalHere = $state(false);
+  /** A proposal from the rival, waiting for an answer. */
+  incomingOffer = $state<RemoteOffer | null>(null);
+  /** Our proposal, waiting for the rival's answer. */
+  outgoingOffer = $state<RemoteOffer | null>(null);
+  /** A short note about the other device (connection lost, offer declined…). */
+  remoteNotice = $state<MessageKey | null>(null);
+
   /** Finished games and their review. */
   readonly history: HistoryController;
   /** Where the review screen goes back to. */
@@ -255,10 +320,25 @@ export class AppController {
         this.game = restored;
         this.view = buildView(restored);
         this.restoreClock(session.clock);
+        this.remoteInfo = session.remote ?? null;
       }
     }
+    this.friends = this.persistence.loadFriends();
+    this.remote = new RemoteSession({
+      connected: (peer) => this.remoteConnected(peer),
+      message: (body, hash) => void this.remoteMessage(body, hash),
+      lost: () => this.remoteLost(),
+    });
     this.level = this.hasSavedGame ? this.level : this.progress.lastLevel;
     this.resetBoard();
+
+    // Opened from a scanned invitation (the phone's own camera): straight to joining it.
+    if (linkHasInvite(location.href)) {
+      const link = location.href;
+      history.replaceState(null, '', location.pathname + location.search);
+      this.openJoin();
+      this.remote.readInvite(link);
+    }
 
     document.addEventListener('visibilitychange', () => {
       this.visible = document.visibilityState !== 'hidden';
@@ -307,7 +387,7 @@ export class AppController {
 
   /** The side shown at the bottom of the board. */
   get bottomColor(): Color {
-    return this.mode === 'bot' ? this.humanColor : 'w';
+    return this.mode === 'local' ? 'w' : this.humanColor;
   }
 
   /**
@@ -315,7 +395,7 @@ export class AppController {
    * view. Table mode is always flat: from above is the only fair view for two people.
    */
   get perspective(): boolean {
-    return this.mode === 'bot' && this.settings.view === 'perspective';
+    return this.mode !== 'local' && this.settings.view === 'perspective';
   }
 
   toggleView(): void {
@@ -334,12 +414,35 @@ export class AppController {
 
   // ------------------------------------------------------------ navigation
 
+  private lastUiSound = 0;
+
+  /**
+   * Buttons, switches and choices answer with a soft tick (the board has its own sounds). Back and
+   * close sound lower. A label and the input it clicks for it count once.
+   */
+  uiClick(target: EventTarget | null): void {
+    if (!(target instanceof Element)) return;
+    const control = target.closest('button, a[href], summary, input[type="checkbox"], input[type="radio"]');
+    if (!control || control.closest('.board')) return;
+    const now = performance.now();
+    if (now - this.lastUiSound < 60) return;
+    this.lastUiSound = now;
+    const label = control.getAttribute('aria-label');
+    const back = label === this.t('setup.back') || label === this.t('game.close');
+    this.sfx.play(back ? 'uiBack' : 'ui');
+  }
+
   /** Unlocks audio; call on the first user gesture. */
   userGesture(): void {
     this.sfx.unlock();
   }
 
   goToMenu(): void {
+    // Leaving a game with another device tells the rival; both keep it to carry on later.
+    this.leaveRemoteGame();
+    this.incomingOffer = null;
+    this.outgoingOffer = null;
+    this.remoteNotice = null;
     this.cancelBot();
     this.history.close();
     this.dialog = null;
@@ -423,6 +526,18 @@ export class AppController {
 
   continueGame(): void {
     if (!this.hasSavedGame) return;
+    if (this.mode === 'remote') {
+      const key = this.remoteInfo?.rivalKey ?? null;
+      const pending = key ? this.pendingWith(key) : null;
+      if (key && pending && this.connectedFriend?.key === key) {
+        this.resumeRemoteGame(key, pending);
+        this.sendHello();
+      } else {
+        // Not reachable now: pair again with them, and the game carries on.
+        this.openPair(key);
+      }
+      return;
+    }
     this.enterGameScreen();
     this.resetBoard();
     this.maybeBotTurn();
@@ -481,7 +596,12 @@ export class AppController {
   /** Whether the board accepts input right now (paused while any dialog is open). */
   get canPlay(): boolean {
     return (
-      this.screen === 'game' && !this.dialog && !this.game.isOver && !this.botThinking && this.isHumanTurn
+      this.screen === 'game' &&
+      !this.dialog &&
+      !this.game.isOver &&
+      !this.botThinking &&
+      this.isHumanTurn &&
+      (this.mode !== 'remote' || this.rivalPresent)
     );
   }
 
@@ -568,6 +688,19 @@ export class AppController {
     this.view = buildView(this.game);
     this.pressClock(record.color);
     this.save();
+    if (this.mode === 'remote' && record.color === this.humanColor && this.remoteInfo) {
+      this.outgoingOffer = null;
+      void this.remote.send(
+        {
+          t: 'move',
+          id: this.remoteInfo.gameId,
+          ply: this.game.history.length,
+          uci: record.uci,
+          clock: this.remaining(),
+        },
+        this.movesUci,
+      );
+    }
     const { pieces, captured } = this.board.apply(record);
     if (dropped) this.snapOnce();
     const moverId = pieces.find((p) => p.square === record.to)?.id;
@@ -681,12 +814,25 @@ export class AppController {
     if (this.view.plies === 0) return false;
     if (this.mode === 'local') return true;
     if (this.timed) return false;
+    if (this.mode === 'remote') {
+      // Asks the rival; only once at a time, and not after the game is over.
+      if (!this.rivalPresent || this.outgoingOffer || this.view.outcome) return false;
+    }
     // Against the bot there must be a human move to take back.
     return this.game.history.some((m) => m.color === this.humanColor);
   }
 
   undo(): void {
     if (!this.canUndo) return;
+    if (this.mode === 'remote') {
+      this.offer('undo');
+      return;
+    }
+    this.takeBack(this.humanColor);
+  }
+
+  /** Takes moves back; against the bot or another device, until `player` has their move back. */
+  private takeBack(player: Color): void {
     this.cancelBot();
     this.dialog = null;
     if (this.archivedId) {
@@ -697,11 +843,11 @@ export class AppController {
     if (this.mode === 'local') {
       this.game.undo();
     } else {
-      // Take back moves until it is the human's turn again, with at least one human move undone.
+      // Take back moves until it is the player's turn again, with at least one of theirs undone.
       let undoneHuman = false;
-      while (this.game.history.length > 0 && (!undoneHuman || this.game.turn !== this.humanColor)) {
+      while (this.game.history.length > 0 && (!undoneHuman || this.game.turn !== player)) {
         const m = this.game.undo();
-        if (m?.color === this.humanColor) undoneHuman = true;
+        if (m?.color === player) undoneHuman = true;
       }
     }
     this.selected = null;
@@ -716,12 +862,13 @@ export class AppController {
 
   restart(): void {
     if (this.mode === 'bot') this.startBotGame(this.level, this.progress.lastColor);
+    else if (this.mode === 'remote') this.rematch();
     else this.startLocalGame();
   }
 
-  /** Who resigns: the human against the bot; in table mode, whoever opened the menu. */
+  /** Who resigns: the player, except in table mode, where it is whoever opened the menu. */
   get resigningSide(): Color {
-    return this.mode === 'bot' ? this.humanColor : this.dialogSide;
+    return this.mode === 'local' ? this.dialogSide : this.humanColor;
   }
 
   /** Opens a dialog facing `side` (matters in table mode only). */
@@ -740,6 +887,8 @@ export class AppController {
     this.cancelBot();
     this.dialog = null;
     const loser = this.resigningSide;
+    if (this.mode === 'remote' && this.remoteInfo)
+      void this.remote.send({ t: 'resign', id: this.remoteInfo.gameId }, this.movesUci);
     this.game.resign(loser);
     this.view = buildView(this.game);
     this.finishGame();
@@ -751,15 +900,23 @@ export class AppController {
     this.syncClock();
     this.persistence.clearSession();
     this.hasSavedGame = false;
+    if (this.mode === 'remote' && this.remoteInfo)
+      this.setFriends(setPendingGame(this.friends, this.remoteInfo.rivalKey, null));
     this.archiveGame(outcome);
     this.selected = null;
     this.refreshHighlights();
     this.view = buildView(this.game);
-    if (this.mode === 'bot') {
+    this.incomingOffer = null;
+    this.outgoingOffer = null;
+    if (this.mode !== 'local') {
       const result = outcome.winner === null ? 'draw' : outcome.winner === this.humanColor ? 'win' : 'loss';
-      this.progress = recordResult(this.progress, this.level, result);
-      this.persistence.saveProgress(this.progress);
-      this.suggestion = suggestLevel(this.progress, this.level);
+      if (this.mode === 'bot') {
+        this.progress = recordResult(this.progress, this.level, result);
+        this.persistence.saveProgress(this.progress);
+        this.suggestion = suggestLevel(this.progress, this.level);
+      } else {
+        this.suggestion = null;
+      }
       this.feedback(
         result === 'win' ? 'win' : result === 'loss' ? 'lose' : 'draw',
         result === 'win' ? 40 : 0,
@@ -787,7 +944,7 @@ export class AppController {
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
       endedAt: Date.now(),
       mode: this.mode,
-      humanColor: this.mode === 'bot' ? this.humanColor : 'w',
+      humanColor: this.mode === 'local' ? 'w' : this.humanColor,
       level: this.level,
       game: this.game.serialize(),
       outcome: { ...outcome },
@@ -795,6 +952,7 @@ export class AppController {
     };
     const clock = this.savedClock();
     if (clock) entry.clock = clock;
+    if (this.mode === 'remote' && this.rivalFriend) entry.rival = friendName(this.rivalFriend);
     this.archivedId = entry.id;
     void this.history
       .archive(entry)
@@ -803,6 +961,540 @@ export class AppController {
 
   playSuggested(): void {
     if (this.suggestion) this.startBotGame(this.suggestion, this.progress.lastColor);
+  }
+
+  // ------------------------------------------------- two devices (v0.9)
+
+  /** The moves so far in UCI, as the other device receives them. */
+  get movesUci(): string[] {
+    return this.game.history.map((m) => m.uci);
+  }
+
+  /** The friend connected with now, or null. */
+  get connectedFriend(): Friend | null {
+    const key = this.remote.connected ? this.remote.peer?.key : undefined;
+    return (key && this.friends.find((f) => f.key === key)) || null;
+  }
+
+  /** The friend of the game on the board (connected or not). */
+  get rivalFriend(): Friend | null {
+    const key = this.mode === 'remote' ? this.remoteInfo?.rivalKey : undefined;
+    return (key && this.friends.find((f) => f.key === key)) || null;
+  }
+
+  /** What the rival is called, for names and notices. */
+  get rivalName(): string {
+    const friend = this.rivalFriend;
+    return (friend && friendName(friend)) || this.t('remote.rival');
+  }
+
+  /** The note about the other device, with their name. */
+  get remoteNoticeText(): string {
+    const friend = this.connectedFriend ?? this.rivalFriend;
+    const name = (friend && friendName(friend)) || this.t('remote.rival');
+    return this.remoteNotice ? this.t(this.remoteNotice, { name }) : '';
+  }
+
+  friendName(friend: Friend): string {
+    return friendName(friend) || this.t('remote.rival');
+  }
+
+  /** Whether `friend` can be reached right now (connected); otherwise they must pair again. */
+  isReachable(friend: Friend): boolean {
+    return this.connectedFriend?.key === friend.key;
+  }
+
+  /**
+   * The pairing screen. With `friend`, pairing again with someone known (to carry on with them);
+   * already connected to them, it goes straight to the room.
+   */
+  openPair(friend: string | null = null): void {
+    this.dialog = null;
+    this.pairWith = friend;
+    if (!(friend && this.connectedFriend?.key === friend)) {
+      this.remote.disconnect();
+    }
+    this.screen = 'pair';
+    this.showScreen();
+  }
+
+  /** Joining: straight to scanning the other person's code. */
+  openJoin(): void {
+    this.openPair();
+    this.remote.reset('scanInvite');
+  }
+
+  /** The room with the friend connected now: propose a game, carry on, or disconnect. */
+  openRoom(): void {
+    if (!this.remote.connected) return;
+    this.dialog = null;
+    this.screen = 'pair';
+    this.showScreen();
+  }
+
+  /** Step 1 for whoever invites: their name (kept for next time), then their code. */
+  showInvite(name: string): void {
+    const clean = cleanName(name);
+    if (!clean) return;
+    if (clean !== this.settings.name) this.updateSettings({ name: clean });
+    void this.remote.createInvite(clean, location.href);
+  }
+
+  /** The joiner accepts the invitation with their name and shows their reply. */
+  acceptInvite(name: string): void {
+    const clean = cleanName(name);
+    if (!clean) return;
+    if (clean !== this.settings.name) this.updateSettings({ name: clean });
+    void this.remote.acceptInvite(clean);
+  }
+
+  /** Leaves the pairing screen; a connection already made stays open. */
+  leavePair(): void {
+    if (!this.remote.connected) this.remote.reset('name');
+    this.goToMenu();
+  }
+
+  disconnect(): void {
+    this.leaveRemoteGame();
+    this.remote.disconnect();
+    this.incomingGame = null;
+    this.outgoingGame = null;
+    this.goToMenu();
+  }
+
+  openFriends(): void {
+    this.dialog = null;
+    this.friendSelection = [];
+    this.selectingFriends = false;
+    this.screen = 'friends';
+    this.showScreen();
+  }
+
+  renameFriend(key: string, alias: string): void {
+    this.setFriends(renameFriend(this.friends, key, alias));
+  }
+
+  /** Deletes friends, with their unfinished games; the one connected now is disconnected. */
+  removeFriends(keys: readonly string[]): void {
+    if (this.remote.peer && keys.includes(this.remote.peer.key)) {
+      this.leaveRemoteGame();
+      this.remote.disconnect();
+    }
+    if (this.mode === 'remote' && this.remoteInfo && keys.includes(this.remoteInfo.rivalKey))
+      this.forgetSession();
+    this.setFriends(removeFriends(this.friends, keys));
+    this.friendSelection = this.friendSelection.filter((k) => !keys.includes(k));
+    if (this.friends.length === 0) this.selectingFriends = false;
+  }
+
+  toggleFriend(key: string): void {
+    this.friendSelection = this.friendSelection.includes(key)
+      ? this.friendSelection.filter((k) => k !== key)
+      : [...this.friendSelection, key];
+  }
+
+  private setFriends(friends: Friend[]): void {
+    this.friends = friends;
+    this.persistence.saveFriends(friends);
+  }
+
+  /** The saved game on the board is no longer to be continued. */
+  private forgetSession(): void {
+    this.persistence.clearSession();
+    this.hasSavedGame = false;
+    if (this.mode === 'remote') this.remoteInfo = null;
+  }
+
+  /** Connected (a first pairing or again): remember them, then compare unfinished games. */
+  private remoteConnected(peer: RemotePeer): void {
+    this.setFriends(meetFriend(this.friends, peer.key, peer.name, Date.now()));
+    this.pairWith = null;
+    this.remoteNotice = null;
+    this.incomingGame = null;
+    this.outgoingGame = null;
+    this.incomingOffer = null;
+    this.outgoingOffer = null;
+    this.feedback('tap', 20);
+    this.sendHello();
+    this.syncClock();
+  }
+
+  private remoteLost(): void {
+    this.incomingGame = null;
+    this.outgoingGame = null;
+    this.incomingOffer = null;
+    this.outgoingOffer = null;
+    this.rivalHere = false;
+    if (this.dialog === 'remoteOffer') this.dialog = null;
+    if (this.mode === 'remote' && this.screen === 'game' && !this.game.isOver)
+      this.remoteNotice = 'remote.lost';
+    this.syncClock();
+  }
+
+  /** Whether the remote game on the board is being played right now (not paused in the menu). */
+  private get inRemoteGame(): boolean {
+    return this.mode === 'remote' && this.screen === 'game' && !!this.remoteInfo;
+  }
+
+  /** The unfinished game with the connected friend, as this device has it. */
+  private pendingWith(key: string): PendingGame | null {
+    return this.friends.find((f) => f.key === key)?.game ?? null;
+  }
+
+  /** Tells the friend which game we have with them (and that we are in it, if so). */
+  private sendHello(): void {
+    const key = this.remote.peer?.key;
+    if (!key) return;
+    const pending = this.pendingWith(key);
+    const current = this.inRemoteGame && this.remoteInfo?.rivalKey === key && !this.game.isOver;
+    const game: GameSync | null = pending
+      ? {
+          id: pending.id,
+          moves: pending.game.moves,
+          color: pending.myColor,
+          control: pending.control,
+          clock: current ? this.remaining() : (pending.remaining ?? null),
+        }
+      : null;
+    void this.remote.send({ t: 'hello', game }, pending?.game.moves ?? []);
+  }
+
+  /** A message from the other device, already checked (signature, connection, order). */
+  private async remoteMessage(body: Body, hash: string): Promise<void> {
+    const key = this.remote.peer?.key;
+    if (!key) return;
+    if (body.t === 'hello') {
+      this.compareGames(key, body.game);
+      return;
+    }
+    if (body.t === 'propose') {
+      if (this.inRemoteGame && !this.game.isOver) {
+        void this.remote.send({ t: 'reply', id: body.id, accept: false }, this.movesUci);
+        return;
+      }
+      this.incomingGame = { id: body.id, color: body.color, control: body.control };
+      this.openDialog('remoteOffer', 'w');
+      this.feedback('tap', 20);
+      return;
+    }
+    if (body.t === 'reply') {
+      const mine = this.outgoingGame;
+      if (mine?.id !== body.id) return;
+      this.outgoingGame = null;
+      if (body.accept) this.startRemoteGame(key, mine.id, mine.color, mine.control);
+      else this.remoteNotice = 'remote.declined.game';
+      return;
+    }
+    // Everything else is about the game on the board.
+    if (!this.inRemoteGame || this.remoteInfo?.gameId !== body.id) return;
+    switch (body.t) {
+      case 'move': {
+        if (this.game.isOver || body.ply <= this.game.history.length) return; // already have it
+        const record =
+          body.ply === this.game.history.length + 1 && this.game.turn !== this.humanColor
+            ? this.game.moveUci(body.uci)
+            : null;
+        if (!record) {
+          this.sendHello(); // out of step: compare whole games
+          return;
+        }
+        if (body.clock) this.setRemaining(body.clock);
+        this.incomingOffer = null;
+        if (this.dialog === 'remoteOffer') this.dialog = null;
+        void this.afterMove(record);
+        if ((await movesHash(this.movesUci)) !== hash) this.sendHello();
+        return;
+      }
+      case 'resign':
+        this.endByRival(() => this.game.resign(opposite(this.humanColor)));
+        return;
+      case 'timeout':
+        this.endByRival(() => this.game.flag(opposite(this.humanColor)));
+        return;
+      case 'offer':
+        if (this.game.isOver) return;
+        this.incomingOffer = body.what;
+        this.openDialog('remoteOffer');
+        this.feedback('tap', 20);
+        return;
+      case 'answer':
+        if (this.outgoingOffer !== body.what) return;
+        this.outgoingOffer = null;
+        if (body.accept) this.applyOffer(body.what, this.humanColor);
+        else this.remoteNotice = `remote.declined.${body.what}`;
+        return;
+      case 'leave':
+        this.rivalHere = false;
+        this.incomingOffer = null;
+        this.outgoingOffer = null;
+        if (this.dialog === 'remoteOffer') this.dialog = null;
+        if (!this.game.isOver) this.remoteNotice = 'remote.left';
+        this.syncClock();
+        return;
+    }
+  }
+
+  /**
+   * Both devices tell each other the game they have together, if any, and apply the same rule:
+   * a game only one of them still has is dropped (the other finished or deleted it); two different
+   * games keep the newer id; the same game is brought level (see `catchUp`). The game left is then
+   * played: on the pairing screens and in the game it starts at once; elsewhere it is offered.
+   */
+  private compareGames(key: string, theirs: GameSync | null): void {
+    let mine = this.pendingWith(key);
+    if (mine && (!theirs || theirs.id < mine.id)) {
+      if (!theirs) {
+        this.dropPending(key, mine.id);
+        return;
+      }
+      return; // they take ours, and will say so
+    }
+    if (!theirs) return;
+    if (!mine || mine.id !== theirs.id) {
+      // Theirs is the game to play: take it as it is.
+      try {
+        const game = GameState.deserialize({ initialFen: START_FEN, moves: theirs.moves });
+        if (game.isOver) return;
+      } catch {
+        return;
+      }
+      mine = {
+        id: theirs.id,
+        myColor: opposite(theirs.color),
+        control: theirs.control,
+        game: { initialFen: START_FEN, moves: [...theirs.moves] },
+        ...(theirs.clock ? { remaining: { ...theirs.clock } } : {}),
+      };
+      this.setFriends(setPendingGame(this.friends, key, mine));
+    }
+    const here = this.inRemoteGame && this.remoteInfo?.gameId === mine.id;
+    if (here) {
+      this.rivalHere = true;
+      this.remoteNotice = null;
+      this.catchUp(theirs.moves, theirs.clock);
+      this.syncClock();
+      return;
+    }
+    if (this.screen !== 'pair') {
+      // Busy with something else: offer it instead of taking the screen.
+      this.incomingGame = { id: mine.id, color: theirs.color, control: theirs.control, resume: true };
+      this.openDialog('remoteOffer', 'w');
+      return;
+    }
+    this.resumeRemoteGame(key, mine);
+    this.catchUp(theirs.moves, theirs.clock);
+    this.sendHello();
+  }
+
+  /** Forgets the unfinished game `id` with `key` (the other device no longer has it). */
+  private dropPending(key: string, id: string): void {
+    this.setFriends(setPendingGame(this.friends, key, null));
+    if (this.mode === 'remote' && this.remoteInfo?.gameId === id) {
+      this.forgetSession();
+      if (this.screen === 'game') {
+        this.remoteNotice = 'remote.gone';
+        this.openRoom();
+      }
+    }
+  }
+
+  /** Puts a saved game with a friend on the board and plays it. */
+  private resumeRemoteGame(key: string, pending: PendingGame): void {
+    this.cancelBot();
+    this.mode = 'remote';
+    this.humanColor = pending.myColor;
+    this.game = GameState.deserialize(pending.game);
+    this.archivedId = null;
+    this.remoteInfo = { gameId: pending.id, rivalKey: key, clock: pending.control };
+    this.setUpClock(timeControl(pending.control));
+    if (this.clock && pending.remaining) this.clock = { ...this.clock, remaining: { ...pending.remaining } };
+    this.enterRemoteGame();
+  }
+
+  /** A new game with the friend connected (both accepted it). */
+  private startRemoteGame(key: string, id: string, myColor: Color, control: string | null): void {
+    this.cancelBot();
+    this.mode = 'remote';
+    this.humanColor = myColor;
+    this.game = new GameState();
+    this.archivedId = null;
+    this.remoteInfo = { gameId: id, rivalKey: key, clock: control };
+    this.setUpClock(timeControl(control));
+    this.enterRemoteGame();
+  }
+
+  private enterRemoteGame(): void {
+    this.view = buildView(this.game);
+    this.suggestion = null;
+    this.engineNotice = null;
+    this.remoteNotice = null;
+    this.incomingGame = null;
+    this.outgoingGame = null;
+    this.incomingOffer = null;
+    this.outgoingOffer = null;
+    this.rivalHere = true;
+    this.hasSavedGame = true;
+    this.save();
+    this.enterGameScreen();
+    this.resetBoard();
+    this.feedback('tap', 20);
+    this.syncClock();
+  }
+
+  /** Going back to the menu from a game with another device: it stays saved on both. */
+  private leaveRemoteGame(): void {
+    if (!this.inRemoteGame || !this.remoteInfo || this.game.isOver) return;
+    void this.remote.send({ t: 'leave', id: this.remoteInfo.gameId }, this.movesUci);
+    this.rivalHere = false;
+  }
+
+  /** Proposes a new game to the friend connected: our colour and the clock. */
+  proposeGame(color: Color | 'random', control: string | null): void {
+    if (!this.remote.connected || this.outgoingGame) return;
+    const mine = color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
+    this.outgoingGame = { id: newId(), color: mine, control };
+    this.remoteNotice = null;
+    this.dialog = null;
+    void this.remote.send({ t: 'propose', ...this.outgoingGame }, []);
+  }
+
+  cancelProposal(): void {
+    this.outgoingGame = null;
+  }
+
+  /** Answers the friend's proposal of a game (new, or carrying on the unfinished one). */
+  answerGame(accept: boolean): void {
+    const proposal = this.incomingGame;
+    const key = this.remote.peer?.key;
+    this.incomingGame = null;
+    if (this.dialog === 'remoteOffer') this.dialog = null;
+    if (!proposal || !key || !this.remote.connected) return;
+    if (proposal.resume) {
+      const pending = this.pendingWith(key);
+      if (accept && pending?.id === proposal.id) {
+        this.resumeRemoteGame(key, pending);
+        this.sendHello();
+      }
+      return;
+    }
+    void this.remote.send({ t: 'reply', id: proposal.id, accept }, []);
+    if (accept) this.startRemoteGame(key, proposal.id, opposite(proposal.color), proposal.control);
+  }
+
+  private endByRival(end: () => void): void {
+    if (this.game.isOver) return;
+    this.cancelBot();
+    this.pendingPromotion = null;
+    this.dialog = null;
+    end();
+    this.view = buildView(this.game);
+    this.finishGame();
+  }
+
+  /** Whether the friend is connected and in this game (moves and offers can reach them). */
+  get rivalPresent(): boolean {
+    return this.remote.connected && this.rivalHere && this.remoteInfo?.rivalKey === this.remote.peer?.key;
+  }
+
+  /** Proposes a draw or taking back our last move; the rival must accept. */
+  offer(what: RemoteOffer): void {
+    if (this.mode !== 'remote' || !this.rivalPresent || this.outgoingOffer || !this.remoteInfo) return;
+    this.outgoingOffer = what;
+    this.remoteNotice = null;
+    this.dialog = null;
+    void this.remote.send({ t: 'offer', id: this.remoteInfo.gameId, what }, this.movesUci);
+  }
+
+  get canOfferDraw(): boolean {
+    return (
+      this.mode === 'remote' &&
+      this.rivalPresent &&
+      !this.outgoingOffer &&
+      !this.view.outcome &&
+      this.view.plies >= 2
+    );
+  }
+
+  /** A rematch: the same clock, colours swapped; the friend must accept. */
+  get canRematch(): boolean {
+    return this.mode === 'remote' && this.remote.connected && !this.outgoingGame && !!this.remoteInfo;
+  }
+
+  rematch(): void {
+    if (!this.canRematch || !this.remoteInfo) return;
+    this.dialog = null;
+    this.proposeGame(opposite(this.humanColor), this.remoteInfo.clock);
+  }
+
+  /** Answers the rival's proposal within the game. */
+  answerOffer(accept: boolean): void {
+    if (this.incomingGame) {
+      this.answerGame(accept);
+      return;
+    }
+    const what = this.incomingOffer;
+    this.incomingOffer = null;
+    if (this.dialog === 'remoteOffer') this.dialog = null;
+    if (!what || !this.remoteInfo) return;
+    void this.remote.send({ t: 'answer', id: this.remoteInfo.gameId, what, accept }, this.movesUci);
+    if (accept) this.applyOffer(what, opposite(this.humanColor));
+  }
+
+  /** Both devices carry out an accepted proposal the same way; `from` made it. */
+  private applyOffer(what: RemoteOffer, from: Color): void {
+    if (what === 'draw') this.endByRival(() => this.game.agreeDraw());
+    else this.takeBack(from);
+  }
+
+  /**
+   * Compares whole games after a (re)connection or a doubt. The longer game wins when the other is
+   * its beginning; if they differ, both go back to the last move they share. Both devices reach
+   * the same game, since each applies the same rule to the same two lists.
+   */
+  private catchUp(theirs: readonly string[], clock: Remaining | null): void {
+    const mine = this.movesUci;
+    let common = 0;
+    while (common < mine.length && common < theirs.length && mine[common] === theirs[common]) common++;
+    if (common === mine.length && common === theirs.length) return;
+    let changed = false;
+    while (this.game.history.length > common) {
+      this.game.undo();
+      changed = true;
+    }
+    if (common === mine.length) {
+      for (const uci of theirs.slice(common)) {
+        if (!this.game.moveUci(uci)) break;
+        changed = true;
+      }
+      if (clock) this.setRemaining(clock);
+    }
+    if (!changed) return;
+    this.selected = null;
+    this.view = buildView(this.game);
+    this.save();
+    this.resetBoard();
+    this.refreshHighlights();
+    this.syncClock();
+    if (this.game.isOver) this.finishGame();
+  }
+
+  /** Each side's time left now, for the other device. */
+  private remaining(): Remaining | null {
+    const clock = this.clock;
+    if (!clock) return null;
+    const now = performance.now();
+    return { w: Math.round(timeLeft(clock, 'w', now)), b: Math.round(timeLeft(clock, 'b', now)) };
+  }
+
+  /** Takes the times the other device sent with its move. */
+  private setRemaining(r: Remaining): void {
+    const clock = this.clock;
+    if (!clock) return;
+    const now = performance.now();
+    const paused = pauseClock(clock, now);
+    this.clock = { ...paused, remaining: { w: r.w, b: r.b } };
+    this.lowTimeWarned = { w: r.w < LOW_TIME_MS, b: r.b < LOW_TIME_MS };
+    this.syncClock();
   }
 
   // ------------------------------------------------------------- settings
@@ -863,7 +1555,20 @@ export class AppController {
       level: this.level,
       game: this.game.serialize(),
       ...(clock ? { clock } : {}),
+      ...(this.mode === 'remote' && this.remoteInfo ? { remote: { ...this.remoteInfo } } : {}),
     });
+    const info = this.mode === 'remote' ? this.remoteInfo : null;
+    if (info) {
+      this.setFriends(
+        setPendingGame(this.friends, info.rivalKey, {
+          id: info.gameId,
+          myColor: this.humanColor,
+          control: info.clock,
+          game: this.game.serialize(),
+          ...(clock ? { remaining: { ...clock.remaining } } : {}),
+        }),
+      );
+    }
   }
 
   // ----------------------------------------------------------------- clock
@@ -901,6 +1606,8 @@ export class AppController {
     if (!this.clock || this.screen !== 'game' || !this.visible || this.game.isOver) return false;
     if (this.game.history.length < 2) return false;
     if (this.mode === 'local' && this.dialog !== null && this.dialog !== 'promotion') return false;
+    // Between two devices both clocks stop while the connection is down.
+    if (this.mode === 'remote' && !this.rivalPresent) return false;
     return true;
   }
 
@@ -934,6 +1641,10 @@ export class AppController {
     const side = clock.running;
     const left = timeLeft(clock, side, performance.now());
     if (left <= 0) {
+      // Between two devices each one only flags its own player, so they never disagree.
+      if (this.mode === 'remote' && side !== this.humanColor) return;
+      if (this.mode === 'remote' && this.remoteInfo)
+        void this.remote.send({ t: 'timeout', id: this.remoteInfo.gameId }, this.movesUci);
       this.timeOut(side);
       return;
     }
@@ -998,6 +1709,7 @@ export class AppController {
   /** "Against Hoplite, move 12" for the main menu's continue button. */
   get continueHint(): string {
     const n = Math.floor(this.view.plies / 2) + 1;
+    if (this.mode === 'remote') return this.t('menu.continueHintRemote', { name: this.rivalName, n });
     return this.mode === 'bot'
       ? this.t('menu.continueHint', { name: this.levelName(this.level), n })
       : this.t('menu.continueHintLocal', { n });

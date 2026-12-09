@@ -72,5 +72,6 @@ export async function settleScreen(page: Page): Promise<void> {
 /** Starts a two-player game from the main menu, with whatever clock was last chosen. */
 export async function startTwoPlayers(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Two players On this device/ }).click();
+  await page.getByRole('button', { name: /^On this device Taking turns/ }).click();
   await page.getByRole('button', { name: 'Start the game' }).click();
 }

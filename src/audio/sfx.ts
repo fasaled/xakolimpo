@@ -3,6 +3,7 @@
  * licensing questions and almost no download size.
  *  - Stone "clacks" for moves and captures (filtered noise + a low thump).
  *  - Lyre-like plucked strings (Karplus–Strong) for check and game end.
+ *  - A soft wooden tick for buttons, like a small piece set down (lower for back and close).
  */
 export type SoundName =
   | 'move'
@@ -15,7 +16,9 @@ export type SoundName =
   | 'draw'
   | 'tap'
   | 'promote'
-  | 'lowTime';
+  | 'lowTime'
+  | 'ui'
+  | 'uiBack';
 
 type AudioContextCtor = typeof AudioContext;
 
@@ -26,10 +29,14 @@ export class Sfx {
   private noise: AudioBuffer | null = null;
   private strings = new Map<number, AudioBuffer>();
 
-  /** Must be called from a user gesture (browsers block audio until then). */
+  /**
+   * Must be called from a user gesture (browsers block audio until then). On iOS only the end of a
+   * touch counts, and the context comes back from the background "interrupted", not "suspended":
+   * anything but running is resumed.
+   */
   unlock(): void {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
       return;
     }
     const Ctor: AudioContextCtor | undefined =
@@ -65,6 +72,14 @@ export class Sfx {
         break;
       case 'tap':
         this.pluck(t, 660, 0.1, 0.25);
+        break;
+      case 'ui':
+        this.clack(t, 2600, 0.16);
+        this.thump(t, 230, 0.1, 0.05);
+        break;
+      case 'uiBack':
+        this.clack(t, 1800, 0.14);
+        this.thump(t, 160, 0.1, 0.06);
         break;
       case 'illegal':
         this.thump(t, 110, 0.3, 0.12);

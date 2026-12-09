@@ -28,7 +28,7 @@
       <MenuGlyph kind="bot" light={!c.hasSavedGame} />
       <span>{c.t('menu.vsBot')}<small>{c.t('menu.vsBotHint')}</small></span>
     </button>
-    <button class="btn" onclick={() => c.openDialog('localStart', 'w')}>
+    <button class="btn" onclick={() => c.openDialog('twoPlayers', 'w')}>
       <MenuGlyph kind="two" />
       <span>{c.t('menu.vsHuman')}<small>{c.t('menu.vsHumanHint')}</small></span>
     </button>

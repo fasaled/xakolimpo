@@ -27,6 +27,12 @@
     next: 'M9 5l7 7l-7 7',
     last: 'M6 5l7 7l-7 7M17 5v14',
     shuffle: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3l-3 3M18 14l3 3l-3 3',
+    scan: 'M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8',
+    draw: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 10h8M8 14h8',
+    edit: 'M4 20h4L19 9l-4-4L4 16v4M13 7l4 4',
+    friends:
+      'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14c1.8.8 3 2.6 3 4.7V20',
+    link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   } as const;
   export type IconName = keyof typeof ICONS;
 </script>

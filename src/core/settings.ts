@@ -1,3 +1,4 @@
+import { cleanName } from './friends';
 export type AnimSpeed = 'slow' | 'normal' | 'fast';
 export type LanguagePref = 'auto' | 'es' | 'en';
 /** Light or dark interface; 'auto' follows the system preference. */
@@ -22,6 +23,8 @@ export interface Settings {
   owl: boolean;
   /** How the board is seen against the bot; two players at one table always see it flat. */
   view: BoardView;
+  /** The player's own name, shown to friends on other devices (empty until first asked). */
+  name: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -34,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pieceStyle: 'marble',
   owl: true,
   view: 'perspective',
+  name: '',
 };
 
 const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
@@ -59,6 +63,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     pieceStyle: oneOf(r.pieceStyle, PIECE_STYLES, d.pieceStyle),
     owl: bool(r.owl, d.owl),
     view: oneOf(r.view, ['perspective', 'flat'], d.view),
+    name: typeof r.name === 'string' ? cleanName(r.name) : d.name,
   };
 }
 

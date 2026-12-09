@@ -1,5 +1,6 @@
 import { GameState, type SavedGame } from './game';
 import { isLevelId, type LevelId } from './levels';
+import { cleanName } from './friends';
 import { isSavedClock, type SavedClock } from './persistence';
 import type { GameMode } from './persistence';
 import type { Color, Outcome, OutcomeReason, PieceOnSquare, PieceType, Square } from './types';
@@ -37,6 +38,8 @@ export interface ArchivedGame {
   /** Timed games: the control and the time each side had left at the end. */
   clock?: SavedClock;
   review?: StoredReview;
+  /** Against another device: the friend's name when the game ended. */
+  rival?: string;
 }
 
 export type PlayerResult = 'win' | 'loss' | 'draw';
@@ -62,6 +65,7 @@ const REASONS: readonly OutcomeReason[] = [
   'resignation',
   'timeout',
   'timeout-draw',
+  'agreement',
 ];
 
 function isColor(v: unknown): v is Color {
@@ -92,12 +96,13 @@ export function sanitizeArchived(raw: unknown): ArchivedGame | null {
   const r = raw as Partial<ArchivedGame>;
   if (typeof r.id !== 'string' || r.id.length === 0) return null;
   if (typeof r.endedAt !== 'number' || !Number.isFinite(r.endedAt)) return null;
-  if (r.mode !== 'bot' && r.mode !== 'local') return null;
+  if (r.mode !== 'bot' && r.mode !== 'local' && r.mode !== 'remote') return null;
   if (!isColor(r.humanColor) || !isLevelId(r.level)) return null;
   const g = r.game;
   if (!g || typeof g.initialFen !== 'string' || !Array.isArray(g.moves)) return null;
   if (g.resigned !== undefined && !isColor(g.resigned)) return null;
   if (g.flagged !== undefined && !isColor(g.flagged)) return null;
+  if (g.drawn !== undefined && g.drawn !== true) return null;
   let outcome: Outcome | null;
   let finalFen: string;
   try {
@@ -111,6 +116,7 @@ export function sanitizeArchived(raw: unknown): ArchivedGame | null {
   const game: SavedGame = { initialFen: g.initialFen, moves: g.moves.map(String) };
   if (g.resigned) game.resigned = g.resigned;
   if (g.flagged) game.flagged = g.flagged;
+  if (g.drawn) game.drawn = true;
   const entry: ArchivedGame = {
     id: r.id,
     endedAt: r.endedAt,
@@ -121,6 +127,7 @@ export function sanitizeArchived(raw: unknown): ArchivedGame | null {
     outcome,
     finalFen,
   };
+  if (typeof r.rival === 'string' && cleanName(r.rival)) entry.rival = cleanName(r.rival);
   if (isSavedClock(r.clock)) entry.clock = { control: r.clock.control, remaining: { ...r.clock.remaining } };
   const review = sanitizeReview(r.review, g.moves.length + 1);
   if (review) entry.review = review;

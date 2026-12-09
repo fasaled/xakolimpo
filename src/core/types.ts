@@ -43,7 +43,9 @@ export type OutcomeReason =
   /** Out of time. */
   | 'timeout'
   /** Out of time, but the opponent could not have mated: a draw. */
-  | 'timeout-draw';
+  | 'timeout-draw'
+  /** Both players agreed to a draw (play between two devices). */
+  | 'agreement';
 
 export interface Outcome {
   /** Winner, or null for a draw. */

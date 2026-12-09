@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cleanName, MAX_NAME } from '../../core/friends';
   import type { AppController } from '../../app/controller.svelte';
   import { PIECE_STYLES, type AnimSpeed, type LanguagePref, type ThemePref } from '../../core/settings';
   import Credits from '../components/Credits.svelte';
@@ -70,6 +71,16 @@
           onchange={(v) => c.updateSettings({ owl: v })}
         />
       </div>
+      <label class="name-field">
+        <span>{c.t('settings.name')}<small>{c.t('settings.nameHint')}</small></span>
+        <input
+          type="text"
+          value={s.name}
+          maxlength={MAX_NAME}
+          autocomplete="nickname"
+          onchange={(e) => c.updateSettings({ name: cleanName(e.currentTarget.value) })}
+        />
+      </label>
       <Segmented
         legend={c.t('settings.theme')}
         name="theme"
@@ -216,5 +227,28 @@
     margin-block-start: 16px;
     font-size: 0.85rem;
     color: var(--muted);
+  }
+
+  .name-field {
+    display: grid;
+    gap: 6px;
+    font-weight: 700;
+  }
+
+  .name-field small {
+    display: block;
+    font-weight: 400;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .name-field input {
+    min-block-size: 48px;
+    padding-inline: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
   }
 </style>

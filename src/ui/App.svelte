@@ -14,11 +14,25 @@
   import MenuScreen from './screens/MenuScreen.svelte';
   import ReviewScreen from './screens/ReviewScreen.svelte';
   import SetupScreen from './screens/SetupScreen.svelte';
+  import FriendsScreen from './screens/FriendsScreen.svelte';
+  import PairScreen from './screens/PairScreen.svelte';
+  import TwoPlayersDialog from './dialogs/TwoPlayersDialog.svelte';
+  import RemoteOfferDialog from './dialogs/RemoteOfferDialog.svelte';
 
   let { controller: c }: { controller: AppController } = $props();
 </script>
 
-<svelte:window onpointerdown={() => c.userGesture()} onkeydown={() => c.userGesture()} />
+<!-- Audio unlocks on a gesture; iOS counts only the end of a touch (pointerup, touchend, click). -->
+<svelte:window
+  onpointerdown={() => c.userGesture()}
+  onpointerup={() => c.userGesture()}
+  ontouchend={() => c.userGesture()}
+  onclick={(e) => {
+    c.userGesture();
+    c.uiClick(e.target);
+  }}
+  onkeydown={() => c.userGesture()}
+/>
 
 {#if c.shownScreen === 'menu'}
   <MenuScreen controller={c} />
@@ -28,6 +42,10 @@
   <GamesScreen controller={c} />
 {:else if c.shownScreen === 'review'}
   <ReviewScreen controller={c} />
+{:else if c.shownScreen === 'pair'}
+  <PairScreen controller={c} />
+{:else if c.shownScreen === 'friends'}
+  <FriendsScreen controller={c} />
 {:else}
   <GameScreen controller={c} />
 {/if}
@@ -39,6 +57,8 @@
 <GameOverDialog controller={c} />
 <InstallDialog controller={c} />
 <ClockDialog controller={c} />
+<TwoPlayersDialog controller={c} />
+<RemoteOfferDialog controller={c} />
 <ConfirmDialog
   controller={c}
   kind="confirmResign"

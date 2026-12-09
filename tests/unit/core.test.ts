@@ -89,6 +89,29 @@ describe('persistence', () => {
     expect(p.loadSession()).toBeNull();
   });
 
+  it('keeps a game with another device only with its game id and rival key', () => {
+    const store = new MemoryStore();
+    const p = new Persistence(store);
+    const game = new GameState();
+    game.moveUci('e2e4');
+    const remote = { gameId: '0123456789abcdef', rivalKey: 'B'.repeat(87), clock: '5+3' };
+    p.saveSession({ mode: 'remote', humanColor: 'b', level: 3, game: game.serialize(), remote });
+    expect(p.loadSession()?.remote).toEqual(remote);
+    p.saveSession({ mode: 'remote', humanColor: 'b', level: 3, game: game.serialize() });
+    expect(p.loadSession()).toBeNull();
+    p.saveSession({
+      mode: 'remote',
+      humanColor: 'b',
+      level: 3,
+      game: game.serialize(),
+      remote: { ...remote, gameId: 'not-hex' },
+    });
+    expect(p.loadSession()).toBeNull();
+    // Other modes drop a stray remote block.
+    p.saveSession({ mode: 'bot', humanColor: 'w', level: 3, game: game.serialize(), remote });
+    expect(p.loadSession()?.remote).toBeUndefined();
+  });
+
   it('discards corrupted or unknown-version data', () => {
     const store = new MemoryStore();
     const p = new Persistence(store);

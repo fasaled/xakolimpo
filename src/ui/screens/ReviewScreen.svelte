@@ -64,13 +64,20 @@
 
   function sideName(color: Color): string {
     if (!entry || entry.mode === 'local') return c.sideName(color);
-    return color === entry.humanColor ? c.t('game.you') : c.levelName(entry.level);
+    if (color === entry.humanColor) return c.t('game.you');
+    return entry.mode === 'remote' ? (entry.rival ?? c.t('remote.rival')) : c.levelName(entry.level);
   }
 
   const heading = $derived.by(() => {
     if (!entry) return '';
     const who =
-      entry.mode === 'bot' ? c.t('games.vsBot', { name: c.levelName(entry.level) }) : c.t('games.local');
+      entry.mode === 'bot'
+        ? c.t('games.vsBot', { name: c.levelName(entry.level) })
+        : entry.mode === 'remote'
+          ? entry.rival
+            ? c.t('games.remote', { name: entry.rival })
+            : c.t('games.remoteUnknown')
+          : c.t('games.local');
     if (entry.mode === 'local' && entry.outcome.winner)
       return `${who} · ${c.t(entry.outcome.winner === 'w' ? 'over.whiteWins' : 'over.blackWins')}`;
     return `${who} · ${c.t(`games.${resultFor(entry)}`)}`;

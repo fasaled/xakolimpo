@@ -1,3 +1,4 @@
+import { sanitizeFriends, type Friend } from './friends';
 import { GameState, type SavedGame } from './game';
 import { timeControl } from './clock';
 import { isLevelId, type LevelId } from './levels';
@@ -16,6 +17,7 @@ const KEYS = {
   settings: `${PREFIX}settings`,
   session: `${PREFIX}session`,
   progress: `${PREFIX}progress`,
+  friends: `${PREFIX}friends`,
 } as const;
 
 /** Every stored value is wrapped with a schema version so future releases can migrate it. */
@@ -26,7 +28,8 @@ interface Envelope<T> {
 
 const SCHEMA_VERSION = 1;
 
-export type GameMode = 'bot' | 'local';
+/** Against the bot, two players on one device (table mode), or two devices (PLAN.md §7 bis). */
+export type GameMode = 'bot' | 'local' | 'remote';
 
 export interface Session {
   mode: GameMode;
@@ -35,6 +38,27 @@ export interface Session {
   level: LevelId;
   game: SavedGame;
   clock?: SavedClock;
+  /** Play between two devices: what identifies the game and the rival, to resume it. */
+  remote?: SavedRemote;
+}
+
+/** A game with another device: its id, the rival's public key and the agreed clock. */
+export interface SavedRemote {
+  gameId: string;
+  rivalKey: string;
+  clock: string | null;
+}
+
+function isSavedRemote(raw: unknown): raw is SavedRemote {
+  if (!raw || typeof raw !== 'object') return false;
+  const r = raw as Partial<SavedRemote>;
+  return (
+    typeof r.gameId === 'string' &&
+    /^[0-9a-f]{16}$/.test(r.gameId) &&
+    typeof r.rivalKey === 'string' &&
+    /^[A-Za-z0-9_-]{80,100}$/.test(r.rivalKey) &&
+    (r.clock === null || timeControl(r.clock) !== null)
+  );
 }
 
 /** A game's clock between visits: its control and the time each side had left (stopped). */
@@ -114,7 +138,9 @@ export class Persistence {
     const raw = read<Session>(this.store, KEYS.session);
     if (!raw) return null;
     try {
-      if (raw.mode !== 'bot' && raw.mode !== 'local') return null;
+      if (raw.mode !== 'bot' && raw.mode !== 'local' && raw.mode !== 'remote') return null;
+      if (raw.mode === 'remote' && !isSavedRemote(raw.remote)) return null;
+      if (raw.mode !== 'remote') delete raw.remote;
       if (raw.humanColor !== 'w' && raw.humanColor !== 'b') return null;
       if (!isLevelId(raw.level)) return null;
       if (!Array.isArray(raw.game?.moves) || typeof raw.game.initialFen !== 'string') return null;
@@ -148,6 +174,14 @@ export class Persistence {
 
   saveProgress(progress: Progress): void {
     write(this.store, KEYS.progress, progress);
+  }
+
+  loadFriends(): Friend[] {
+    return sanitizeFriends(read<unknown>(this.store, KEYS.friends));
+  }
+
+  saveFriends(friends: readonly Friend[]): void {
+    write(this.store, KEYS.friends, friends);
   }
 }
 

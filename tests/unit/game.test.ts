@@ -172,6 +172,22 @@ describe('game end', () => {
     expect(game.outcome).toBeNull();
     expect(game.history).toHaveLength(1);
   });
+
+  it('an agreed draw ends the game, survives a restore and can be undone', () => {
+    const game = new GameState();
+    play(game, 'e2e4', 'e7e5');
+    game.agreeDraw();
+    expect(game.outcome).toEqual({ winner: null, reason: 'agreement' });
+    expect(game.legalUci()).toEqual([]);
+    const restored = GameState.deserialize(JSON.parse(JSON.stringify(game.serialize())));
+    expect(restored.outcome).toEqual({ winner: null, reason: 'agreement' });
+    game.undo();
+    expect(game.outcome).toBeNull();
+    expect(game.history).toHaveLength(2);
+    game.resign('w');
+    game.agreeDraw(); // too late: the game is already over
+    expect(game.outcome?.reason).toBe('resignation');
+  });
 });
 
 describe('history, undo and serialization', () => {

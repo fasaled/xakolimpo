@@ -38,7 +38,9 @@ for (const scheme of ['light', 'dark'] as const) {
 
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('button', { name: /^Two players On this device/ }).click();
-    await expect(page.getByRole('dialog', { name: 'Two players' })).toBeVisible();
+    await audit(page, 'two players');
+    await page.getByRole('button', { name: /^On this device Taking turns/ }).click();
+    await expect(page.getByRole('button', { name: 'Start the game' })).toBeVisible();
     await page.getByRole('dialog').getByText('1+0', { exact: true }).click();
     await expect(page.getByRole('radio', { name: 'Bullet 1+0' })).toBeChecked();
     await audit(page, 'two-player start');

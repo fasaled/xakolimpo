@@ -10,6 +10,8 @@
   const dateFormat = $derived(new Intl.DateTimeFormat(c.locale, { dateStyle: 'medium', timeStyle: 'short' }));
 
   function title(e: ArchivedGame): string {
+    if (e.mode === 'remote')
+      return e.rival ? c.t('games.remote', { name: e.rival }) : c.t('games.remoteUnknown');
     return e.mode === 'bot' ? c.t('games.vsBot', { name: c.levelName(e.level) }) : c.t('games.local');
   }
 

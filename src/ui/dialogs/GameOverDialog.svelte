@@ -11,7 +11,7 @@
   const headline = $derived.by(() => {
     if (!outcome) return '';
     if (outcome.winner === null) return c.t('over.draw');
-    if (c.mode === 'bot') return outcome.winner === c.humanColor ? c.t('over.youWin') : c.t('over.youLose');
+    if (c.mode !== 'local') return outcome.winner === c.humanColor ? c.t('over.youWin') : c.t('over.youLose');
     return outcome.winner === 'w' ? c.t('over.whiteWins') : c.t('over.blackWins');
   });
   /** Against the bot the owl has a word for the player. */
@@ -60,7 +60,19 @@
         <button class="btn center" onclick={() => c.restart()}>{c.t('over.again')}</button>
       {:else}
         <!-- svelte-ignore a11y_autofocus -->
-        <button class="btn primary center" autofocus onclick={() => c.restart()}>{c.t('over.again')}</button>
+        <button
+          class="btn primary center"
+          autofocus
+          disabled={c.mode === 'remote' && !c.canRematch}
+          onclick={() => c.restart()}
+        >
+          {c.mode === 'remote' ? c.t('remote.rematch') : c.t('over.again')}
+        </button>
+      {/if}
+      {#if c.mode === 'remote' && c.outgoingGame}
+        <p class="waiting" role="status">{c.t('remote.waiting.game')}</p>
+      {:else if c.mode === 'remote' && c.remoteNotice}
+        <p class="waiting" role="status">{c.remoteNoticeText}</p>
       {/if}
       {#if c.canReviewLastGame}
         <button class="btn center" onclick={() => c.reviewLastGame()}>{c.t('over.review')}</button>
@@ -92,6 +104,12 @@
     border-radius: 12px;
     background: var(--surface-2);
     border: 1px solid var(--line);
+  }
+
+  .waiting {
+    margin: 0;
+    text-align: center;
+    color: var(--muted);
   }
 
   .suggestion {

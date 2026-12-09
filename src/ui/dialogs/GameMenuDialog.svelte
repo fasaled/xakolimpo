@@ -55,7 +55,13 @@
           <Icon name="settings" /><span>{c.t('menu.settings')}</span>
         </button>
       {/if}
-      {#if owner}
+      {#if c.mode === 'remote' && !over}
+        <button class="btn" disabled={!c.canOfferDraw} onclick={() => c.offer('draw')}>
+          <Icon name="draw" />
+          <span>{c.t('remote.offerDraw')}<small>{c.t('remote.offerDrawHint')}</small></span>
+        </button>
+      {/if}
+      {#if owner && c.mode !== 'remote'}
         <button class="btn" onclick={() => c.openDialog('confirmRestart')}>
           <Icon name="restart" /><span>{c.t('game.restart')}</span>
         </button>

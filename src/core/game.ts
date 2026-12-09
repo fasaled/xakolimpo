@@ -21,6 +21,8 @@ export interface SavedGame {
   resigned?: Color;
   /** The side whose clock ran out. */
   flagged?: Color;
+  /** Ended in a draw both players agreed to. */
+  drawn?: true;
 }
 
 const UCI_RE = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
@@ -38,6 +40,7 @@ export class GameState {
   private records: MoveRecord[] = [];
   private resignedBy: Color | null = null;
   private flaggedSide: Color | null = null;
+  private agreedDraw = false;
 
   constructor(initialFen: string = START_FEN) {
     this.chess = new Chess(initialFen);
@@ -70,6 +73,7 @@ export class GameState {
 
   get outcome(): Outcome | null {
     if (this.resignedBy) return { winner: this.resignedBy === 'w' ? 'b' : 'w', reason: 'resignation' };
+    if (this.agreedDraw) return { winner: null, reason: 'agreement' };
     if (this.flaggedSide) {
       const opponent = opposite(this.flaggedSide);
       return canMate(this.pieces(), opponent)
@@ -160,11 +164,12 @@ export class GameState {
     return parsed ? this.move(parsed) : null;
   }
 
-  /** Takes back the last move (or a resignation). */
+  /** Takes back the last move (or a resignation, a flag fall or an agreed draw). */
   undo(): MoveRecord | null {
-    if (this.resignedBy || this.flaggedSide) {
+    if (this.resignedBy || this.flaggedSide || this.agreedDraw) {
       this.resignedBy = null;
       this.flaggedSide = null;
+      this.agreedDraw = false;
       return null;
     }
     const m = this.chess.undo();
@@ -181,10 +186,16 @@ export class GameState {
     if (!this.isOver) this.flaggedSide = color;
   }
 
+  /** Both players agree to a draw. */
+  agreeDraw(): void {
+    if (!this.isOver) this.agreedDraw = true;
+  }
+
   serialize(): SavedGame {
     const saved: SavedGame = { initialFen: this.initialFen, moves: this.records.map((r) => r.uci) };
     if (this.resignedBy) saved.resigned = this.resignedBy;
     if (this.flaggedSide) saved.flagged = this.flaggedSide;
+    if (this.agreedDraw) saved.drawn = true;
     return saved;
   }
 
@@ -196,6 +207,7 @@ export class GameState {
     }
     if (data.resigned) game.resign(data.resigned);
     if (data.flagged) game.flag(data.flagged);
+    if (data.drawn) game.agreeDraw();
     return game;
   }
 
