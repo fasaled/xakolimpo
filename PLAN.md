@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.3.2 cerrada (2026-12-09): muestras de estilo bien dibujadas en Safari.
+> Estado: **VALIDADO** (2026-12-07). v1.4.0 cerrada (2026-12-11): el bot, al otro lado de la mesa.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -433,6 +433,22 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   en la build.
 - **v1.1 — Tablero libre y partidas con ventaja** (pedido el 2026-12-09; ver §7 ter). Cerrada el
   2026-12-09 (ver registro).
+- **v1.4 — El bot, al otro lado de la mesa** (pedido el 2026-12-11, tras el primer vídeo de
+  Xakolimpo, donde el Pastor hacía de rival detrás del tablero). Contra el bot y con el fondo
+  «Olimpo», la figura del bot de la escalera (`BOT_SHAPES`, coloreada como allí) se pone de pie en el
+  cielo, detrás de sus piezas: la base queda tapada por el borde lejano del tablero (más hundida en
+  perspectiva, donde la fila del fondo queda delante). Se coloca desde la caja del tablero y toma el
+  alto que quepa (hasta 0,46 anchos de tablero en perspectiva y 0,36 en plano); si queda por debajo
+  de 72 px, no se pone. **Reacciones** a la jugada del jugador (`src/app/reaction.ts`): al perder una
+  pieza se encoge y aprieta los ojos con un «¡ay!»; con el jaque (también si además come) se echa atrás,
+  tiembla y abre los ojos con un «¡uh-oh!» que baja; con el mate se hunde, gris y con los ojos cerrados, hasta la partida
+  siguiente o deshacer. La cara se anima por el rol `eye` de cada dibujo (ojos, cejas y boca a la
+  vez), así que sirve para los diez sin datos por figura. **Voces** sintetizadas (vocales cantadas
+  con dos formantes y vibrato), con tono y timbre propios de cada nivel; Zeus, con trueno. Con
+  `prefers-reduced-motion` solo cambia la cara. **Tablero plano**: comprobado en Pixel 7 (cabe) y en
+  iPhone 14 y SE (no queda cielo: el tablero plano ocupa casi todo el alto). Cuando la figura no
+  cabe o el fondo es «Liso», reacciona el retrato de la franja del bot. No se encoge el tablero para
+  hacerle sitio: manda la legibilidad.
 
 ## 7 ter. Tablero libre y partidas con ventaja (v1.1, decidido el 2026-12-09)
 
@@ -702,6 +718,19 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.4.0 — El bot, al otro lado de la mesa (2026-12-11)
+
+**Hecho**
+- La figura del bot detrás del tablero, sobre la escena del Olimpo, en perspectiva y en plano
+  cuando cabe (`BotFigure.svelte`, colocada por `GameScreen`).
+- Reacciones a las capturas, al jaque y al mate, con gesto y voz sintetizada por nivel
+  (`reaction.ts`, `Sfx.voice`); el retrato de la franja reacciona cuando la figura no está.
+- Tests: unidad de `botReaction` y e2e de la figura y del retrato (`bot-figure.spec.ts`).
+
+**Pendiente / conocido**
+- Con el tablero plano en móviles de pantalla corta (iPhone 14, SE) la figura no cabe y reacciona
+  el retrato. Las voces se han ajustado de oído en el ordenador; falta oírlas en un móvil real.
 
 ### v1.3.2 — Muestras de estilo en Safari, bis (2026-12-09)
 

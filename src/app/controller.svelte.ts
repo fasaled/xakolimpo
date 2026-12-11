@@ -1,5 +1,6 @@
 import { flushSync, untrack } from 'svelte';
 import { Sfx, type SoundName } from '../audio/sfx';
+import { botReaction, REACTION_MS, type BotReaction } from './reaction';
 import {
   createClock,
   nextTick,
@@ -247,6 +248,8 @@ export class AppController {
   snap = $state(true);
   /** Table mode: the side whose player opened the current dialog (it faces them). */
   dialogSide = $state<Color>('w');
+  /** The bot's figure behind the board reacting to the player's last move; `id` restarts it. */
+  botMood = $state<{ kind: BotReaction; id: number } | null>(null);
 
   /** The current game's time control and clocks; null in an untimed game. */
   timeControl = $state<TimeControl | null>(null);
@@ -304,6 +307,7 @@ export class AppController {
   private archivedId = $state<string | null>(null);
   private readonly board = new BoardModel();
   private effectId = 0;
+  private moodTimer: ReturnType<typeof setTimeout> | undefined;
   /** The next move comes from a drag: the piece is already under the finger, so it must not slide. */
   private dropped = false;
   private readonly sfx = new Sfx();
@@ -848,6 +852,11 @@ export class AppController {
     await new Promise((resolve) => setTimeout(resolve, slide));
     if (record.promotion && moverId !== undefined) this.crown(moverId);
     if (token !== this.botToken || seq !== this.moveSeq) return;
+    if (this.mode === 'bot') {
+      const mated = this.game.outcome?.reason === 'checkmate';
+      const kind = botReaction(record, opposite(this.humanColor), mated);
+      if (kind) this.react(kind);
+    }
     if (record.givesCheck && !this.game.isOver) this.feedback('check', 0);
     if (this.game.isOver) {
       this.finishGame();
@@ -1861,9 +1870,19 @@ export class AppController {
     return { ms, running: clock.running === color, low: ms < LOW_TIME_MS };
   }
 
+  /** The bot's figure takes the player's move: a gesture and a voice. */
+  private react(kind: BotReaction): void {
+    clearTimeout(this.moodTimer);
+    this.botMood = { kind, id: (this.botMood?.id ?? 0) + 1 };
+    this.sfx.voice(kind, this.level);
+    if (kind !== 'defeat') this.moodTimer = setTimeout(() => (this.botMood = null), REACTION_MS[kind]);
+  }
+
   /** Puts the board in sync with the game without animating. */
   private resetBoard(): void {
     this.snapOnce();
+    clearTimeout(this.moodTimer);
+    this.botMood = null;
     this.effects = [];
     this.pieceFx = {};
     this.announcement = '';

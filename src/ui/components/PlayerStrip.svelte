@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatClock } from '../../core/clock';
+  import type { BotReaction } from '../../app/reaction';
   import type { LevelId } from '../../core/levels';
   import type { Color, PieceType } from '../../core/types';
   import BotArt from './BotArt.svelte';
@@ -20,6 +21,7 @@
     clock = null,
     clockLabel = '',
     bot,
+    mood = null,
   }: {
     color: Color;
     name: string;
@@ -40,15 +42,20 @@
     /** The bot's rung, when this side is the bot: its portrait instead of the king, drawn as on
      * the levels ladder whatever side it plays (a dark figure would vanish on the dark theme). */
     bot?: LevelId;
+    /** The bot's reaction to the player's move, shown by its portrait (when its figure across the
+     * table has no room). */
+    mood?: { kind: BotReaction; id: number } | null;
   } = $props();
 
   const capturedColor = $derived<Color>(color === 'w' ? 'b' : 'w');
 </script>
 
 <section class="strip" class:active class:check aria-label={name}>
-  <span class="avatar" class:portrait={bot}>
-    {#if bot}<BotArt level={bot} />{:else}<Piece type="k" {color} />{/if}
-  </span>
+  {#key mood?.id ?? 0}
+    <span class="avatar bot-react {mood?.kind ?? ''}" class:portrait={bot}>
+      {#if bot}<BotArt level={bot} />{:else}<Piece type="k" {color} />{/if}
+    </span>
+  {/key}
   <span class="who">
     <b>{name}</b>
     {#if captured.length > 0}

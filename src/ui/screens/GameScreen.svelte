@@ -5,6 +5,7 @@
   import type { Color } from '../../core/types';
   import Backdrop from '../components/Backdrop.svelte';
   import Board from '../components/Board.svelte';
+  import BotFigure from '../components/BotFigure.svelte';
   import Icon from '../components/Icon.svelte';
   import PlayerStrip from '../components/PlayerStrip.svelte';
   import { footprint } from '../projection';
@@ -48,8 +49,35 @@
         ? c.t('clock.left', { time: formatClock(c.clockView(color)?.ms ?? 0) })
         : '',
       bot: c.mode === 'bot' && color !== c.humanColor ? c.level : undefined,
+      // The portrait reacts only when the figure across the table is not there to.
+      mood: c.mode === 'bot' && color !== c.humanColor && !figure ? c.botMood : null,
     };
   }
+
+  // The bot stands across the table, in the sky above the board, as tall as fits there (PLAN.md,
+  // v1.4). Its base goes behind the board's far edge: deeper in perspective, where the back row's
+  // pieces stand in front of it.
+  let tableW = $state(0);
+  let tableH = $state(0);
+  /** Share of the figure's height hidden behind the board. */
+  const SINK = { perspective: 0.42, flat: 0.1 };
+  /** The figure's height, in board widths, when the sky has room for it. */
+  const TALL = { perspective: 0.46, flat: 0.36 };
+  /** Below this height (px) the figure would be a speck: it stays away. */
+  const SMALLEST = 72;
+  const figure = $derived.by(() => {
+    if (c.mode !== 'bot' || c.settings.backdrop !== 'olympus' || tableW === 0) return null;
+    const ratio = c.perspective ? FOOTPRINT : 1;
+    // The board box, as `.board-box` sizes it inside the table's 8px padding.
+    const innerW = tableW - 16;
+    const innerH = tableH - 16;
+    const w = Math.min(innerW, innerH / ratio, 640);
+    const boxTop = 8 + (innerH - w * ratio) / 2;
+    const sink = c.perspective ? SINK.perspective : SINK.flat;
+    const h = Math.min((c.perspective ? TALL.perspective : TALL.flat) * w, (boxTop - 6) / (1 - sink));
+    if (h < SMALLEST) return null;
+    return { h, top: boxTop - h * (1 - sink) };
+  });
 </script>
 
 <main class="game" class:table-mode={c.tableMode}>
@@ -57,11 +85,16 @@
   <div class="top">
     <PlayerStrip {...strip(top)} />
   </div>
-  <div class="table">
+  <div class="table" bind:clientWidth={tableW} bind:clientHeight={tableH}>
     {#if c.settings.backdrop === 'olympus'}<Backdrop
         style={c.settings.pieceStyle}
         perspective={c.perspective}
       />{/if}
+    {#if figure}
+      <div class="opponent" style:top="{figure.top}px" style:height="{figure.h}px">
+        <BotFigure level={c.level} mood={c.botMood} />
+      </div>
+    {/if}
     <div class="board-box" style:--ratio={c.perspective ? FOOTPRINT : 1}><Board controller={c} /></div>
   </div>
   <div class="bottom">
@@ -134,6 +167,15 @@
     min-block-size: 0;
     padding: 8px;
     container-type: size;
+  }
+
+  /* The bot across the table: centred, behind the board (earlier in the table, so beneath it). */
+  .opponent {
+    position: absolute;
+    inset-inline-start: 50%;
+    aspect-ratio: 100 / 120;
+    translate: -50% 0;
+    pointer-events: none;
   }
 
   /* --ratio: the board's height over its width; below 1 when it is drawn in perspective. */
