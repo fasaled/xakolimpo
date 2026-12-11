@@ -400,6 +400,163 @@
   }
 }
 
+/*
+ * Mated, across the table (v1.5): the game is over, so the figure may take its time. A jump of
+ * fright and a tremble, then what it holds falls (BOT_DROPS in bots.ts, placed by the custom
+ * properties BotFigure sets), then it slumps, eyes shut, and greys. The portrait in the strip keeps
+ * the short reaction above. With reduced motion it goes straight to the end.
+ */
+.scene .drop,
+.scene .drop-hide {
+  --drop-to: translate(var(--drop-x), var(--drop-y)) rotate(var(--drop-rot))
+    scale(var(--drop-sx), var(--drop-sy));
+  transform-box: view-box;
+  transform-origin: var(--drop-ox) var(--drop-oy);
+}
+
+.scene.bot-react.defeat .eye {
+  animation: bot-shock-close 2.6s ease-in-out forwards;
+}
+
+.scene.bot-react.defeat svg {
+  filter: none;
+  animation: bot-grey 0.8s 1.7s ease-in forwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene.bot-react.defeat {
+    animation: bot-defeat 2.6s ease-in-out forwards;
+  }
+
+  .scene.bot-react.defeat .drop {
+    animation: bot-drop 0.6s 1.05s cubic-bezier(0.55, 0, 0.8, 1.25) forwards;
+  }
+
+  .scene.bot-react.defeat .drop.front {
+    animation-name: bot-drop-front;
+    animation-fill-mode: both;
+  }
+
+  .scene.bot-react.defeat .drop-hide {
+    animation: bot-drop-hide 0.6s 1.05s both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene.bot-react.defeat .eye {
+    animation: bot-close 1.1s ease-in-out forwards;
+  }
+
+  .scene.bot-react.defeat svg {
+    animation: none;
+    filter: grayscale(0.4) brightness(0.9);
+  }
+
+  .scene.bot-react.defeat .drop {
+    transform: var(--drop-to);
+    opacity: var(--drop-opacity);
+  }
+
+  .scene.bot-react.defeat .drop-hide {
+    opacity: 0;
+  }
+}
+
+/* A jump, a tremble, a pause, then the slump. */
+@keyframes bot-defeat {
+  6% {
+    translate: 0 -10%;
+    scale: 0.97 1.04;
+  }
+  14% {
+    translate: 0 0;
+    scale: 1;
+  }
+  18%,
+  26% {
+    translate: -1.2% 0;
+  }
+  22%,
+  30% {
+    translate: 1.2% 0;
+  }
+  34% {
+    translate: -0.8% 0;
+  }
+  38% {
+    translate: 0.6% 0;
+  }
+  42%,
+  65% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  100% {
+    translate: 0 7%;
+    rotate: 9deg;
+  }
+}
+
+/* Eyes wide with fright, shivering; then, when it has dropped everything, shut. */
+@keyframes bot-shock-close {
+  6% {
+    scale: 1.4;
+  }
+  18%,
+  30% {
+    scale: 1.3 1.38;
+  }
+  24%,
+  36% {
+    scale: 1.38 1.3;
+  }
+  65% {
+    scale: 1.25;
+  }
+  100% {
+    scale: 1.05 0.35;
+  }
+}
+
+@keyframes bot-drop {
+  to {
+    transform: var(--drop-to);
+    opacity: var(--drop-opacity);
+  }
+}
+
+/* The copy drawn over the figure: shown as the fall starts. */
+@keyframes bot-drop-front {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  1% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: var(--drop-opacity);
+    transform: var(--drop-to);
+  }
+}
+
+@keyframes bot-drop-hide {
+  0% {
+    opacity: 1;
+  }
+  1%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bot-grey {
+  to {
+    filter: grayscale(0.4) brightness(0.9);
+  }
+}
+
 /* ------------------------------------------------------------------ base */
 
 *,

@@ -1,4 +1,5 @@
 import type { LevelId } from '../core/levels';
+import type { DropSound } from '../audio/sfx';
 import type { Shape } from './pieces';
 
 /**
@@ -227,4 +228,41 @@ export const BOT_SHAPES: Record<LevelId, readonly Shape[]> = {
     ['eye', 'M40.5 49.5l7.5 2.2v1.9l-7.5-1.6zM59.5 49.5l-7.5 2.2v1.9l7.5-1.6z'],
     ['eye', eyes(56, 50, 5, 1.9)],
   ],
+};
+
+/**
+ * What each bot lets fall when it is mated (PLAN.md, v1.5): the parts of its figure that go (by
+ * their place in BOT_SHAPES), the point they turn about, where they end up, all in the figure's
+ * units (viewBox 0 0 100 120), and the sound they make. `front` draws them over the rest of the
+ * figure while they fall: the Hoplite's crest flops forward over its visor.
+ */
+export interface BotDrop {
+  parts: readonly number[];
+  origin: readonly [number, number];
+  to: { x?: number; y?: number; rot?: number; sx?: number; sy?: number; opacity?: number };
+  front?: boolean;
+  sound: DropSound;
+}
+
+export const BOT_DROPS: Record<LevelId, BotDrop> = {
+  // The cowlick flattens.
+  1: { parts: [5], origin: [50, 52], to: { y: 1.5, sx: 1.05, sy: 0.72 }, sound: 'soft' },
+  // The crook falls away to the side.
+  2: { parts: [2, 3], origin: [72.5, 99], to: { y: 6, rot: 62 }, sound: 'wood' },
+  // The crest flops over the visor.
+  3: { parts: [4], origin: [72, 30], to: { rot: -38 }, front: true, sound: 'soft' },
+  // The discus slips from the hand and drops.
+  4: { parts: [2, 3], origin: [27, 61], to: { x: -6, y: 40, rot: -50 }, sound: 'bronze' },
+  // The club slides off the shoulder.
+  5: { parts: [2, 3], origin: [62, 76], to: { y: 10, rot: 55 }, sound: 'wood' },
+  // The sword drops.
+  6: { parts: [2, 3, 4, 5], origin: [30.5, 76], to: { y: 10, rot: -70 }, sound: 'bronze' },
+  // The sphere of the heavens rolls off his shoulders.
+  7: { parts: [3, 4, 5, 6], origin: [50, 27], to: { x: 40, y: 45, rot: 120 }, sound: 'stone' },
+  // The smoke goes out.
+  8: { parts: [2, 3, 9, 10], origin: [50, 62], to: { y: -8, sy: 1.25, opacity: 0 }, sound: 'hiss' },
+  // The lyre falls.
+  9: { parts: [9, 10, 11], origin: [68, 97], to: { y: 8, rot: 60 }, sound: 'strings' },
+  // The thunderbolt falls from the hand.
+  10: { parts: [2], origin: [75, 58], to: { x: 6, y: 30, rot: 75 }, sound: 'stone' },
 };

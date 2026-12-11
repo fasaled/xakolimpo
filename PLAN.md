@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.4.0 cerrada (2026-12-11): el bot, al otro lado de la mesa.
+> Estado: **VALIDADO** (2026-12-07). v1.5.0 cerrada (2026-12-11): la derrota del bot, a lo grande.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -449,6 +449,18 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   iPhone 14 y SE (no queda cielo: el tablero plano ocupa casi todo el alto). Cuando la figura no
   cabe o el fondo es «Liso», reacciona el retrato de la franja del bot. No se encoge el tablero para
   hacerle sitio: manda la legibilidad.
+- **v1.5 — La derrota del bot, a lo grande** (pedido el 2026-12-11, tras el vídeo del Hoplita). Con
+  el mate la partida ha terminado, así que la figura de la mesa puede tomarse su tiempo sin distraer:
+  salta del susto, tiembla con los ojos muy abiertos, **deja caer lo que lleva** y se hunde, gris y
+  con los ojos cerrados (≈ 2,6 s, animaciones CSS de una vez que acaban quietas). Lo que cae es una
+  parte de su propio dibujo (`BOT_DROPS` en `src/ui/bots.ts`: índices en `BOT_SHAPES`, pivote y
+  posición final): el remolino del Mortal se aplasta, el Pastor suelta el cayado, al Hoplita se le
+  cae la cresta sobre la visera, el Atleta el disco, el Héroe la maza, el Semidiós la espada, al
+  Titán se le escapa la esfera, al Oráculo se le apaga el humo, el Olímpico suelta la lira y Zeus
+  el rayo. Cada caída suena (madera, bronce, piedra, cuerdas, siseo; `Sfx.drop`), lanzada por el
+  inicio de su animación, así que solo suena si la figura está a la vista. No se añaden objetos
+  nuevos (la lanza y el escudo del Hoplita son solo del vídeo) y el retrato de la franja conserva la
+  reacción corta: recorta la figura. Con `prefers-reduced-motion`, directamente la pose final.
 
 ## 7 ter. Tablero libre y partidas con ventaja (v1.1, decidido el 2026-12-09)
 
@@ -718,6 +730,19 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.5.0 — La derrota del bot, a lo grande (2026-12-11)
+
+**Hecho**
+- Secuencia de derrota en la figura de la mesa: susto, temblor, caída de lo que lleva cada bot y
+  hundimiento (`BotFigure.svelte`, estilos «bot reactions» de `styles.css`, `BOT_DROPS`).
+- Sonido de cada caída (`Sfx.drop`), sincronizado con la animación.
+- Tests: unidad de `BOT_DROPS` (`bots.test.ts`) y e2e de la caída (`bot-figure.spec.ts`).
+- Revisado con capturas de los diez bots, en perspectiva y en plano, y con movimiento reducido.
+
+**Pendiente / conocido**
+- Los sonidos de las caídas, como las voces, están ajustados en el ordenador; falta oírlos en un
+  móvil real.
 
 ### v1.4.0 — El bot, al otro lado de la mesa (2026-12-11)
 

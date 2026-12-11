@@ -24,6 +24,9 @@ const VOICES: Record<LevelId, { pitch: number; shift: number }> = {
 };
 
 /** The two lowest formants of a few vowels, in Hz. */
+/** What a mated bot lets fall sounds like (BOT_DROPS in ui/bots.ts). */
+export type DropSound = 'soft' | 'wood' | 'bronze' | 'stone' | 'strings' | 'hiss';
+
 const VOWELS = { a: [800, 1250], i: [320, 2250], o: [500, 900], u: [350, 700] } as const;
 type Vowel = keyof typeof VOWELS;
 export type SoundName =
@@ -160,6 +163,44 @@ export class Sfx {
     if (level === 10 && kind !== 'ouch') this.rumble(t + 0.05, kind === 'defeat' ? 1.4 : 0.9);
   }
 
+  /**
+   * What a mated bot lets fall, as it starts to fall: the sound lands with it, a little later.
+   * A flattened cowlick or a crest flops softly; smoke goes out with a hiss.
+   */
+  drop(kind: DropSound): void {
+    if (!this.enabled || !this.ctx || !this.master || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime + 0.005;
+    const land = t + 0.42;
+    switch (kind) {
+      case 'soft':
+        this.slide(t + 0.05, 520, 240, 0.22, 0.25);
+        break;
+      case 'wood':
+        this.clack(land, 900, 0.45);
+        this.thump(land, 150, 0.55, 0.22);
+        this.clack(land + 0.13, 1100, 0.2);
+        this.thump(land + 0.13, 170, 0.25, 0.12);
+        break;
+      case 'bronze':
+        this.ring(land, [523, 1307, 2153, 3011], 0.3, 0.8);
+        this.thump(land, 140, 0.4, 0.15);
+        break;
+      case 'stone':
+        this.thump(land, 75, 0.75, 0.45);
+        this.crumble(land + 0.02);
+        this.crumble(land + 0.12);
+        break;
+      case 'strings':
+        // The lyre strings jangle as it hits the ground.
+        [784, 698.46, 622.25, 554.37].forEach((f, i) => this.pluck(land + i * 0.045, f, 0.22, 0.9));
+        this.thump(land, 160, 0.35, 0.14);
+        break;
+      case 'hiss':
+        this.hiss(t + 0.05, 0.6, 0.12);
+        break;
+    }
+  }
+
   /** One sung syllable: a buzz through two formant filters, gliding in pitch and vowel. */
   private sing(
     t: number,
@@ -215,6 +256,53 @@ export class Sfx {
     env.gain.setValueAtTime(0.0001, t);
     env.gain.exponentialRampToValueAtTime(gain, t + seconds * 0.7);
     env.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+    src.connect(filter).connect(env).connect(this.master!);
+    src.start(t);
+    src.stop(t + seconds + 0.02);
+  }
+
+  /** A sliding tone: a soft cartoon flop. */
+  private slide(t: number, from: number, to: number, seconds: number, gain: number): void {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + seconds);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(gain, t);
+    env.gain.exponentialRampToValueAtTime(0.001, t + seconds);
+    osc.connect(env).connect(this.master!);
+    osc.start(t);
+    osc.stop(t + seconds + 0.02);
+  }
+
+  /** Struck metal: a few inharmonic partials, ringing out. */
+  private ring(t: number, freqs: number[], gain: number, seconds: number): void {
+    const ctx = this.ctx!;
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      osc.frequency.value = f;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(gain / (i + 1), t);
+      env.gain.exponentialRampToValueAtTime(0.001, t + seconds / (1 + i * 0.4));
+      osc.connect(env).connect(this.master!);
+      osc.start(t);
+      osc.stop(t + seconds + 0.02);
+    });
+  }
+
+  /** Smoke going out: a high hiss fading away. */
+  private hiss(t: number, seconds: number, gain: number): void {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 2500;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(gain, t);
+    env.gain.exponentialRampToValueAtTime(0.001, t + seconds);
     src.connect(filter).connect(env).connect(this.master!);
     src.start(t);
     src.stop(t + seconds + 0.02);

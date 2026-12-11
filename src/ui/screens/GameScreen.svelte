@@ -6,6 +6,7 @@
   import Backdrop from '../components/Backdrop.svelte';
   import Board from '../components/Board.svelte';
   import BotFigure from '../components/BotFigure.svelte';
+  import { BOT_DROPS } from '../bots';
   import Icon from '../components/Icon.svelte';
   import PlayerStrip from '../components/PlayerStrip.svelte';
   import { footprint } from '../projection';
@@ -92,7 +93,7 @@
       />{/if}
     {#if figure}
       <div class="opponent" style:top="{figure.top}px" style:height="{figure.h}px">
-        <BotFigure level={c.level} mood={c.botMood} />
+        <BotFigure level={c.level} mood={c.botMood} ondrop={() => c.botDropped(BOT_DROPS[c.level].sound)} />
       </div>
     {/if}
     <div class="board-box" style:--ratio={c.perspective ? FOOTPRINT : 1}><Board controller={c} /></div>

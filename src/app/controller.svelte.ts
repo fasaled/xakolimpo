@@ -1,5 +1,5 @@
 import { flushSync, untrack } from 'svelte';
-import { Sfx, type SoundName } from '../audio/sfx';
+import { Sfx, type DropSound, type SoundName } from '../audio/sfx';
 import { botReaction, REACTION_MS, type BotReaction } from './reaction';
 import {
   createClock,
@@ -1876,6 +1876,11 @@ export class AppController {
     this.botMood = { kind, id: (this.botMood?.id ?? 0) + 1 };
     this.sfx.voice(kind, this.level);
     if (kind !== 'defeat') this.moodTimer = setTimeout(() => (this.botMood = null), REACTION_MS[kind]);
+  }
+
+  /** The mated bot's figure lets fall what it holds (BotFigure): the sound of it landing. */
+  botDropped(sound: DropSound): void {
+    if (this.botMood?.kind === 'defeat') this.sfx.drop(sound);
   }
 
   /** Puts the board in sync with the game without animating. */

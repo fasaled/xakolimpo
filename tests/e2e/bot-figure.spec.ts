@@ -32,6 +32,20 @@ test('the bot stands across the table in perspective, and reacts', async ({ page
   await expect(figure.locator('.bot-react.gasp')).toHaveCount(1);
 });
 
+test('mated, the bot lets fall what it holds and slumps', async ({ page }) => {
+  await openFresh(page);
+  await startBotGame(page);
+  const figure = page.locator('.table .opponent');
+  await hook(page, (c) => c.react('defeat'));
+  await expect(figure.locator('.bot-react.defeat')).toHaveCount(1);
+  // Whatever this rung holds (BOT_DROPS) ends up moved.
+  const drop = figure.locator('.drop').first();
+  await expect(drop).toBeAttached();
+  await expect
+    .poll(() => drop.evaluate((el) => getComputedStyle(el).transform), { timeout: 5000 })
+    .not.toBe('none');
+});
+
 test('without the Olympus backdrop there is no figure, and the portrait reacts instead', async ({ page }) => {
   await openFresh(page);
   await startBotGame(page);
