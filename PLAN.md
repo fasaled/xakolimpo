@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.5.0 cerrada (2026-12-11): la derrota del bot, a lo grande.
+> Estado: **VALIDADO** (2026-12-07). v1.5.1 cerrada (2026-12-12): piezas legibles en los botones destacados de Cerámica.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -730,6 +730,18 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.5.1 — Piezas legibles en los botones de Cerámica (2026-12-12)
+
+**Hecho**
+- Menú, estilo Cerámica: la pieza blanca es terracota, como el botón destacado, y se perdía sobre
+  él («Jugar contra el bot» sin partida guardada, «Continuar partida» y «Reanudar»). En ese botón,
+  las piezas sueltas del glifo se dibujan con los colores de las negras, a la manera de la cerámica
+  de figuras negras (`MenuGlyph.svelte`). Los demás estilos y el peón del tablero libre no cambian.
+- Revisado con capturas de antes y después, en claro y en oscuro, con y sin partida guardada.
+
+**Pendiente / conocido**
+- Nada.
 
 ### v1.5.0 — La derrota del bot, a lo grande (2026-12-11)
 

@@ -78,6 +78,14 @@
     inset: 2px auto auto 5px;
   }
 
+  /* Pottery's white pieces are terracotta, like its filled button: a lone piece there would melt
+     into the glaze, so it turns black-figure instead. Pieces standing on squares keep their side. */
+  :global(:root[data-style='pottery'] .btn.primary) .solo :global(.piece-art.side-w) {
+    --fill: var(--b-fill);
+    --stroke: var(--b-line);
+    --detail: var(--b-detail);
+  }
+
   .left {
     inset: 4px auto auto -1px;
     inline-size: 26px;
