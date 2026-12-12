@@ -1,17 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFresh, playMove, startTwoPlayers } from './helpers';
+import { openFresh, playFoolsMate } from './helpers';
 
 test.use({ locale: 'en-US' });
-
-/** Fool's mate between two players: White's g4 lets Black mate at once. */
-async function playFoolsMate(page: Page): Promise<void> {
-  await startTwoPlayers(page);
-  await playMove(page, 'f2', 'f3');
-  await playMove(page, 'e7', 'e5');
-  await playMove(page, 'g2', 'g4');
-  await playMove(page, 'd8', 'h4');
-  await expect(page.getByRole('dialog')).toContainText('Checkmate.');
-}
 
 /** Waits until IndexedDB holds `n` games: writes finish a moment after the screen shows them. */
 async function waitForStored(page: Page, n: number): Promise<void> {
@@ -33,6 +23,9 @@ async function waitForStored(page: Page, n: number): Promise<void> {
 }
 
 async function openGames(page: Page): Promise<void> {
+  // On iOS the one-time suggestion to install covers the lower menu after the first game.
+  const later = page.getByRole('button', { name: 'Not now' });
+  if (await later.isVisible()) await later.click();
   await page.getByRole('button', { name: /^Games/ }).click();
   await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
 }

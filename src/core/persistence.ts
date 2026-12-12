@@ -92,6 +92,8 @@ export type ColorChoice = Color | 'random';
 
 export interface Progress {
   onboardingDone: boolean;
+  /** The one-time suggestion to install the app has been shown (PLAN.md §9, v1.5.2). */
+  installOffered: boolean;
   lastLevel: LevelId;
   lastColor: ColorChoice;
   /** The last time control chosen (an id such as "5+3"), or null for no clock. */
@@ -101,6 +103,7 @@ export interface Progress {
 
 export const EMPTY_PROGRESS: Progress = {
   onboardingDone: false,
+  installOffered: false,
   lastLevel: 2,
   lastColor: 'w',
   lastClock: null,
@@ -171,6 +174,7 @@ export class Persistence {
     if (!raw) return structuredClone(EMPTY_PROGRESS);
     return {
       onboardingDone: raw.onboardingDone === true,
+      installOffered: raw.installOffered === true,
       lastLevel: isLevelId(raw.lastLevel) ? raw.lastLevel : EMPTY_PROGRESS.lastLevel,
       lastColor: ['w', 'b', 'random'].includes(raw.lastColor) ? raw.lastColor : 'w',
       lastClock: timeControl(raw.lastClock) ? raw.lastClock : null,

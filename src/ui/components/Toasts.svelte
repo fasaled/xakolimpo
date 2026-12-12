@@ -26,6 +26,17 @@
         <button class="btn center" onclick={() => c.dismissUpdate()}>{c.t('update.later')}</button>
       </div>
     </div>
+  {:else if c.installSuggested && c.installMode && c.screen === 'menu'}
+    <div class="toast">
+      <p><strong>{c.t('install.suggest')}</strong></p>
+      <p>{c.t('install.suggestHint')}</p>
+      <div class="row">
+        <button class="btn primary center" onclick={() => void c.install()}>
+          {c.t('install.suggestYes')}
+        </button>
+        <button class="btn center" onclick={() => c.dismissInstall()}>{c.t('install.suggestLater')}</button>
+      </div>
+    </div>
   {:else if c.history.removed}
     {@const n = c.history.removed.length}
     <div class="toast">

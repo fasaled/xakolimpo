@@ -65,6 +65,12 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible();
     await audit(page, 'review');
     await page.getByRole('button', { name: 'Back' }).click();
+    // On iOS, back on the menu after the first finished game, the one-time suggestion to install.
+    const later = page.getByRole('button', { name: 'Not now' });
+    if (await later.isVisible()) {
+      await audit(page, 'install suggestion');
+      await later.click();
+    }
     await page.getByRole('button', { name: /^Games/ }).click();
     await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
     await audit(page, 'games');

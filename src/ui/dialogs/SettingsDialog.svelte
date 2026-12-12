@@ -141,6 +141,17 @@
         onchange={(v) => c.updateSettings({ language: v as LanguagePref })}
       />
     </div>
+    {#if c.installMode}
+      <section class="about" aria-labelledby="app-title">
+        <h2 id="app-title">{c.t('settings.appTitle')}</h2>
+        <div class="rows">
+          <button class="row" onclick={() => void c.install()}>
+            <Icon name="install" />
+            <span class="text">{c.t('settings.install')}<small>{c.t('settings.installHint')}</small></span>
+          </button>
+        </div>
+      </section>
+    {/if}
     <section class="about" aria-labelledby="records-title">
       <h2 id="records-title">{c.t('settings.recordsTitle')}</h2>
       <div class="rows">

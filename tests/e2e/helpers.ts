@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 interface TestHook {
   view: { plies: number; turn: 'w' | 'b'; outcome: unknown };
@@ -103,4 +103,14 @@ export async function startTwoPlayers(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Two players On this device/ }).click();
   await page.getByRole('button', { name: /^On this device Taking turns/ }).click();
   await page.getByRole('button', { name: 'Start the game' }).click();
+}
+
+/** Fool's mate between two players: White's g4 lets Black mate at once. */
+export async function playFoolsMate(page: Page): Promise<void> {
+  await startTwoPlayers(page);
+  await playMove(page, 'f2', 'f3');
+  await playMove(page, 'e7', 'e5');
+  await playMove(page, 'g2', 'g4');
+  await playMove(page, 'd8', 'h4');
+  await expect(page.getByRole('dialog')).toContainText('Checkmate.');
 }

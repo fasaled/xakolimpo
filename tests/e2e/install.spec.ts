@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { openFresh } from './helpers';
+import { openFresh, playFoolsMate } from './helpers';
 
 test.use({ locale: 'en-US' });
 
-test('on iOS the menu explains how to add the app to the home screen', async ({ page }, info) => {
+test('on iOS, Settings explains how to add the app to the home screen', async ({ page }, info) => {
   test.skip(info.project.name !== 'iphone-14', 'iOS only: other browsers have their own prompt');
   await openFresh(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: /Install the app/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Install on iPhone' });
   await expect(dialog).toContainText('Add to Home Screen');
@@ -23,8 +24,26 @@ test('outside Safari on iOS it asks to open the page in Safari', async ({ browse
   });
   const page = await context.newPage();
   await openFresh(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: /Install the app/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Install on iPhone' });
   await expect(dialog).toContainText('open this page in Safari');
   await expect(dialog.getByRole('button', { name: 'Copy link' })).toBeVisible();
+});
+
+test('installing is suggested once, on the menu after the first finished game', async ({ page }, info) => {
+  test.skip(info.project.name !== 'iphone-14', 'iOS only: the install prompt cannot be faked elsewhere');
+  test.setTimeout(90_000);
+  await openFresh(page);
+  // Never on the main menu by itself.
+  await expect(page.getByRole('button', { name: /Install/ })).toHaveCount(0);
+  await playFoolsMate(page);
+  await page.getByRole('button', { name: 'Back to menu' }).click();
+  const toast = page.getByRole('status').filter({ hasText: 'Install Xakolimpo' });
+  await expect(toast).toBeVisible();
+  await toast.getByRole('button', { name: 'Not now' }).click();
+  await expect(toast).toBeHidden();
+  await playFoolsMate(page);
+  await page.getByRole('button', { name: 'Back to menu' }).click();
+  await expect(page.getByText('Install Xakolimpo')).toHaveCount(0);
 });

@@ -173,4 +173,11 @@ describe('persistence', () => {
     expect(loaded.lastLevel).toBe(5);
     expect(loaded.levels[2]?.draws).toBe(1);
   });
+
+  it('remembers that installing was suggested', () => {
+    const p = new Persistence(new MemoryStore());
+    expect(p.loadProgress().installOffered).toBe(false);
+    p.saveProgress({ ...EMPTY_PROGRESS, installOffered: true });
+    expect(p.loadProgress().installOffered).toBe(true);
+  });
 });

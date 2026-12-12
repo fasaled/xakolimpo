@@ -229,6 +229,8 @@ export class AppController {
   updateAvailable = $state(false);
   /** How the app can be installed here: the browser's prompt, iOS instructions, or not at all. */
   installMode = $state<'prompt' | 'ios' | null>(null);
+  /** The one-time suggestion to install, shown on the menu after the first finished game. */
+  installSuggested = $state(false);
   offlineReady = $state(false);
   theme = $state<Theme>('light');
 
@@ -1046,6 +1048,7 @@ export class AppController {
     if (this.mode === 'remote' && this.remoteInfo)
       this.setFriends(setPendingGame(this.friends, this.remoteInfo.rivalKey, null));
     this.archiveGame(outcome);
+    this.suggestInstall();
     this.selected = null;
     this.refreshHighlights();
     this.view = buildView(this.game);
@@ -1706,7 +1709,23 @@ export class AppController {
     this.installPrompt = prompt;
   }
 
+  /**
+   * After the first finished game the player knows whether they like it: that is when installing
+   * is worth suggesting (it keeps Safari from erasing the games after a week away). Only once.
+   */
+  private suggestInstall(): void {
+    if (!this.installMode || this.progress.installOffered) return;
+    this.installSuggested = true;
+    this.progress = { ...this.progress, installOffered: true };
+    this.persistence.saveProgress(this.progress);
+  }
+
+  dismissInstall(): void {
+    this.installSuggested = false;
+  }
+
   async install(): Promise<void> {
+    this.installSuggested = false;
     if (this.installMode === 'ios') {
       this.openDialog('installIos', 'w');
       return;

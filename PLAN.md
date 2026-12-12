@@ -731,6 +731,26 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
 
 ## 9. Registro de iteraciones
 
+### v1.5.2 — Retoques del menú (2026-12-13)
+
+**Hecho**
+- Menú: fuera la nube que asomaba bajo la escalinata del templo, pegada a la ladera (estaba
+  desde la v0.3).
+- Menú en tema oscuro: las nubes toman un tono apagado del cielo de cada estilo y la nieve queda
+  clara (antes, con el `--surface` oscuro, eran manchas negras); el sol, un disco pardo sobre el
+  cielo de noche, pasa a ser una luna creciente clara.
+- Instalar sale del menú principal: va en Ajustes › Aplicación (solo si se puede instalar). Tras la
+  primera partida terminada, al volver al menú, una sugerencia única con «Instalar» y «Ahora no»
+  (`Progress.installOffered`). Motivo para instalar, sobre todo en iOS: Safari borra los datos de
+  una web (partidas, ajustes, caché offline) tras 7 días sin abrirla; las apps de la pantalla de
+  inicio no.
+- Tests: unidad de `installOffered`; e2e de instalar desde Ajustes y de la sugerencia única (iOS);
+  la auditoría de accesibilidad incluye la sugerencia.
+- Revisado con capturas del menú en claro y en oscuro, con los cuatro estilos.
+
+**Pendiente / conocido**
+- Nada.
+
 ### v1.5.1 — Piezas legibles en los botones de Cerámica (2026-12-12)
 
 **Hecho**

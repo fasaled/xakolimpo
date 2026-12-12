@@ -39,12 +39,6 @@
       <MenuGlyph kind="games" />
       <span>{c.t('menu.games')}<small>{c.t('menu.gamesHint')}</small></span>
     </button>
-    {#if c.installMode}
-      <button class="btn" onclick={() => void c.install()}>
-        <Icon name="install" />
-        <span>{c.t('menu.install')}<small>{c.t('menu.installHint')}</small></span>
-      </button>
-    {/if}
     <button class="btn" onclick={() => c.openDialog('settings', 'w')}>
       <Icon name="settings" />
       <span>{c.t('menu.settings')}</span>
