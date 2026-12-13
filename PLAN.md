@@ -700,8 +700,10 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
   como una persona. Se ajusta con partidas automáticas entre niveles, igual que la calibración
   del Elo.
 - Decidido (2026-12-08): en partidas con reloj no hay «Deshacer» contra el bot (ni «Pista», que
-  desde la v2.1 no existe en ninguna partida). Entre
-  dos personas se puede pausar desde el menú.
+  desde la v2.1 no existe en ninguna partida). El menú de la partida pausa el reloj, entre dos
+  personas en un móvil y, desde la v2.2, también contra el bot (decisión del usuario, 2026-12-14:
+  el menú decía «Partida en pausa» con el reloj en marcha, y «Volver al menú» ya lo paraba). Entre
+  dos móviles sigue en marcha, porque el otro juega: su menú dice «La partida sigue en marcha».
 
 ### Vista en perspectiva (v0.8)
 - Pedida por el usuario el 2026-12-08. **Contra el bot y en la partida entre dos dispositivos**

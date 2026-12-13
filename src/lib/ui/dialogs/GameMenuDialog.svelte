@@ -9,6 +9,8 @@
   /** Table mode: settings, restarting and leaving belong to the phone's owner (the bottom player). */
   const owner = $derived(!c.dialogFlipped);
   const winnerKey = $derived(c.resigningSide === 'w' ? 'over.blackWins' : 'over.whiteWins');
+  // The menu pauses the game, except between two devices: the other side plays on.
+  const status = $derived(over ? 'game.finished' : c.mode === 'remote' ? 'game.live' : 'game.paused');
 </script>
 
 <Modal
@@ -18,7 +20,7 @@
   onclose={() => (c.dialog = null)}
 >
   <div class="sheet">
-    <p class="eyebrow">{c.t(over ? 'game.finished' : 'game.paused')}</p>
+    <p class="eyebrow">{c.t(status)}</p>
     <h1 id="game-menu-title">
       {c.tableMode ? c.t('game.menuOf', { side: c.sideName(c.dialogSide) }) : c.t('game.menu')}
     </h1>

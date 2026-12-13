@@ -87,6 +87,24 @@ async function startTimedBotGame(page: Page): Promise<void> {
   await waitForPlies(page, 2);
 }
 
+test('against the bot the menu pauses the clock, as it says', async ({ page }) => {
+  await page.clock.install();
+  await openFresh(page);
+  await startTimedBotGame(page);
+  await playMove(page, 'd2', 'd4');
+  await waitForPlies(page, 4);
+  await page.clock.fastForward(10_000);
+  await expect(clockOf(page, 'You')).toHaveText('0:50');
+
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Game paused');
+  await page.clock.fastForward(30_000);
+  await page.getByRole('button', { name: 'Keep playing' }).click();
+  await expect(clockOf(page, 'You')).toHaveText('0:50');
+  await page.clock.fastForward(5_000);
+  await expect(clockOf(page, 'You')).toHaveText('0:45');
+});
+
 test('against the bot, the player whose time runs out loses', async ({ page }) => {
   await page.clock.install();
   await openFresh(page);

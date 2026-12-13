@@ -112,6 +112,8 @@ test('two devices pair, play, agree a draw and keep the connection for a rematch
 
   // Back in the menu the friend is still connected: one tap to their room.
   await a.getByRole('button', { name: 'Menu', exact: true }).click();
+  // The other side plays on: the menu does not claim a pause.
+  await expect(a.getByRole('dialog')).toContainText('The game is still on');
   await a.getByRole('button', { name: /^Back to menu/ }).click();
   await a.getByRole('button', { name: /^Two players/ }).click();
   await a.getByRole('button', { name: /^Play with Bea/ }).click();

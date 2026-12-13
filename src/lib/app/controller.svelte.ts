@@ -1856,13 +1856,13 @@ export class AppController {
 
   /**
    * Clocks run on the game screen, in view, while the game is on. Each side's first move is free
-   * (the clocks start once both have moved). In a two-player game an open menu pauses them;
-   * against the bot they keep running.
+   * (the clocks start once both have moved). An open menu pauses them, as leaving for the menu
+   * screen does; only between two devices do they keep running, as the other side plays on.
    */
   private get clockShouldRun(): boolean {
     if (!this.clock || this.screen !== 'game' || !this.visible || this.game.isOver) return false;
     if (this.game.history.length < 2) return false;
-    if (this.mode === 'local' && this.dialog !== null && this.dialog !== 'promotion') return false;
+    if (this.mode !== 'remote' && this.dialog !== null && this.dialog !== 'promotion') return false;
     // Held sideways the board is hidden; between two devices the other clock cannot be stopped.
     if (this.sideways && this.mode !== 'remote') return false;
     // Between two devices both clocks stop while the connection is down.
