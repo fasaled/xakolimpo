@@ -14,6 +14,7 @@ Every visual and sound asset in Xakolimpo is original and made for this project,
 | App icon (winged-horse knight on a marble plinth with a Greek key) | `assets/icon.svg` → `static/*.png` (`npm run icons`) | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
 | Launch screen (the app icon's knight alone, on the app's light or dark background) | `assets/splash.svg` → `static/apple-splash-*.png` (`npm run icons`) | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
 | Favicon (the app icon without its Greek key; lighter rim on dark browser chrome) | `static/favicon.svg` | Hand-drawn SVG | Xakolimpo contributors | CC BY-SA 4.0 |
+| Share image for link previews (wordmark, headline and two real screenshots of the app) | `static/og-image.jpg` (`npm run og`, `scripts/og-image.mjs`) | Generated from the app's own screens, icon and fonts | Xakolimpo contributors | CC BY-SA 4.0 |
 | iOS launch screens | `static/apple-splash-*.png` | Generated from the app icon | Xakolimpo contributors | CC BY-SA 4.0 |
 | Sound effects (move, capture, check, lyre chords) | `src/lib/audio/sfx.ts` | Synthesised at runtime with Web Audio | Xakolimpo contributors | CC BY-SA 4.0 (design), GPL-3.0 (code) |
 | Fonts | `@fontsource/*` | Third party | See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | SIL OFL 1.1 |

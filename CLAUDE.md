@@ -12,7 +12,7 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
   Privacidad, y sin enviar nada con Global Privacy Control o Do Not Track. La URL sale sin hash
   (ahí van las invitaciones) ni consulta salvo `utm_*`. Nada de eventos propios ni otros rastreadores.
 - El motor de ajedrez corre siempre en un Web Worker; nunca bloquear el hilo principal.
-- Debe funcionar offline tras la primera carga y desplegarse en cualquier hosting estático, sin cabeceras ni reglas de servidor (⇒ nada de `SharedArrayBuffer`). Desde la v2.0 es una app SvelteKit con `adapter-static`: cada pantalla se prerenderiza como `pantalla/index.html` (`trailingSlash: 'always'`), `404.html` arranca la app para cualquier otra dirección y la build va a la raíz del dominio; para una subruta, `BASE_PATH=/subruta npm run build`.
+- Debe funcionar offline tras la primera carga y desplegarse en cualquier hosting estático, sin cabeceras ni reglas de servidor (⇒ nada de `SharedArrayBuffer`). Desde la v2.0 es una app SvelteKit con `adapter-static`: cada pantalla se prerenderiza como `pantalla/index.html` (`trailingSlash: 'always'`), `404.html` arranca la app para cualquier otra dirección y la build va a la raíz del dominio; para una subruta, `BASE_PATH=/subruta npm run build`. Las direcciones absolutas (canonical, sitemap, Open Graph) usan `https://xakolimpo.fasl.dev`; otra dirección, con `SITE_URL=https://… npm run build`.
 - Una partida en curso nunca se pierde: persistir tras cada jugada; las actualizaciones de la PWA solo se aplican por acción del usuario.
 - Legibilidad de las piezas por encima de la ambientación.
 - Todo texto visible pasa por el módulo i18n (`es` y `en`); nada de cadenas sueltas en componentes.
@@ -24,7 +24,10 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 ## Código
 - TypeScript estricto. Idioma del código, identificadores, comentarios y commits: **inglés**. Documentación de proyecto (`PLAN.md`, este fichero) en español; README en inglés con sección en español.
 - `src/lib/core` no importa nada de DOM ni Svelte. La lógica de reglas pasa siempre por `GameState`, nunca por chess.js directamente desde fuera de `core/`.
-- Estructura SvelteKit (v2.0): `src/lib` (`core`, `engine`, `net`, `audio`, `app`, `ui`, `pwa`) y `src/routes`, una ruta por pantalla.
+- Estructura SvelteKit (v2.0): `src/lib` (`core`, `engine`, `net`, `audio`, `app`, `ui`, `pwa`, `seo`) y `src/routes`, una ruta por pantalla.
+  Las pantallas de la app van en el grupo `src/routes/(app)` (sin SSR); la raíz queda para las páginas de
+  contenido con SSR (v2.3) y los ficheros para rastreadores. Lo que leen buscadores y agentes de cada
+  pantalla lo escribe `src/hooks.server.ts` al prerenderizar, desde `src/lib/seo` (`PLAN.md` §7 quater).
   Desde las rutas se importa con subpath imports y extensión (`#lib/core/game.ts`); dentro de `src/lib`,
   rutas relativas. Solo `src/lib/app` y `src/lib/pwa` (y las rutas) usan módulos `$app/*`.
 - Navegación: el controlador decide la pantalla al instante (`AppController.go`) y el `Router` la

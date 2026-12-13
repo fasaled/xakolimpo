@@ -68,7 +68,7 @@ npx playwright install chromium   # once
 npm run check                     # licences, lint, typecheck, unit tests, build and mobile e2e tests
 ```
 
-`dist/` is a plain static site, with no special headers or server rules: every screen is prerendered as `screen/index.html`, and `404.html` boots the app for any other address. It is built for the root of a domain; for a sub-path, build with `BASE_PATH=/sub-path npm run build`.
+`dist/` is a plain static site, with no special headers or server rules: every screen is prerendered as `screen/index.html`, and `404.html` boots the app for any other address. It is built for the root of a domain; for a sub-path, build with `BASE_PATH=/sub-path npm run build`. Canonical links, the sitemap and link previews name `https://xakolimpo.fasl.dev`; for another address, build with `SITE_URL=https://example.org npm run build`.
 
 The code lives in `src/lib` (`core` holds the rules and data, with no DOM; `engine` the bot; `net` play between devices; `app` the state and navigation; `ui` the components) and `src/routes` (one page per screen).
 

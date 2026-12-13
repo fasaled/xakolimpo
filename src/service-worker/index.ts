@@ -14,16 +14,17 @@ const CACHE = `${PREFIX}${version}`;
 const scope = new URL(self.registration.scope);
 const url = (path: string) => new URL(path.replace(/^\//, ''), scope).pathname;
 
-/** The app shell: every prerendered screen is the same empty page that boots the app. */
+/** The app shell: the home page, which boots the app at any address it is given. */
 const SHELL = url('/');
 
 const PRECACHE = [
   ...immutable.map((f) => f.path),
-  // iOS reads launch screens at install time, and the worker that retires 1.x's (static/sw.js)
-  // only runs on phones still on 1.x: no need to keep them.
+  // iOS reads launch screens at install time, the worker that retires 1.x's (static/sw.js) only
+  // runs on phones still on 1.x, and the picture for shared links is for other sites to fetch:
+  // no need to keep them.
   ...assets
     .map((f) => f.path)
-    .filter((path) => !path.includes('apple-splash-') && !/(^|\/)sw\.js$/.test(path)),
+    .filter((path) => !path.includes('apple-splash-') && !/(^|\/)(sw\.js|og-image\.jpg)$/.test(path)),
   ...prerendered.map((f) => f.path),
   // SvelteKit asks for it when the app comes back into view. Kept with the version it belongs to,
   // it answers offline and never prompts a reload behind the player's back.

@@ -16,12 +16,20 @@
   import { watchInstall } from '#lib/pwa/install.ts';
   import { registerServiceWorker } from '#lib/pwa/register.ts';
   import AppShell from '#lib/ui/AppShell.svelte';
+  import { pageTitle } from '#lib/seo/site.ts';
 
   let { children }: { children: Snippet } = $props();
 
   const router = new Router();
   const controller = setController(new AppController(browserStorage(), router));
   document.documentElement.lang = controller.locale;
+  // The home page's introduction, for crawlers and the moment before the app starts
+  // (src/lib/seo/head.ts), gives way to the app.
+  document.getElementById('intro')?.remove();
+  // The tab's title follows the screen, in the player's language.
+  $effect(() => {
+    document.title = pageTitle(controller.screen, controller.locale);
+  });
 
   /** The first screen waits until the app has settled where it opened (it may redirect). */
   let arrived = $state(false);

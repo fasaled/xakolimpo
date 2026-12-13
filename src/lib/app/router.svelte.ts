@@ -1,6 +1,5 @@
 import { goto, type AfterNavigate } from '$app/navigation';
 import { resolve } from '$app/paths';
-import type { RouteIdWithSearchOrHash } from '$app/types';
 import { page } from '$app/state';
 import { historyMove, SCREEN_ROUTE, ScreenHistory, screenOfRoute, type Screen } from './navigation';
 
@@ -27,7 +26,7 @@ export class Router implements Navigator {
   private replacing = false;
 
   get home(): string {
-    return location.origin + resolve('/');
+    return location.origin + resolve('/(app)');
   }
 
   async go(to: Screen, { query = {}, replace = false }: GoOptions = {}): Promise<void> {
@@ -43,7 +42,10 @@ export class Router implements Navigator {
       return;
     }
     this.replacing = move === 'replace';
-    await goto(resolve(`${SCREEN_ROUTE[to]}${search}` as RouteIdWithSearchOrHash), {
+    // The address is resolve()d; only its query is appended. (resolve() takes the query too, but
+    // its types refuse a route that is one of several, as SCREEN_ROUTE[to] is.)
+    // eslint-disable-next-line svelte/no-navigation-without-resolve
+    await goto(`${resolve(SCREEN_ROUTE[to])}${search}`, {
       replace: this.replacing,
     });
   }

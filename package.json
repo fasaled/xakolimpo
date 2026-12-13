@@ -26,6 +26,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "icons": "pwa-assets-generator && node scripts/launch-assets.mjs",
+    "og": "npm run engine:sync && node scripts/og-image.mjs",
     "licenses:check": "node scripts/check-licenses.mjs",
     "check": "npm run licenses:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e",
     "calibrate": "vitest run --config vitest.calibrate.config.ts",

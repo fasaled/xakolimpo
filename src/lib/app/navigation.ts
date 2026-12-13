@@ -6,16 +6,16 @@
 
 export type Screen = 'menu' | 'setup' | 'game' | 'games' | 'review' | 'pair' | 'friends' | 'editor';
 
-/** The route of each screen (a SvelteKit route id under src/routes). */
+/** The route of each screen: its SvelteKit route id, in the (app) group under src/routes. */
 export const SCREEN_ROUTE = {
-  menu: '/',
-  setup: '/setup',
-  game: '/play',
-  games: '/games',
-  review: '/games/review',
-  pair: '/pair',
-  friends: '/friends',
-  editor: '/editor',
+  menu: '/(app)',
+  setup: '/(app)/setup',
+  game: '/(app)/play',
+  games: '/(app)/games',
+  review: '/(app)/games/review',
+  pair: '/(app)/pair',
+  friends: '/(app)/friends',
+  editor: '/(app)/editor',
 } as const satisfies Record<Screen, string>;
 
 export type ScreenRoute = (typeof SCREEN_ROUTE)[Screen];
@@ -30,6 +30,12 @@ const BY_ROUTE = new Map<string, Screen>(
 /** The screen a route shows, or null for an address the app does not have. */
 export function screenOfRoute(routeId: string | null | undefined): Screen | null {
   return (routeId && BY_ROUTE.get(routeId)) || null;
+}
+
+/** The address of a route id, from the base path: groups are not part of it (`/(app)` is `/`). */
+export function routePath(routeId: string): string {
+  const path = routeId.replace(/\/\([^)]+\)/g, '');
+  return path ? `${path}/` : '/';
 }
 
 /** How deep each screen sits: the slide between two screens goes forwards or back by it. */

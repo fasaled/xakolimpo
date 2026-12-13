@@ -4,6 +4,22 @@
  */
 const es = {
   'app.tagline': 'Ajedrez en el Olimpo',
+
+  // What search engines, link previews and AI agents read (PLAN.md §7 quater).
+  'seo.home.title': 'Ajedrez sin internet con rivales del Olimpo · Xakolimpo',
+  'seo.home.description':
+    'Ajedrez gratis en el navegador que funciona sin conexión: diez rivales, del Mortal a Zeus, o un amigo en tu móvil o en dos. Sin anuncios ni registro.',
+  'seo.home.headline': 'Ajedrez sin internet con rivales del Olimpo',
+  'seo.feature.bots':
+    'Diez rivales de la mitología griega, del Mortal a Zeus, para empezar desde cero e ir subiendo.',
+  'seo.feature.friends':
+    'Dos jugadores en un móvil, cara a cara, o cada uno en el suyo por la wifi, sin internet.',
+  'seo.feature.offline': 'Funciona sin conexión y se instala desde el navegador, en Android y en iPhone.',
+  'seo.feature.free': 'Gratis, sin anuncios, sin cuenta y de código abierto.',
+  'seo.keywords':
+    'ajedrez sin internet, ajedrez offline, ajedrez contra la máquina, ajedrez para dos, ajedrez entre dos móviles, ajedrez sin anuncios, ajedrez para principiantes, mitología griega',
+  'seo.imageAlt': 'Xakolimpo: el menú con un templo dórico en el Olimpo y una partida en perspectiva',
+  'seo.title.game': 'Partida',
   'menu.continue': 'Continuar partida',
   'menu.vsBot': 'Jugar contra el bot',
   'menu.vsHuman': 'Dos jugadores',
@@ -493,6 +509,21 @@ export type Locale = 'es' | 'en';
 
 const en: Record<MessageKey, string> = {
   'app.tagline': 'Chess on Olympus',
+
+  'seo.home.title': 'Offline chess with rivals from Mount Olympus · Xakolimpo',
+  'seo.home.description':
+    'Free chess in your browser that works offline: ten opponents, from Mortal to Zeus, or a friend on your phone or on two. No ads, no sign-up.',
+  'seo.home.headline': 'Offline chess with rivals from Mount Olympus',
+  'seo.feature.bots':
+    'Ten opponents from Greek mythology, from Mortal to Zeus, to start from scratch and climb.',
+  'seo.feature.friends':
+    'Two players on one phone, face to face, or each on their own over wifi, without internet.',
+  'seo.feature.offline': 'Works offline and installs from the browser, on Android and iPhone.',
+  'seo.feature.free': 'Free, no ads, no account and open source.',
+  'seo.keywords':
+    'offline chess, chess without internet, chess against the computer, two player chess, local multiplayer chess, chess without ads, chess for beginners, Greek mythology',
+  'seo.imageAlt': 'Xakolimpo: the menu with a Doric temple on Mount Olympus and a game in perspective',
+  'seo.title.game': 'Game',
   'menu.continue': 'Continue game',
   'menu.vsBot': 'Play the bot',
   'menu.vsHuman': 'Two players',

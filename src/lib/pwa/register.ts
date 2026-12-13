@@ -17,7 +17,7 @@ export function registerServiceWorker(controller: AppController): void {
   const updating = sw.controller !== null && !retiring(sw.controller);
 
   void sw
-    .register(`${resolve('/')}service-worker.js`, { type: 'module' })
+    .register(`${resolve('/(app)')}service-worker.js`, { type: 'module' })
     .then((registration) => {
       const offer = (waiting: ServiceWorker) =>
         controller.setUpdateHandler(() => {

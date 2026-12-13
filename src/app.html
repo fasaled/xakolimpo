@@ -3,10 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta
-      name="description"
-      content="Ajedrez en el Olimpo. Juega sin conexión contra los dioses o contra un amigo."
-    />
     <meta name="theme-color" content="#f4f0e8" />
     <meta name="color-scheme" content="light dark" />
     <meta name="referrer" content="no-referrer" />
@@ -109,11 +105,82 @@
       href="%sveltekit.assets%/apple-splash-dark-1640x2360.png"
     />
     <!-- /launch screens -->
-    <title>Xakolimpo</title>
+    <!-- Title, description, indexing, link previews and structured data of each page:
+         written in by src/hooks.server.ts as the site is prerendered. -->
+    %xakolimpo.head%
+    <style>
+      /* The home page's introduction (src/lib/seo/head.ts), seen while the app starts. */
+      .intro {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 20px;
+        max-inline-size: 30rem;
+        margin-inline: auto;
+        padding: 24px;
+        background: #f4f0e8;
+        color: #1b2b34;
+        font:
+          1rem/1.4 system-ui,
+          sans-serif;
+      }
+      .intro h1 {
+        margin: 0;
+        font:
+          700 2.4rem/1.05 Georgia,
+          serif;
+        letter-spacing: 0.04em;
+      }
+      .intro h1 span {
+        display: block;
+        margin-block-start: 8px;
+        font:
+          400 1.05rem/1.3 system-ui,
+          sans-serif;
+        letter-spacing: 0;
+        color: #615a4e;
+      }
+      .intro ul {
+        margin: 0;
+        padding-inline-start: 1.2em;
+        display: grid;
+        gap: 6px;
+        color: #615a4e;
+        font-size: 0.95rem;
+      }
+      /* Over the introduction, at the foot of the screen. */
+      .noscript {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 1;
+        margin: 0;
+        padding: 16px 24px calc(16px + env(safe-area-inset-bottom));
+        text-align: center;
+        font:
+          700 0.95rem/1.3 system-ui,
+          sans-serif;
+        background: #1b2b34;
+        color: #f4f0e8;
+      }
+      @media (prefers-color-scheme: dark) {
+        .intro {
+          background: #161412;
+          color: #ede7dc;
+        }
+        .intro h1 span,
+        .intro ul {
+          color: #b4aa99;
+        }
+      }
+    </style>
     %sveltekit.head%
   </head>
   <body>
+    %xakolimpo.intro%
     <div id="app">%sveltekit.body%</div>
-    <noscript>Xakolimpo necesita JavaScript. / Xakolimpo needs JavaScript.</noscript>
+    <noscript>
+      <p class="noscript">Xakolimpo necesita JavaScript. / Xakolimpo needs JavaScript.</p>
+    </noscript>
   </body>
 </html>

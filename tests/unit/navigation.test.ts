@@ -3,6 +3,7 @@ import {
   historyMove,
   SCREEN_ROUTE,
   ScreenHistory,
+  routePath,
   screenOfRoute,
   slideDirection,
   type Screen,
@@ -15,9 +16,16 @@ describe('screen routes', () => {
     for (const [screen, route] of Object.entries(SCREEN_ROUTE)) expect(screenOfRoute(route)).toBe(screen);
   });
 
+  it('writes the address of a route without its group, ending in a slash', () => {
+    expect(routePath(SCREEN_ROUTE.menu)).toBe('/');
+    expect(routePath(SCREEN_ROUTE.setup)).toBe('/setup/');
+    expect(routePath(SCREEN_ROUTE.review)).toBe('/games/review/');
+  });
+
   it('knows no screen for an unknown route', () => {
     expect(screenOfRoute(null)).toBeNull();
     expect(screenOfRoute('/nowhere')).toBeNull();
+    expect(screenOfRoute('/setup')).toBeNull();
   });
 });
 

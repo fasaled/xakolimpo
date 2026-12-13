@@ -39,11 +39,15 @@ sustituyó por SVG/HTML plano en la v0.3 (§4 quater).
 
 ```
 src/
-  app.html         # plantilla: metadatos, iconos y pantallas de arranque de iOS
-  routes/          # una ruta por pantalla, prerenderizada como pantalla/index.html (ssr = false)
-    +layout.svelte #   arranque: crea el controlador, lo pone en contexto, sigue la navegación
-    +page.svelte   #   menú (/)            setup/  play/  games/  games/review/?game=  pair/
-    +error.svelte  #   dirección desconocida ⇒ menú           friends/  editor/
+  app.html         # plantilla: iconos, pantallas de arranque de iOS y marcadores del <head> SEO
+  hooks.server.ts  # al prerenderizar, escribe en cada página lo que leen buscadores y agentes
+  routes/
+    (app)/         # una ruta por pantalla, prerenderizada como pantalla/index.html (ssr = false)
+      +layout.svelte # arranque: crea el controlador, lo pone en contexto, sigue la navegación
+      +page.svelte   # menú (/)            setup/  play/  games/  games/review/?game=  pair/
+                     #                     friends/  editor/
+    +error.svelte  # dirección desconocida ⇒ menú
+    robots.txt/  sitemap.xml/  llms.txt/   # ficheros para rastreadores, prerenderizados
   service-worker/  # precache por versión, offline completo; actualiza cuando el jugador quiere
   lib/
     core/          # lógica pura, sin DOM ni Svelte: reglas (GameState), reloj, niveles, ajustes,
@@ -54,6 +58,7 @@ src/
     app/           # estado de la app: AppController, navegación (Router + reglas del historial),
                    #   sesión remota, historial, analíticas
     pwa/           # registro del service worker e instalación
+    seo/           # metadatos, datos estructurados y ficheros para rastreadores (puro, con tests)
     ui/            # componentes, diálogos, estilos y AppShell (lo que está sobre toda pantalla)
 static/            # ficheros tal cual: iconos, manifest, motor (copiado de node_modules), licencias
 tests/             # unit (vitest) y e2e (playwright, Pixel 7 y iPhone)
@@ -572,12 +577,13 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   lámpara de aceite encendida en la cornisa. Cada parte que se mueve es una capa propia (un
   `<svg>` apilado) movida solo con `translate`, `opacity` o `transform`: la anima el compositor
   sin repintar el dibujo.
-- **v2.2 — Base indexable** (decidido el 2026-12-13, §7 quater). Grupos de rutas `(site)`
-  con SSR prerenderizado y `(app)` sin SSR; HTML real en `/`; metadatos por página
-  (`Seo.svelte`: título, descripción, `canonical`, `hreflang`, Open Graph con imagen por página);
-  `sitemap.xml`, `robots.txt` con rastreadores de IA, `noindex` en las pantallas de estado,
-  JSON-LD y `llms.txt`. Sin cambios visibles en la app. Tests e2e que comprueban el HTML
-  prerenderizado de cada página (título, `h1`, JSON-LD válido, `noindex` donde toca).
+- **v2.2 — Base indexable** (decidido el 2026-12-13, §7 quater, en curso). Pantallas en el grupo
+  `(app)` sin SSR y la raíz libre para las páginas con SSR; el `<head>` de cada página lo escribe
+  `src/hooks.server.ts` al prerenderizar (título, descripción, `canonical`, `noindex` en las
+  pantallas de estado, Open Graph con imagen, JSON-LD) y la principal lleva una introducción en
+  HTML; `sitemap.xml`, `robots.txt` y `llms.txt` prerenderizados. Sin cambios visibles en la app
+  salvo el título de la pestaña, que sigue a la pantalla. Tests unitarios y e2e del HTML
+  prerenderizado de cada página.
 - **v2.3 — Contenido** (§7 quater): páginas de los grupos A (dos dispositivos sin
   internet), B (sin conexión) y C (sin anuncios, sin cuenta, código abierto), y preguntas
   frecuentes, en `es` y `en`.
@@ -871,28 +877,52 @@ ajedrez temático.
    contenido van en ficheros por idioma tipados, con las dos versiones obligatorias. Si se usa
    mdsvex, antes se comprueba su licencia y va a `THIRD_PARTY_NOTICES.md`.
 
-### Base técnica (v2.2)
+### Base técnica (v2.2, hecha así)
 
-- **Grupos de rutas**: `(site)` con `ssr = true` y prerender (HTML real sin depender de JS) y
-  `(app)` con `ssr = false` como hasta ahora. El `AppController` (que toca `document`) se crea solo
-  en el layout de `(app)`. Sin cambios visibles.
-- **Metadatos por página** (`Seo.svelte`): título y descripción propios con la palabra descriptiva
-  delante de la marca («Ajedrez sin internet para dos móviles · Xakolimpo»), `canonical`,
-  `hreflang` (`es`, `en`, `x-default`), Open Graph y Twitter con imagen de 1200×630 por página
-  generada en la build (asset original, en `ASSETS.md`).
-- **Indexación**: `sitemap.xml` como endpoint prerenderizado; `robots.txt` con `Sitemap:` y los
-  rastreadores de IA; `noindex` por `<meta>` (sin cabeceras en hosting estático) en `/play/`,
-  `/pair/`, `/games/`, `/games/review/`, `/friends/` y `/setup/`, que quedan fuera del sitemap.
-  Las invitaciones viajan en el hash: nunca se indexan.
-- **JSON-LD**: `WebApplication`/`VideoGame` (gratis, `operatingSystem: "Any"`, idiomas, licencia
-  GPL, autor, `sameAs` al repositorio, `genre`/`keywords` con la temática griega), `WebSite`,
-  `Person` y `FAQPage` en las preguntas frecuentes (Google ya no da resultado enriquecido de FAQ a
-  sitios así, pero los agentes lo leen). El JSON-LD no se ejecuta: la CSP no lo bloquea.
+- **Grupos de rutas**: las pantallas pasan a `src/routes/(app)`, con su layout (crea el
+  `AppController`, que toca `document`) y `ssr = false`. La raíz solo prerenderiza y fija
+  `trailingSlash`; ahí irán las páginas de contenido con SSR (v2.3). Las URL no cambian. Las
+  pantallas se nombran por su id de ruta con el grupo (`/(app)/setup`, `SCREEN_ROUTE`), que es lo
+  que acepta `resolve` en SvelteKit 3 (ya no exporta `base`). Una dirección desconocida cae en el
+  `+error.svelte` de la raíz, fuera del layout de la app, que la manda al menú (`goto`).
+- **El `<head>` lo escribe `src/hooks.server.ts`** al prerenderizar (`transformPageChunk` sobre
+  los marcadores `%xakolimpo.head%` y `%xakolimpo.intro%` de `app.html`), desde un registro único
+  en `src/lib/seo` (puro, con tests). Descartado `Seo.svelte`: sin SSR, un `<svelte:head>` nunca
+  llega al HTML que leen los rastreadores. En el navegador, el layout de la app mantiene
+  `document.title` según la pantalla y el idioma.
+- **Metadatos**: título propio por pantalla con la palabra descriptiva delante de la marca
+  (menú: «Ajedrez sin internet con rivales del Olimpo · Xakolimpo»; el resto, su encabezado:
+  «Elige rival · Xakolimpo»), descripción, `canonical` (solo en las indexables), Open Graph y
+  `twitter:card`. Textos en el módulo i18n (`seo.*`, `es` y `en`); lo prerenderizado va en español
+  (`x-default`). `hreflang` llega con las páginas en inglés (v2.3), que aún no existen.
+- **Introducción en HTML** en la página principal: `h1` («Xakolimpo» y el titular) y las cuatro
+  ventajas en una lista. La leen los rastreadores sin JS; las personas la ven el instante que tarda
+  en arrancar la app, que la quita del DOM al empezar (nada oculto: no es texto escondido). Con JS
+  desactivado, el aviso «necesita JavaScript» va al pie, por encima.
+- **Indexación**: `robots.txt`, `sitemap.xml` y `llms.txt` como endpoints prerenderizados
+  (`src/routes/*/+server.ts`, `trailingSlash = 'never'`); `robots.txt` deja entrar a todos y nombra
+  los de IA (también los de entrenamiento) y el sitemap. `noindex` por `<meta>` en `/setup/`,
+  `/play/`, `/games/`, `/games/review/`, `/pair/`, `/friends/`, `/editor/` y `404.html`, fuera del
+  sitemap. Las invitaciones viajan en el hash: nunca se indexan.
+- **Dirección absoluta**: `paths.origin` de SvelteKit con `https://xakolimpo.fasl.dev`
+  (`src/lib/seo/origin.ts`); otra dirección, con `SITE_URL` al compilar. El prerender sigue también
+  los enlaces absolutos: si falta la imagen para compartir, la build falla.
+- **JSON-LD** (solo en la principal): `WebSite`, la app como `WebApplication` + `VideoGame` (gratis,
+  `operatingSystem: "Any"`, 1–2 jugadores, idiomas, versión, licencia GPL, `featureList`,
+  `keywords` con la temática griega) y `SoftwareSourceCode` con el repositorio (`targetProduct`),
+  en lugar de `sameAs`, que diría que el repositorio *es* la app. Sin valoraciones ni cifras que no
+  existen. Autor: `Person` solo con `url` (fasl.dev); el nombre, si el usuario lo quiere publicar.
+  `FAQPage`, con las preguntas frecuentes (v2.3). El JSON-LD no se ejecuta: la CSP no lo bloquea.
+- **Imagen para compartir**: `static/og-image.jpg` (1200×630, ~120 KB en JPEG), hecha por
+  `npm run og` (`scripts/og-image.mjs`): levanta la app con Vite, captura el menú y una partida
+  reales en español y los compone con el icono, la marca y el titular. Una por página llegará con
+  las páginas de contenido. El service worker no la precachea.
 - **Agentes de IA**: lo que pesa es HTML semántico servido sin JS, datos estructurados, hechos
-  verificables y menciones en otros sitios. `llms.txt` como complemento barato, sin esperar mucho:
-  Google dice que no influye y un estudio de Ahrefs (2026) vio que el 97 % no recibe peticiones.
+  verificables y menciones en otros sitios. `llms.txt` (en inglés, con resumen en español; los
+  rivales salen del diccionario de la app) como complemento barato, sin esperar mucho: Google dice
+  que no influye y un estudio de Ahrefs (2026) vio que el 97 % no recibe peticiones.
 - **Bing Webmaster Tools** (importado desde Search Console): alimenta Copilot y buena parte de la
-  búsqueda de ChatGPT. Sin código.
+  búsqueda de ChatGPT. Sin código; tras desplegar, enviar el sitemap en las dos consolas.
 
 ### Contenido (v2.3 y v2.4)
 
