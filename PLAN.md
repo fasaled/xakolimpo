@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v2.1.0 cerrada (2026-12-13): sin pista, analítica con el paquete oficial de Vercel y los móviles con la v1.x pasan a la v2, sobre la v2.0 (SvelteKit con una ruta por pantalla). Siguiente: SEO y descubrimiento (§7 quater, v2.2–v2.4).
+> Estado: **VALIDADO** (2026-12-07). v2.2.0 cerrada (2026-12-14): base indexable para buscadores y agentes de IA (`<head>` y JSON-LD prerenderizados, introducción en HTML, `sitemap.xml`, `robots.txt`, `llms.txt`, imagen para compartir), sobre la v2.1.0. Siguiente: páginas de contenido (§7 quater, v2.3).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -577,7 +577,7 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   lámpara de aceite encendida en la cornisa. Cada parte que se mueve es una capa propia (un
   `<svg>` apilado) movida solo con `translate`, `opacity` o `transform`: la anima el compositor
   sin repintar el dibujo.
-- **v2.2 — Base indexable** (decidido el 2026-12-13, §7 quater, en curso). Pantallas en el grupo
+- **v2.2 — Base indexable** (decidido el 2026-12-13, §7 quater, hecha en la v2.2.0). Pantallas en el grupo
   `(app)` sin SSR y la raíz libre para las páginas con SSR; el `<head>` de cada página lo escribe
   `src/hooks.server.ts` al prerenderizar (título, descripción, `canonical`, `noindex` en las
   pantallas de estado, Open Graph con imagen, JSON-LD) y la principal lleva una introducción en
@@ -1013,6 +1013,41 @@ recomiendan los agentes.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v2.2.0 — Base indexable (2026-12-14)
+
+Versión en varios commits: la estrategia de SEO y descubrimiento (§7 quater), la base técnica para
+buscadores y agentes de IA y los arreglos de la tercera revisión funcional del día. Cerrada con
+`chore(release): v2.2.0` y su etiqueta.
+
+**Hecho**
+- **Estrategia** (§7 quater, decisiones del usuario): grupos de búsquedas A–G sin pelear por
+  «ajedrez», con los dioses griegos (F) como acompañamiento; `/` sigue siendo la app; contenido en
+  `/es/…` y `/en/…`; todos los rastreadores de IA admitidos; excepción de i18n para los textos
+  largos (CLAUDE.md).
+- **Base indexable** (§7, v2.2): pantallas en el grupo `(app)` sin SSR; `src/hooks.server.ts`
+  escribe al prerenderizar el `<head>` de cada página desde `src/lib/seo` (título, descripción,
+  `canonical`, `noindex` en las pantallas de estado, Open Graph, Twitter, JSON-LD con WebSite,
+  WebApplication + VideoGame y SoftwareSourceCode) y la introducción en HTML de la principal.
+  `robots.txt`, `sitemap.xml` y `llms.txt` prerenderizados con direcciones absolutas
+  (`SITE_URL`). Imagen para compartir de 1200×630 hecha con `npm run og` a partir de capturas
+  reales, fuera del precache. El título de la pestaña sigue a la pantalla. Tests unitarios y e2e
+  del HTML servido.
+- **Arreglos de la revisión** (informe local `2026-12-13-c`):
+  - Contra el bot, el menú de la partida pausa el reloj, como dice su cabecera; entre dos
+    móviles sigue corriendo y lo dice («La partida sigue en marcha») (§7 bis).
+  - Atrás justo a mitad del deslizamiento ya no deja la pantalla vieja bajo la dirección nueva:
+    la navegación espera a que acabe la transición en curso.
+  - La introducción usa las fuentes de la marca y la caja del menú, con el título donde lo
+    pondrá el menú, y con letra grande en 360 px se desplaza en vez de cortarse.
+
+**Pendiente / conocido**
+- Tras desplegar: dar de alta el sitemap en Search Console y en Bing Webmaster Tools.
+- La introducción sigue los colores del sistema, no el tema «Automática» por la hora: de noche con
+  el sistema en claro se ve un instante en crema. Alternativa abierta: mostrarla solo si la app
+  tarda.
+- JSON-LD: el autor va solo con la URL; falta decidir el nombre.
+- Las capturas del README son anteriores a la v2.1 (aún se ve «Pista»).
 
 ### v2.1.0 — Sin pista y analítica estándar (2026-12-13)
 
