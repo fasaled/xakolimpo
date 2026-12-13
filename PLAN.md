@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v2.0.0 en curso (desde el 2026-12-13): la app ya está en SvelteKit, con una ruta por pantalla; bots sin Elo e iguales en cualquier dispositivo y fondos vivos.
+> Estado: **VALIDADO** (2026-12-07). v2.0.0 cerrada (2026-12-13): SvelteKit con una ruta por pantalla, bots sin Elo e iguales en cualquier dispositivo, fondos vivos y dos pasadas de revisión funcional.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -832,10 +832,10 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
 
 ## 9. Registro de iteraciones
 
-### v2.0.0 — en curso (desde el 2026-12-13)
+### v2.0.0 — Una ruta por pantalla (2026-12-13)
 
 Versión mayor en varios commits (decisión del usuario): la migración a SvelteKit primero, luego
-otros cambios. Se etiqueta al cerrarla.
+otros cambios, cerrada con `chore(release): v2.0.0` y su etiqueta.
 
 **Hecho**
 - SvelteKit 3.5 con `adapter-static` (§2, §3, §7 v2.0): configuración en `vite.config.ts` (ya no
