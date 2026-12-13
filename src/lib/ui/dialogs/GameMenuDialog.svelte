@@ -18,15 +18,23 @@
   onclose={() => (c.dialog = null)}
 >
   <div class="sheet">
-    <p class="eyebrow">{c.t('game.paused')}</p>
+    <p class="eyebrow">{c.t(over ? 'game.finished' : 'game.paused')}</p>
     <h1 id="game-menu-title">
       {c.tableMode ? c.t('game.menuOf', { side: c.sideName(c.dialogSide) }) : c.t('game.menu')}
     </h1>
     <div class="actions">
-      <!-- svelte-ignore a11y_autofocus -->
-      <button class="btn primary" autofocus onclick={() => (c.dialog = null)}>
-        <MenuGlyph kind="continue" /><span>{c.t('game.resume')}</span>
-      </button>
+      {#if over}
+        <!-- A finished game is not paused: the way back is to its result (review, play again). -->
+        <!-- svelte-ignore a11y_autofocus -->
+        <button class="btn primary" autofocus onclick={() => c.openDialog('gameOver')}>
+          <MenuGlyph kind="continue" /><span>{c.t('game.showResult')}</span>
+        </button>
+      {:else}
+        <!-- svelte-ignore a11y_autofocus -->
+        <button class="btn primary" autofocus onclick={() => (c.dialog = null)}>
+          <MenuGlyph kind="continue" /><span>{c.t('game.resume')}</span>
+        </button>
+      {/if}
       {#if c.tableMode}
         <button class="btn" disabled={!c.canUndo || over} onclick={() => c.undo()}>
           <Icon name="undo" />
@@ -83,7 +91,10 @@
       {/if}
       {#if owner}
         <button class="btn" onclick={() => c.goToMenu()}>
-          <Icon name="exit" /><span>{c.t('game.exit')}<small>{c.t('game.exitHint')}</small></span>
+          <Icon name="exit" />
+          <span>
+            {c.t('game.exit')}{#if !over}<small>{c.t('game.exitHint')}</small>{/if}
+          </span>
         </button>
       {/if}
     </div>

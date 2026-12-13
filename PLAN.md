@@ -876,6 +876,10 @@ otros cambios. Se etiqueta al cerrarla.
     posición en vez de darla por tablas. Una partida sin jugadas ya no aparece en «Continuar» tras
     recargar (una sola regla, `resumable`, en el arranque, el menú y el tablero libre); recargar
     justo al empezar sigue en el tablero.
+  - Una partida terminada ya no parece en pausa: su menú dice «Partida terminada», la acción
+    principal es «Ver el resultado» (revisar, jugar otra) y salir no promete guardarla. Deshacer
+    tras el final sigue permitido (sale del historial), pero ahora pregunta antes, porque una
+    rendición acaba de confirmarse como derrota.
 
 **Pendiente / conocido**
 - El controlador sigue siendo una sola clase grande (partida, reloj, dos dispositivos, ajustes):

@@ -76,6 +76,15 @@
 />
 <ConfirmDialog
   controller={c}
+  kind="confirmUndoFinished"
+  title={c.t('confirm.undoFinished.title')}
+  body={c.t('confirm.undoFinished.body')}
+  confirmLabel={c.t('confirm.undoFinished.ok')}
+  cancelLabel={c.t('confirm.clear.cancel')}
+  onconfirm={() => c.undoFinished()}
+/>
+<ConfirmDialog
+  controller={c}
   kind="confirmClearHistory"
   title={c.t('confirm.clear.title')}
   body={c.t('confirm.clear.body', { n: c.history.entries.length })}

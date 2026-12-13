@@ -88,6 +88,7 @@ export type Dialog =
   | 'gameMenu'
   | 'confirmResign'
   | 'confirmRestart'
+  | 'confirmUndoFinished'
   | 'promotion'
   | 'gameOver'
   | 'installIos'
@@ -1010,7 +1011,18 @@ export class AppController {
       this.offer('undo');
       return;
     }
+    // A finished game taken back leaves the history (PLAN.md, history): ask first, since a
+    // resignation was just confirmed as a loss.
+    if (this.game.isOver && this.archivedId) {
+      this.openDialog('confirmUndoFinished');
+      return;
+    }
     this.takeBack(this.humanColor);
+  }
+
+  /** Confirmed: the finished game is taken back and played on. */
+  undoFinished(): void {
+    if (this.canUndo) this.takeBack(this.humanColor);
   }
 
   /** Takes moves back; against the bot or another device, until `player` has their move back. */

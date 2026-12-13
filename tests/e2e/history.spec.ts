@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFresh, playFoolsMate, playMove, plies, reloadApp, startTwoPlayers } from './helpers';
+import {
+  openFresh,
+  playFoolsMate,
+  playMove,
+  plies,
+  reloadApp,
+  startTwoPlayers,
+  waitForPlies,
+} from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -109,11 +117,12 @@ test('a finished game taken back and played on leaves the history', async ({ pag
   await playFoolsMate(page);
   await page.getByRole('button', { name: 'View the board' }).click();
   // Against the bot the Undo button does this after a loss; the hook stands in for a bot game.
-  await page.evaluate(() => {
-    const c = window.__xakolimpo as unknown as { undo(): void; goToMenu(): void };
-    c.undo();
-    c.goToMenu();
-  });
+  await page.evaluate(() => (window.__xakolimpo as unknown as { undo(): void }).undo());
+  // The result leaves the history: it asks first.
+  await expect(page.getByRole('dialog', { name: 'Take back the last move?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Take back', exact: true }).click();
+  await expect.poll(() => plies(page)).toBe(3);
+  await page.evaluate(() => (window.__xakolimpo as unknown as { goToMenu(): void }).goToMenu());
   await openGames(page);
   await expect(page.getByText('Your games will appear here once they end.')).toBeVisible();
 });
@@ -159,4 +168,38 @@ test('a game without moves stays on the board after a reload but is not offered 
   await reloadApp(page);
   await expect(page.getByRole('button', { name: /^Two players/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Continue game/ })).toHaveCount(0);
+});
+
+test('a finished game shows as finished in its menu, and undoing a resignation asks first', async ({
+  page,
+}) => {
+  await openFresh(page);
+  await page.getByRole('button', { name: /^Play the bot/ }).click();
+  await page.getByRole('button', { name: "I'm learning" }).click();
+  await page.getByRole('button', { name: /^Start game/ }).click();
+  await playMove(page, 'e2', 'e4');
+  await waitForPlies(page, 2);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('button', { name: /^Resign/ }).click();
+  await page.getByRole('button', { name: 'Resign', exact: true }).click();
+  await page.getByRole('button', { name: 'View the board' }).click();
+
+  // The menu of a finished game does not say it is paused or saved, and leads back to the result.
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await expect(menu).toContainText('Game over');
+  await expect(menu).not.toContainText('Keep playing');
+  await expect(menu).not.toContainText('Your game stays saved');
+  await menu.getByRole('button', { name: 'See the result' }).click();
+  await expect(page.getByRole('dialog', { name: 'You lost' })).toBeVisible();
+  await page.getByRole('button', { name: 'View the board' }).click();
+
+  // Taking back the resignation removes the loss from the history: it asks, and can be cancelled.
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Take back the last move?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(await plies(page)).toBe(2);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await page.getByRole('button', { name: 'Take back', exact: true }).click();
+  await expect.poll(() => plies(page)).toBe(0);
 });
