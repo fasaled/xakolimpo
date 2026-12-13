@@ -42,6 +42,11 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 
 ## Skills de agente
 - Hay skills de terceros en `.claude/skills/` (ignoradas por git; procedencia en `SOURCES.md`). Úsalas como guía: UI de juego, game feel, gráficos, VFX, perfilado y QA. Ignora sus referencias a skills no instaladas (generadores de assets por API, Godot o Unity). Mandan este fichero y `PLAN.md`.
+- Skill propia, versionada: `.claude/skills/user-review/`, revisión funcional y de UI/UX jugando como
+  una persona en el móvil. Busca inconsistencias (p. ej. una partida que se reanuda desde un sitio y
+  no desde otro), escribe un informe en `artifacts/reviews/<fecha>/` y no toca código hasta que el
+  usuario elige qué arreglar. Se inspira en `dogfood` (Vercel Labs), `qa-only` y `design-review`
+  (gstack) y `ux-audit` (jezweb).
 
 ## Licencias
 - Código GPL-3.0-or-later; assets originales CC BY-SA 4.0.

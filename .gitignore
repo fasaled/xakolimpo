@@ -10,8 +10,9 @@ artifacts/
 .env*
 .vercel/
 
-# Agent-local files (third-party skills and personal settings)
-.claude/skills/
+# Agent-local files (third-party skills and personal settings); the project's own skills are kept
+.claude/skills/*
+!.claude/skills/user-review/
 .claude/settings.local.json
 static/engine/
 static/licenses.txt
