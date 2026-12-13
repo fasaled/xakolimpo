@@ -22,6 +22,15 @@ export async function openFresh(page: Page): Promise<void> {
   await page.waitForFunction(() => Boolean(window.__xakolimpo));
 }
 
+/**
+ * Reloads the page and waits for the app to start (it boots after the load event). The app opens
+ * again on the screen it was on.
+ */
+export async function reloadApp(page: Page): Promise<void> {
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.__xakolimpo));
+}
+
 /** Taps a square on the board. */
 export async function tapSquare(page: Page, square: string): Promise<void> {
   await page.locator(`[data-square="${square}"]`).click();

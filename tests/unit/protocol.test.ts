@@ -13,8 +13,8 @@ import {
   replyFromText,
   replyToText,
   type PairCode,
-} from '../../src/net/protocol';
-import type { Signal } from '../../src/net/signal';
+} from '../../src/lib/net/protocol';
+import type { Signal } from '../../src/lib/net/signal';
 
 const signal: Signal = {
   ufrag: 'LDC+',

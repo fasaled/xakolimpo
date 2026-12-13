@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { analyticsAllowed, browserOptsOut, scrubUrl } from '../../src/core/analytics';
-import { DEFAULT_SETTINGS, sanitizeSettings } from '../../src/core/settings';
+import { AnalyticsGate, analyticsAllowed, browserOptsOut, scrubUrl } from '../../src/lib/core/analytics';
+import { DEFAULT_SETTINGS, sanitizeSettings } from '../../src/lib/core/settings';
 
 describe('analytics', () => {
   it('sends only the origin, the path and campaign tags', () => {
@@ -10,6 +10,17 @@ describe('analytics', () => {
       'https://xakolimpo.fasl.dev/?utm_source=reddit&utm_campaign=launch',
     );
     expect(scrubUrl('not a url')).toBe('');
+  });
+
+  it('sends one page view per visit, not one per screen, and nothing while off', () => {
+    const gate = new AnalyticsGate(true);
+    expect(gate.pass({ type: 'pageview', url: 'https://xakolimpo.fasl.dev/play/?e2e' })).toEqual({
+      type: 'pageview',
+      url: 'https://xakolimpo.fasl.dev/play/',
+    });
+    expect(gate.pass({ type: 'pageview', url: 'https://xakolimpo.fasl.dev/games/' })).toBeNull();
+    gate.enabled = false;
+    expect(gate.pass({ type: 'event', url: 'https://xakolimpo.fasl.dev/' })).toBeNull();
   });
 
   it('never sends a pairing invitation', () => {

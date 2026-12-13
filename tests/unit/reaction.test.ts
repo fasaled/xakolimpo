@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { botReaction } from '../../src/app/reaction';
+import { botReaction } from '../../src/lib/app/reaction';
 
 describe('botReaction', () => {
   const quiet = { color: 'w' as const, givesCheck: false };

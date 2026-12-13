@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFresh, playFoolsMate } from './helpers';
+import { openFresh, playFoolsMate, reloadApp } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -93,8 +93,8 @@ test('games are deleted one at a time, by selection or all at once, with undo', 
 
   // Survives a reload (IndexedDB).
   await waitForStored(page, 2);
-  await page.reload();
-  await openGames(page);
+  await reloadApp(page);
+  await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
   await expect(rows).toHaveCount(2);
 
   // All, after confirming.

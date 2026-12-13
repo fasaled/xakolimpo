@@ -1,6 +1,6 @@
 node_modules/
 dist/
-dev-dist/
+.svelte-kit/
 coverage/
 test-results/
 playwright-report/
@@ -13,5 +13,5 @@ artifacts/
 # Agent-local files (third-party skills and personal settings)
 .claude/skills/
 .claude/settings.local.json
-public/engine/
-public/licenses.txt
+static/engine/
+static/licenses.txt

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dragPiece, openFresh, settleScreen, startTwoPlayers, waitForPlies } from './helpers';
+import { dragPiece, openFresh, settleScreen, startTwoPlayers, waitForPlies, reloadApp } from './helpers';
 
 async function startBotGame(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Play the bot/ }).click();
@@ -42,8 +42,7 @@ test('the view can be switched from the game menu and is remembered', async ({ p
   await page.getByRole('button', { name: /^View: perspective/ }).click();
   await expect(page.locator('.frame.persp')).toHaveCount(0);
   // A new game after a reload keeps the choice.
-  await page.reload();
-  await page.waitForFunction(() => Boolean(window.__xakolimpo));
+  await reloadApp(page);
   if (await page.getByRole('button', { name: /^Play the bot/ }).isVisible()) await startBotGame(page);
   await settleScreen(page);
   await expect(page.locator('.frame')).toHaveCount(1);

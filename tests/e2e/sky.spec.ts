@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFresh } from './helpers';
+import { openFresh, reloadApp } from './helpers';
 
 // Madrid, where the sun rises at 06:45 and sets at 21:48 on 21 June (CEST).
 test.use({ locale: 'en-US', timezoneId: 'Europe/Madrid' });
@@ -16,7 +16,7 @@ test('by default the theme follows the sun: light by day, dark by night', async 
   const morning = await body(page);
 
   await page.clock.setFixedTime(at('16:00'));
-  await page.reload();
+  await reloadApp(page);
   expect(await theme(page)).toBe('light');
   // The sun has crossed the sky.
   expect(await body(page)).not.toBe(morning);
@@ -24,14 +24,14 @@ test('by default the theme follows the sun: light by day, dark by night', async 
 
   // Just before sunset the sky glows.
   await page.clock.setFixedTime(at('21:40'));
-  await page.reload();
+  await reloadApp(page);
   expect(await theme(page)).toBe('light');
   expect(
     Number(await page.locator('.hero .glow').evaluate((r) => getComputedStyle(r).opacity)),
   ).toBeGreaterThan(0.5);
 
   await page.clock.setFixedTime(at('23:30'));
-  await page.reload();
+  await reloadApp(page);
   expect(await theme(page)).toBe('dark');
   await expect(page.locator('.hero .moon')).toBeVisible();
 });

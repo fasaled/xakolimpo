@@ -6,6 +6,7 @@ import {
   openFresh,
   playMove,
   plies,
+  reloadApp,
   startTwoPlayers,
   tapSquare,
   touchDragPiece,
@@ -25,9 +26,9 @@ test('plays a game against the bot and keeps it after a reload', async ({ page }
   await waitForPlies(page, 2);
   await expect(page.getByText('Your move')).toBeVisible();
 
-  await page.reload();
-  await page.waitForFunction(() => Boolean(window.__xakolimpo));
-  await page.getByRole('button', { name: 'Continue game' }).click();
+  // A reload opens the game again, where it was.
+  await reloadApp(page);
+  await expect(page).toHaveURL(/\/play\/$/);
   expect(await plies(page)).toBe(2);
 
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -126,14 +127,14 @@ test('the Olympus background follows the piece style and can be turned off', asy
   await tapSquare(page, 'e4');
   await expect(page.getByRole('button', { name: 'e4, White’s Pawn' })).toBeVisible();
 
-  await page.reload();
+  await page.goto('./');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByText('Pottery', { exact: true }).click();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Continue game' }).click();
   await expect(backdrop).toHaveAttribute('data-scene', 'pottery');
 
-  await page.reload();
+  await page.goto('./');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByText('Plain', { exact: true }).click();
   await page.getByRole('button', { name: 'Close', exact: true }).click();
@@ -177,7 +178,7 @@ test('settings › about links to the source and the author, outside the app', a
   await expect(page.getByRole('link')).toHaveCount(0);
   await page.getByRole('button', { name: 'Settings' }).click();
   const about = page.getByRole('dialog').getByRole('region', { name: 'About' });
-  // The repository is public (SOURCE_PUBLIC in src/ui/links.ts): the source and the licence.
+  // The repository is public (SOURCE_PUBLIC in src/lib/ui/links.ts): the source and the licence.
   const source = about.getByRole('link', { name: 'Source code' });
   await expect(source).toHaveAttribute('href', 'https://github.com/fasaled/xakolimpo');
   await expect(source).toHaveAttribute('target', '_blank');
@@ -197,12 +198,15 @@ test('settings › licences lists the third-party licences, shipped with the app
     'stockfish',
     'chess.js',
     'svelte',
-    'workbox-window',
+    '@sveltejs/kit',
     'uqr',
     'jsqr',
     '@fontsource/nunito',
   ])
-    await expect(list.locator('summary', { hasText: name })).toHaveCount(1);
+    // The name runs into its version: "svelte" does not also match "@sveltejs/kit".
+    await expect(
+      list.locator('summary .name', { hasText: new RegExp(`^${name.replace(/[./]/g, '\\$&')}\\d`) }),
+    ).toHaveCount(1);
   await list.locator('summary', { hasText: '@fontsource/nunito' }).click();
   await expect(list.getByText('SIL OPEN FONT LICENSE').first()).toBeVisible();
   // Back returns to Settings.
@@ -227,8 +231,7 @@ test('settings › the record against the bots can be reset', async ({ page }) =
     };
     localStorage.setItem('xakolimpo:progress', JSON.stringify({ v: 1, data: progress }));
   });
-  await page.reload();
-  await page.waitForFunction(() => Boolean(window.__xakolimpo));
+  await reloadApp(page);
 
   await page.getByRole('button', { name: 'Play the bot' }).click();
   await expect(page.getByText('3 won, 1 lost, 2 drawn')).toBeVisible();
@@ -260,8 +263,7 @@ test('settings › anonymous statistics are on by default and can be switched of
   await statistics.uncheck({ force: true });
   await expect(statistics).not.toBeChecked();
 
-  await page.reload();
-  await page.waitForFunction(() => Boolean(window.__xakolimpo));
+  await reloadApp(page);
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('switch', { name: /Anonymous usage statistics/ })).not.toBeChecked();
   // A build made anywhere but on Vercel carries no statistics at all.

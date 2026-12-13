@@ -1,41 +1,17 @@
 /// <reference types="vitest/config" />
-import { defineConfig, type Plugin } from 'vite';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { VitePWA } from 'vite-plugin-pwa';
+import { defineConfig } from 'vite';
+import { sveltekit } from '@sveltejs/kit/vite';
+import adapter from '@sveltejs/adapter-static';
 import pkg from './package.json' with { type: 'json' };
-import { SOURCE_PUBLIC } from './src/ui/links';
+import { SOURCE_PUBLIC } from './src/lib/ui/links.ts';
 
 /**
- * Content Security Policy for the production build: everything comes from the
- * app's own origin, and nothing may be fetched from anywhere else.
- * (Not applied in dev, where Vite needs inline scripts and websockets.)
+ * Where the app is served from: the root of the domain, or a sub-path given at build time
+ * (`BASE_PATH=/xakolimpo npm run build`). Links and the service worker need to know it.
  */
-const CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "worker-src 'self'",
-  "manifest-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'none'",
-].join('; ');
+const base = (process.env.BASE_PATH ?? '').replace(/\/$/, '') as '' | `/${string}`;
 
-function contentSecurityPolicy(): Plugin {
-  return {
-    name: 'xakolimpo-csp',
-    apply: 'build',
-    transformIndexHtml: (html) =>
-      html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
-  };
-}
-
-// Relative base: the build works from any static host and any sub-path.
 export default defineConfig({
-  base: './',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     // Vercel sets VERCEL=1 while it builds: a build made anywhere else carries no statistics.
@@ -48,44 +24,40 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
   },
   plugins: [
-    svelte(),
-    contentSecurityPolicy(),
-    VitePWA({
-      registerType: 'prompt',
-      injectRegister: false,
-      includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png', 'engine/COPYING.txt'],
-      manifest: {
-        id: './',
-        name: 'Xakolimpo',
-        short_name: 'Xakolimpo',
-        description: 'Chess on Mount Olympus. Play offline against the gods or a friend.',
-        lang: 'es',
-        start_url: './',
-        scope: './',
-        display: 'standalone',
-        orientation: 'portrait',
-        // The launch screen is the app's own background, so opening flows into the first screen.
-        background_color: '#f4f0e8',
-        theme_color: '#f4f0e8',
-        categories: ['games', 'entertainment'],
-        icons: [
-          { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ],
+    sveltekit({
+      compilerOptions: { runes: true },
+      // Every screen is prerendered as an empty shell (ssr = false in the root layout) into dist/,
+      // which any static host serves as it is. 404.html boots the app for unknown addresses.
+      adapter: adapter({ pages: 'dist', assets: 'dist', fallback: '404.html', strict: true }),
+      paths: {
+        base,
+        // Absolute: the service worker answers any address with the same shell, so asset paths
+        // must not depend on the page's depth.
+        relative: false,
       },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm,txt,webmanifest}'],
-        // iOS reads launch screens at install time; no need to precache them.
-        globIgnores: ['**/apple-splash-*.png'],
-        // The engine WASM (~1.8 MB) must be precached for offline play.
-        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        cleanupOutdatedCaches: true,
-        sourcemap: SOURCE_PUBLIC,
-        navigateFallback: 'index.html',
+      // The app registers its service worker itself, to ask before an update (src/lib/pwa).
+      serviceWorker: { register: false },
+      // The service worker keeps the app up to date, on the player's word; no polling.
+      version: { pollInterval: 0 },
+      // Everything comes from the app's own origin and nothing may be fetched from anywhere else.
+      // Prerendered pages carry it as a <meta> tag, with hashes for SvelteKit's inline start-up.
+      csp: {
+        mode: 'hash',
+        directives: {
+          'default-src': ['self'],
+          'script-src': ['self', 'wasm-unsafe-eval'],
+          // Svelte's transitions write <style> elements at run time.
+          'style-src': ['self', 'unsafe-inline'],
+          'img-src': ['self', 'data:', 'blob:'],
+          'font-src': ['self'],
+          'connect-src': ['self'],
+          'worker-src': ['self'],
+          'manifest-src': ['self'],
+          'object-src': ['none'],
+          'base-uri': ['self'],
+          'form-action': ['none'],
+        },
       },
-      devOptions: { enabled: false },
     }),
   ],
   test: {

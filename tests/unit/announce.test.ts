@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { describeMove } from '../../src/app/announce';
-import { explain } from '../../src/app/explain';
-import { GameState } from '../../src/core/game';
-import { translate, type MessageKey } from '../../src/core/i18n';
+import { describeMove } from '../../src/lib/app/announce';
+import { explain } from '../../src/lib/app/explain';
+import { GameState } from '../../src/lib/core/game';
+import { translate, type MessageKey } from '../../src/lib/core/i18n';
 
 const en = (key: MessageKey, params?: Record<string, string | number>) => translate('en', key, params);
 const es = (key: MessageKey, params?: Record<string, string | number>) => translate('es', key, params);

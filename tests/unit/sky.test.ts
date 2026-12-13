@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arcPoint, placeFor, skyAt, skyNow, sunTimes, TWILIGHT_MIN } from '../../src/core/sky';
+import { arcPoint, placeFor, skyAt, skyNow, sunTimes, TWILIGHT_MIN } from '../../src/lib/core/sky';
 
 const hm = (h: number, m: number) => h * 60 + m;
 

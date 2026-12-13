@@ -5,11 +5,11 @@ Thanks for your interest! Issues and pull requests are welcome.
 ## Before you start
 
 - Read [`CLAUDE.md`](CLAUDE.md) (project conventions, in Spanish) and [`PLAN.md`](PLAN.md) (architecture and roadmap). The key rules:
-  - **No network requests at runtime**: no CDNs or remote fonts; everything ships in the build. The one exception is anonymous Vercel Web Analytics (`src/app/analytics.ts`): only in builds made on Vercel, once when the app opens, never during play, and off when the player or the browser says so. Do not add events or other trackers.
+  - **No network requests at runtime**: no CDNs or remote fonts; everything ships in the build. The one exception is anonymous Vercel Web Analytics (`src/lib/app/analytics.ts`): only in builds made on Vercel, once when the app opens, never during play, and off when the player or the browser says so. Do not add events or other trackers.
   - The chess engine always runs in a Web Worker.
   - A game in progress must never be lost.
   - Piece legibility comes before atmosphere.
-  - All visible text goes through `src/core/i18n.ts`, in Spanish and English.
+  - All visible text goes through `src/lib/core/i18n.ts`, in Spanish and English.
 - For large changes, open an issue first so we can agree on the approach.
 
 ## Workflow
@@ -27,7 +27,7 @@ npm run check
 
 There is no CI: these checks run locally.
 
-- Rule changes in `src/core/` or `src/engine/` need unit tests (Vitest).
+- Rule changes in `src/lib/core/` or `src/lib/engine/` need unit tests (Vitest).
 - Critical user flows are covered by Playwright tests in mobile viewports (`tests/e2e/`).
 - Code, comments and commit messages are in English. Use [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`…).
 - Format with `npm run format` (Prettier).

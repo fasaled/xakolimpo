@@ -25,14 +25,14 @@ const SCREENS = [
 /** The knight's width as a share of the screen's width (a little larger than the old icon, which brought its own frame). */
 const KNIGHT = 0.36;
 
-// The generator writes next to its source: move what it made to public/. The plain icons are
+// The generator writes next to its source: move what it made to static/. The plain icons are
 // made again below, rounded.
 for (const f of readdirSync('assets')) {
   if (!/\.(png|ico)$/.test(f)) continue;
   if (f.startsWith('pwa-')) rmSync(`assets/${f}`);
-  else renameSync(`assets/${f}`, `public/${f}`);
+  else renameSync(`assets/${f}`, `static/${f}`);
 }
-for (const f of readdirSync('public')) if (f.startsWith('apple-splash-')) rmSync(`public/${f}`);
+for (const f of readdirSync('static')) if (f.startsWith('apple-splash-')) rmSync(`static/${f}`);
 
 const splash = readFileSync('assets/splash.svg');
 const links = [];
@@ -51,25 +51,27 @@ for (const [w, h, ratio] of SCREENS) {
     await sharp({ create: { width, height, channels: 3, background } })
       .composite([{ input: knight, gravity: 'center' }])
       .png({ compressionLevel: 9, quality: 80 })
-      .toFile(`public/${name}`);
+      .toFile(`static/${name}`);
     const media =
       `screen and (device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${ratio})` +
       ` and (orientation: portrait) and (prefers-color-scheme: ${scheme})`;
-    links.push(`    <link rel="apple-touch-startup-image" media="${media}" href="./${name}" />`);
+    links.push(
+      `    <link rel="apple-touch-startup-image" media="${media}" href="%sveltekit.assets%/${name}" />`,
+    );
   }
 }
 
-// The launch screens' links in index.html, between the two markers.
-const html = readFileSync('index.html', 'utf8');
+// The launch screens' links in src/app.html, between the two markers.
+const html = readFileSync('src/app.html', 'utf8');
 const start = '    <!-- launch screens -->\n';
 const end = '    <!-- /launch screens -->\n';
 const a = html.indexOf(start);
 const b = html.indexOf(end);
-if (a < 0 || b < 0) throw new Error('index.html: launch screen markers not found');
+if (a < 0 || b < 0) throw new Error('src/app.html: launch screen markers not found');
 const updated = html.slice(0, a + start.length) + links.join('\n') + '\n' + html.slice(b);
 writeFileSync(
-  'index.html',
-  await format(updated, { ...(await resolveConfig('index.html')), filepath: 'index.html' }),
+  'src/app.html',
+  await format(updated, { ...(await resolveConfig('src/app.html')), filepath: 'src/app.html' }),
 );
 
 // Rounded "any" icons: an iOS-like corner (about 22 % of the side).
@@ -83,6 +85,6 @@ for (const size of [64, 192, 512]) {
     .resize(size, size)
     .composite([{ input: mask, blend: 'dest-in' }])
     .png({ compressionLevel: 9 })
-    .toFile(`public/pwa-${size}x${size}.png`);
+    .toFile(`static/pwa-${size}x${size}.png`);
 }
 console.log(`Launch screens: ${links.length}. Rounded icons: 3.`);

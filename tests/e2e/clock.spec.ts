@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFresh, playMove, waitForPlies } from './helpers';
+import { openFresh, playMove, waitForPlies, reloadApp } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -56,8 +56,7 @@ test('a timed game keeps its clocks across a reload', async ({ page }) => {
   await playMove(page, 'd2', 'd4');
   // White used 30 s and gained 3.
   await expect(clockOf(page, 'White')).toHaveText('4:33');
-  await page.reload();
-  await page.getByRole('button', { name: /^Continue game/ }).click();
+  await reloadApp(page);
   await expect(clockOf(page, 'White')).toHaveText('4:33');
 });
 

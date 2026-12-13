@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { GameState } from '../../src/core/game';
-import { detectLocale, dictionaries, translate } from '../../src/core/i18n';
+import { GameState } from '../../src/lib/core/game';
+import { detectLocale, dictionaries, translate } from '../../src/lib/core/i18n';
 import {
   EMPTY_PROGRESS,
   Persistence,
   recordResult,
   suggestLevel,
   type KeyValueStore,
-} from '../../src/core/persistence';
-import { animFactor, DEFAULT_SETTINGS, sanitizeSettings, resolveTheme } from '../../src/core/settings';
+} from '../../src/lib/core/persistence';
+import { animFactor, DEFAULT_SETTINGS, sanitizeSettings, resolveTheme } from '../../src/lib/core/settings';
 
 class MemoryStore implements KeyValueStore {
   data = new Map<string, string>();

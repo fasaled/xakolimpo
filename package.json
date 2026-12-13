@@ -1,10 +1,13 @@
 {
   "name": "xakolimpo",
-  "version": "1.7.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Greek-mythology chess. Mobile-first, offline PWA.",
   "license": "GPL-3.0-or-later",
   "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
   "engines": {
     "node": ">=22"
   },
@@ -12,11 +15,11 @@
     "engine:sync": "node scripts/sync-engine.mjs",
     "notices:sync": "node scripts/sync-notices.mjs",
     "predev": "npm run engine:sync && npm run notices:sync",
-    "dev": "vite",
+    "dev": "vite dev",
     "prebuild": "npm run engine:sync && npm run notices:sync",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p tsconfig.node.json",
+    "typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p tsconfig.node.json",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
@@ -25,7 +28,8 @@
     "icons": "pwa-assets-generator && node scripts/launch-assets.mjs",
     "licenses:check": "node scripts/check-licenses.mjs",
     "check": "npm run licenses:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e",
-    "calibrate": "vitest run --config vitest.calibrate.config.ts"
+    "calibrate": "vitest run --config vitest.calibrate.config.ts",
+    "prepare": "svelte-kit sync || echo \"\""
   },
   "dependencies": {
     "@fontsource/cinzel": "5.3.1",
@@ -39,6 +43,8 @@
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.2",
+    "@sveltejs/adapter-static": "4.0.1",
+    "@sveltejs/kit": "3.5.2",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "26.6.11",
     "@vite-pwa/assets-generator": "2.0.0",
@@ -54,9 +60,7 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",
     "vite": "8.4.1",
-    "vite-plugin-pwa": "2.0.0",
-    "vitest": "5.1.2",
-    "workbox-window": "7.4.1"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "workbox-build": {

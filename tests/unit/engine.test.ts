@@ -1,14 +1,14 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it, vi } from 'vitest';
-import { GameState } from '../../src/core/game';
-import { LEVELS } from '../../src/core/levels';
-import { Bot } from '../../src/engine/bot';
-import { pickRandomish } from '../../src/engine/random-bot';
-import { createRng } from '../../src/engine/rng';
-import { pickSampled } from '../../src/engine/sampling';
-import { StockfishClient, type EngineWorker } from '../../src/engine/stockfish';
-import { paceMs, STRATEGIES } from '../../src/engine/strategies';
-import { mateToCp, parseBestMove, parseInfo } from '../../src/engine/uci';
+import { GameState } from '../../src/lib/core/game';
+import { LEVELS } from '../../src/lib/core/levels';
+import { Bot } from '../../src/lib/engine/bot';
+import { pickRandomish } from '../../src/lib/engine/random-bot';
+import { createRng } from '../../src/lib/engine/rng';
+import { pickSampled } from '../../src/lib/engine/sampling';
+import { StockfishClient, type EngineWorker } from '../../src/lib/engine/stockfish';
+import { paceMs, STRATEGIES } from '../../src/lib/engine/strategies';
+import { mateToCp, parseBestMove, parseInfo } from '../../src/lib/engine/uci';
 
 describe('UCI parsing', () => {
   it('parses centipawn and multipv info lines', () => {

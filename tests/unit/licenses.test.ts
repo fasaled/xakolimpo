@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paragraphs, parseLicenses } from '../../src/ui/licenses';
+import { paragraphs, parseLicenses } from '../../src/lib/ui/licenses';
 
 const RULE = '-'.repeat(72);
 

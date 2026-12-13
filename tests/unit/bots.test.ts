@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS } from '../../src/core/levels';
-import { BOT_DROPS, BOT_SHAPES } from '../../src/ui/bots';
+import { LEVELS } from '../../src/lib/core/levels';
+import { BOT_DROPS, BOT_SHAPES } from '../../src/lib/ui/bots';
 
 describe('what a mated bot lets fall', () => {
   it('every rung of the ladder drops something', () => {

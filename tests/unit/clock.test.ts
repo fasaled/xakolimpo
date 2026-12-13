@@ -11,12 +11,12 @@ import {
   timeControl,
   timeLeft,
   TIME_CONTROLS,
-} from '../../src/core/clock';
-import { GameState } from '../../src/core/game';
-import { sanitizeArchived } from '../../src/core/archive';
-import { createRng } from '../../src/engine/rng';
-import { thinkPlan, underPressure } from '../../src/engine/timing';
-import type { LevelId } from '../../src/core/levels';
+} from '../../src/lib/core/clock';
+import { GameState } from '../../src/lib/core/game';
+import { sanitizeArchived } from '../../src/lib/core/archive';
+import { createRng } from '../../src/lib/engine/rng';
+import { thinkPlan, underPressure } from '../../src/lib/engine/timing';
+import type { LevelId } from '../../src/lib/core/levels';
 
 const blitz = timeControl('3+2')!;
 

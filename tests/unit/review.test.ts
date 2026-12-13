@@ -6,10 +6,10 @@ import {
   resultFor,
   sanitizeArchived,
   type ArchivedGame,
-} from '../../src/core/archive';
-import { START_FEN, type SavedGame } from '../../src/core/game';
-import { buildReview, classify, MATE_SCORE, mateIn, winPercent } from '../../src/core/review';
-import { mateToCp } from '../../src/engine/uci';
+} from '../../src/lib/core/archive';
+import { START_FEN, type SavedGame } from '../../src/lib/core/game';
+import { buildReview, classify, MATE_SCORE, mateIn, winPercent } from '../../src/lib/core/review';
+import { mateToCp } from '../../src/lib/engine/uci';
 
 const ev = (cp: number, best: string | null) => ({ cp, best });
 

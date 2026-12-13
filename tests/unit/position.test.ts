@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { START_FEN } from '../../src/core/game';
+import { START_FEN } from '../../src/lib/core/game';
 import {
   emptySetup,
   enPassantSquares,
@@ -11,7 +11,7 @@ import {
   setupToFen,
   startSetup,
   type Setup,
-} from '../../src/core/position';
+} from '../../src/lib/core/position';
 
 const codes = (fen: string) => setupProblems(setupFromFen(fen) as Setup).map((p) => p.code);
 

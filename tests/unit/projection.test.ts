@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { project, unproject } from '../../src/ui/projection';
+import { project, unproject } from '../../src/lib/ui/projection';
 
 const tilt = { size: 400, angle: 34, distance: 1000 };
 
@@ -33,7 +33,7 @@ describe('perspective projection', () => {
 
 describe('footprint', () => {
   it('is the tilted height plus room for the back row', async () => {
-    const { footprint } = await import('../../src/ui/projection');
+    const { footprint } = await import('../../src/lib/ui/projection');
     expect(footprint()).toBeGreaterThan(0.6);
     expect(footprint()).toBeLessThan(0.9);
   });

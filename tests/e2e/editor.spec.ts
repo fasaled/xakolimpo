@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFresh, playMove, settleScreen, tapSquare, waitForPlies } from './helpers';
+import { openFresh, playMove, settleScreen, tapSquare, waitForPlies, reloadApp } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -97,9 +97,7 @@ test('a FEN that is not one is turned down; a good one is loaded and kept', asyn
   await expect(page.getByText(/en passant on d6/)).toBeVisible();
 
   // The free board remembers its position for next time.
-  await page.reload();
-  await page.waitForFunction(() => Boolean(window.__xakolimpo));
-  await openEditor(page);
+  await reloadApp(page);
   await expect(page.locator('[data-square="d5"]')).toHaveAccessibleName(/Black’s Pawn/);
 });
 

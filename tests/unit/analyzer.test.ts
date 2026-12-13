@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { MemoryArchiveStore } from '../../src/app/archive-store';
-import { START_FEN, type SavedGame } from '../../src/core/game';
-import { MATE_SCORE } from '../../src/core/review';
-import { analyzeGame } from '../../src/engine/analyzer';
+import { MemoryArchiveStore } from '../../src/lib/app/archive-store';
+import { START_FEN, type SavedGame } from '../../src/lib/core/game';
+import { MATE_SCORE } from '../../src/lib/core/review';
+import { analyzeGame } from '../../src/lib/engine/analyzer';
 
 const foolsMate: SavedGame = { initialFen: START_FEN, moves: ['f2f3', 'e7e5', 'g2g4', 'd8h4'] };
 const mate = { winner: 'b', reason: 'checkmate' } as const;

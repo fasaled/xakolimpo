@@ -7,12 +7,12 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { it } from 'vitest';
-import { GameState } from '../../src/core/game';
-import type { LevelId } from '../../src/core/levels';
-import type { PieceType } from '../../src/core/types';
-import { Bot } from '../../src/engine/bot';
-import { createRng } from '../../src/engine/rng';
-import { StockfishClient, type EngineWorker } from '../../src/engine/stockfish';
+import { GameState } from '../../src/lib/core/game';
+import type { LevelId } from '../../src/lib/core/levels';
+import type { PieceType } from '../../src/lib/core/types';
+import { Bot } from '../../src/lib/engine/bot';
+import { createRng } from '../../src/lib/engine/rng';
+import { StockfishClient, type EngineWorker } from '../../src/lib/engine/stockfish';
 
 /** A rung of the ladder, or Stockfish limited to an Elo (the anchor: 1320 is its minimum). */
 export type Contestant = { level: LevelId } | { anchorElo: number; movetime: number };

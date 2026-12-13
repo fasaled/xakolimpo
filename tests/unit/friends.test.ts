@@ -9,9 +9,9 @@ import {
   sanitizeFriends,
   setPendingGame,
   type PendingGame,
-} from '../../src/core/friends';
-import { Persistence } from '../../src/core/persistence';
-import { sanitizeSettings } from '../../src/core/settings';
+} from '../../src/lib/core/friends';
+import { Persistence } from '../../src/lib/core/persistence';
+import { sanitizeSettings } from '../../src/lib/core/settings';
 
 const KEY_A = 'A'.repeat(87);
 const KEY_B = 'B'.repeat(87);

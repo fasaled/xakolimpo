@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GameState, parseUci, START_FEN } from '../../src/core/game';
-import type { Square } from '../../src/core/types';
+import { GameState, parseUci, START_FEN } from '../../src/lib/core/game';
+import type { Square } from '../../src/lib/core/types';
 
 /** Perft through the wrapper's own API (move/undo), not chess.js internals. */
 function wrapperPerft(game: GameState, depth: number): number {

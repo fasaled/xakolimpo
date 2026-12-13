@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.7.0 cerrada (2026-12-13): estadísticas anónimas con Vercel Web Analytics.
+> Estado: **VALIDADO** (2026-12-07). v2.0.0 en curso (desde el 2026-12-13): la app ya está en SvelteKit, con una ruta por pantalla; faltan más cambios de esta versión mayor.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -13,7 +13,7 @@ Ajedrez 3D de estética voxel ambientado en la mitología griega. PWA móvil-fir
 
 | Área | Elección | Por qué | Descartado |
 |---|---|---|---|
-| Lenguaje / build | **TypeScript (strict) + Vite** | Estándar moderno, HMR rápido, build estática con `base: './'` desplegable en cualquier hosting (incluidas subrutas) | Webpack (lento, más config) |
+| Lenguaje / build | **TypeScript (strict) + SvelteKit 3** (`adapter-static`, sobre Vite 8) desde la v2.0 | Estructura estándar de Svelte: una ruta por pantalla (botón atrás del sistema, direcciones propias, recarga en la misma pantalla), integraciones oficiales y prerender de cada pantalla como página estática que cualquier hosting sirve. Build para la raíz del dominio; `BASE_PATH` para una subruta | Vite + Svelte sin framework (v0.1–v1.7: una sola URL, pantallas por estado), router por hash (URLs `/#/…` y choque con las invitaciones, que viajan en el hash), Webpack |
 | 3D | **Three.js** (MIT), sin framework encima | Ligero, maduro, control total de draw calls y memoria: lo que importa en gama media. Las piezas voxel son geometría propia, no necesitamos un motor de juego | Babylon.js (más pesado, más de lo que necesitamos), react-three-fiber (sobrecoste de React en el bucle de render), PlayCanvas (orientado a su editor) |
 | UI (menús, HUD, diálogos) | **Svelte 5** (MIT) como capa HTML sobre el canvas | Compila a JS mínimo, reactivo, sin runtime pesado; menús accesibles con HTML real (lectores de pantalla, foco, texto nítido) | React/Preact (más runtime), UI dentro de WebGL (mala accesibilidad, texto borroso), vanilla (demasiado código de estado a mano) |
 | Reglas | **chess.js** (BSD-2) detrás de una interfaz propia `GameState` | Muy usado y probado; cubre enroque, al paso, promoción, jaque/mate, ahogado, triple repetición, 50 movimientos y material insuficiente; FEN/PGN/SAN. La envolvemos para poder cambiarla | chessops (GPL-3, excelente, pero API más baja de nivel; queda como plan B), reglas propias (riesgo innecesario) |
@@ -22,40 +22,56 @@ Ajedrez 3D de estética voxel ambientado en la mitología griega. PWA móvil-fir
 | Audio | **Web Audio API con síntesis procedural** (cuerda pulsada tipo lira con Karplus-Strong, golpes de piedra, campanas) | Sin ficheros de audio ⇒ cero problemas de licencia, peso casi nulo, variaciones infinitas | Samples (licencias, peso) |
 | Texturas | **Pixel-art generado por código** (canvas 16×16, `NearestFilter`) + atlas | Original por construcción, ligero, regenerable | Texturas dibujadas a mano (posible más adelante, CC BY-SA) |
 | Tipografía | Fuente pixel **con licencia OFL**, autoalojada (candidata: *Pixelify Sans*) o fuente bitmap propia | OFL compatible con distribución junto a GPL; sin CDN | Google Fonts por CDN (prohibido en runtime) |
-| PWA | **vite-plugin-pwa** (Workbox), `registerType: 'prompt'` + **@vite-pwa/assets-generator** para iconos/splash | Precache completo para offline, control explícito de actualizaciones, genera iconos y *startup images* de iOS | Service worker a mano (propenso a errores de caché) |
+| PWA | **Service worker de SvelteKit** (`src/service-worker`, v2.0) con `$app/manifest`: precache completo por versión, sin `skipWaiting` hasta que el jugador actualiza; manifest estático en `static/`. **@vite-pwa/assets-generator** para iconos/splash | Lo que precachear lo da SvelteKit (build, estáticos y pantallas prerenderizadas): unas 60 líneas propias sin dependencias, con el flujo «actualizar cuando el jugador quiera» explícito | vite-plugin-pwa + Workbox (v0.1–v1.7; no encaja con el build de SvelteKit), `@vite-pwa/sveltekit` (arrastra un fork de Workbox y unplugin-pwa) |
 | Persistencia | `localStorage` (FEN inicial + lista de jugadas + config), con versión de esquema | Datos pequeños y síncronos: se guarda tras cada jugada y se restaura al abrir | IndexedDB (innecesario por ahora) |
 | Tests | **Vitest** (unidad/integración) + **Playwright** (e2e en viewport móvil, incluido offline) | Rápidos, nativos de Vite; Playwright emula Pixel/iPhone y permite capturas para README | Jest (peor integración con Vite), Cypress (más pesado) |
 | Calidad | ESLint (flat config) + Prettier + `tsc`/`svelte-check` | Estándar | — |
 | Comprobaciones | **En local**, sin CI: licencias → lint → typecheck → test → build → e2e antes de cada commit | Aplicación personal; sin coste ni mantenimiento de CI | GitHub Actions (descartado por decisión del usuario) |
-| Despliegue | **Vercel** construyendo desde el código fuente (`npm run build` → `dist/`), conectado al repo de GitHub | Decisión del usuario. **Sin dependencias ni configuración específicas de Vercel** (ni `@vercel/*`): `dist/` sirve igual en cualquier hosting estático. Desde la v1.7, Vercel Web Analytics sin paquete, solo en builds hechas en Vercel (§7, v1.7) | GitHub Pages (propuesta inicial) |
+| Despliegue | **Vercel** construyendo desde el código fuente (`npm run build` → `dist/`), conectado al repo de GitHub | Decisión del usuario. **Sin dependencias ni configuración específicas de Vercel** (ni `@vercel/*`): `dist/` sirve igual en cualquier hosting estático. Desde la v1.7, Vercel Web Analytics sin paquete, solo en builds hechas en Vercel (§7, v1.7); en la v2.1, con el paquete oficial (§7, v2.1). `adapter-static` escribe en `dist/` (Vercel avisa de que existe su modo sin configuración y lo ignora: se usan las opciones del proyecto) | GitHub Pages (propuesta inicial) |
 | i18n | Módulo propio mínimo (diccionarios tipados es/en); idioma automático según `navigator.languages`, con cambio manual en Ajustes que se guarda | Dos idiomas no justifican una librería; con tipos, una clave que falte da error de compilación | i18next (demasiado para 2 idiomas) |
 
 Las versiones exactas se fijan en `package.json` (lockfile commiteado) al crear el proyecto.
 
 ## 3. Arquitectura
 
+Estructura desde la v2.0 (SvelteKit). Lo que queda del plan inicial en 3D (Three.js, voxel) se
+sustituyó por SVG/HTML plano en la v0.3 (§4 quater).
+
 ```
 src/
-  core/            # Lógica pura, sin DOM ni Three — 100 % testeable
-    game.ts        #   GameState: envuelve chess.js; jugadas, deshacer, resultado, PGN
-    types.ts       #   Square, Move, Color, GameResult…
-    persistence.ts #   guardar/restaurar partida y ajustes (esquema versionado)
-  engine/          # Bots
-    engine.worker.ts  # worker: Stockfish (UCI), muestreo guiado o bot mínimo según nivel
-    levels.ts      #   tabla de niveles → parámetros (skill, profundidad, tiempo, ruido)
-    bot.ts         #   API async: bestMove(fen, level) con cancelación y ritmo natural
-  render/          # Three.js
-    scene.ts       #   escena, luces, bucle de render bajo demanda
-    voxel/         #   modelos voxel declarados como datos + mallado (greedy meshing, AO por vértice)
-    board.ts, pieces.ts, highlights.ts, camera.ts, fx/ (partículas, polvo, rayos…)
-  input/           # picking por raycast, tocar-tocar y arrastrar, zonas táctiles ampliadas
-  audio/           # síntesis procedural, mezclador, desbloqueo en primer gesto
-  ui/              # componentes Svelte: menú, HUD, promoción, historial, ajustes, diálogos
-  app/             # controlador: orquesta core ↔ engine ↔ render ↔ ui (máquina de estados)
-  pwa/             # registro del SW y flujo de actualización
-tests/             # unit (vitest) y e2e (playwright)
-scripts/           # generación de iconos/splash, capturas, etc.
+  app.html         # plantilla: metadatos, iconos y pantallas de arranque de iOS
+  routes/          # una ruta por pantalla, prerenderizada como pantalla/index.html (ssr = false)
+    +layout.svelte #   arranque: crea el controlador, lo pone en contexto, sigue la navegación
+    +page.svelte   #   menú (/)            setup/  play/  games/  games/review/?game=  pair/
+    +error.svelte  #   dirección desconocida ⇒ menú           friends/  editor/
+  service-worker/  # precache por versión, offline completo; actualiza cuando el jugador quiere
+  lib/
+    core/          # lógica pura, sin DOM ni Svelte: reglas (GameState), reloj, niveles, ajustes,
+                   #   persistencia, historial, revisión, amigos, i18n — 100 % testeable
+    engine/        # Stockfish en Web Worker (UCI), bots, muestreo guiado, análisis
+    net/           # dos dispositivos: WebRTC en la red local, protocolo firmado, señalización por QR
+    audio/         # síntesis procedural (Web Audio)
+    app/           # estado de la app: AppController, navegación (Router + reglas del historial),
+                   #   sesión remota, historial, analíticas
+    pwa/           # registro del service worker e instalación
+    ui/            # componentes, diálogos, estilos y AppShell (lo que está sobre toda pantalla)
+static/            # ficheros tal cual: iconos, manifest, motor (copiado de node_modules), licencias
+tests/             # unit (vitest) y e2e (playwright, Pixel 7 y iPhone)
+scripts/           # motor, avisos de licencia, iconos/splash, calibración, capturas
 ```
+
+**Navegación (v2.0).** El controlador decide la pantalla al instante (`AppController.go`): la
+lógica de juego nunca espera al router. El `Router` (`lib/app/router.svelte.ts`) la escribe en la
+URL con `goto`, y lo que llega de fuera (botón atrás o adelante, un enlace, una recarga) entra por
+`AppController.arrive`, que abre esa pantalla como si se pulsara su botón: salir de una partida
+entre dos móviles con el botón atrás avisa al rival igual que el botón del menú. Las reglas del
+historial (`lib/app/navigation.ts`, con tests): volver a la pantalla anterior usa `history.back()`
+(el botón atrás de la app y el del sistema coinciden y el historial no crece en cada ida y
+vuelta); la pantalla que prepara una partida se reemplaza al empezarla (atrás desde la partida es
+el menú) y una partida terminada, al revisarla; lo demás es un paso adelante. `/play/` sin partida
+y cualquier dirección desconocida llevan al menú. Los diálogos son `<dialog>` nativos: el gesto
+atrás de Android los cierra sin cambiar de pantalla. Las pantallas se deslizan con
+`document.startViewTransition` en `onNavigate`.
 
 Principios:
 - **Un único dueño del estado** (`app/`): el núcleo de reglas es la fuente de verdad; render y UI solo reflejan estado y emiten intenciones (`select`, `move`, `undo`…).
@@ -484,8 +500,9 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
     `/_vercel/insights/script.js` como lo hace el paquete `@vercel/analytics` (mismo origen, la CSP
     sigue en `'self'`). Solo si la build se hizo con `VERCEL=1` (`__VERCEL_ANALYTICS__`): en
     cualquier otro hosting `dist/` no carga nada.
-  - Se carga al final del arranque y una sola vez: la app tiene una sola URL, así que se envía una
-    visita al abrirla y nada durante la partida. Sin conexión o con bloqueador, no cuenta y nada
+  - Se carga al final del arranque y una sola vez: se envía una visita al abrirla y nada durante
+    la partida. (Desde la v2.0 cada pantalla tiene su URL y el script cuenta cada cambio como
+    visita: `AnalyticsGate` deja salir solo la primera.) Sin conexión o con bloqueador, no cuenta y nada
     falla. El service worker no lo precachea ni lo intercepta.
   - `beforeSend` (`src/core/analytics.ts`, con tests) deja salir solo origen, ruta y `utm_*`:
     nunca el hash, donde viajan las invitaciones entre dispositivos.
@@ -494,7 +511,20 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
     envío desde ese momento. Con Global Privacy Control, Do Not Track o un navegador automatizado
     no se carga.
   - Complemento sin código: Google Search Console verificado por DNS (búsquedas, posición, clics).
-- **v1.8 — Fondos vivos** (propuesta del 2026-12-13, pendiente; era la v1.7). Animación sutil pero perceptible,
+- **v2.0 — SvelteKit** (pedido el 2026-12-13). La app pasa de Vite + Svelte con una sola URL a
+  **SvelteKit 3** con `adapter-static` y una ruta por pantalla (§2, §3): direcciones propias,
+  botón atrás del sistema, recarga en la misma pantalla. Decisiones del usuario: rutas reales (no
+  una sola ruta), URLs limpias en la raíz del dominio (no router por hash; una subruta pide
+  recompilar con `BASE_PATH`) y la migración sola, sin cambios visibles, antes de la analítica
+  estándar. Service worker propio de SvelteKit en lugar de vite-plugin-pwa; la CSP la genera
+  SvelteKit con hashes.
+- **v2.1 — Analítica estándar** (pedido el 2026-12-13, pendiente). Vercel Web Analytics con el
+  paquete oficial `@vercel/analytics` (`injectAnalytics` de `@vercel/analytics/sveltekit`) en vez
+  del montaje propio de la v1.7, conservando lo acordado: solo en builds de Vercel, ajuste de
+  Privacidad, GPC/DNT, URL limpia y una visita por apertura (`beforeSend`). Cambia la regla «sin
+  `@vercel/*`» de CLAUDE.md y §2. Cuidado: en desarrollo el paquete carga un script de depuración
+  desde un dominio de Vercel; no inyectarlo con `dev`.
+- **v2.2 — Fondos vivos** (propuesta del 2026-12-13, pendiente; era la v1.7 y luego la v1.8). Animación sutil pero perceptible,
   solo CSS, pocas piezas, nada cerca del tablero, quieta con `prefers-reduced-motion` y con un
   interruptor «Fondo animado» en Ajustes. Menú: nubes que derivan, estrellas que titilan. Mármol:
   nubes y mar de nubes; Lapislázuli: gaviotas, destellos en el mar, cipreses; Infantil: nubes,
@@ -729,7 +759,8 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    «100 % cliente».
 3. Arte: **dirección A** («Olimpo contra Inframundo»), en la versión colorida de §4 bis.
 4. Despliegue: **Vercel** desde el código fuente, sin dependencias de Vercel. Desde la v1.7, con
-   Vercel Web Analytics anónimo y desactivable (§7, v1.7), sin paquete.
+   Vercel Web Analytics anónimo y desactivable (§7, v1.7), sin paquete; en la v2.1, con el paquete
+   oficial. Desde la v2.0, SvelteKit con `adapter-static` en `dist/`.
 5. Idiomas: **español e inglés**, automático según el navegador y con cambio manual. Desde la v0.1.
 6. Skills de la comunidad: instaladas en `.claude/skills/` (ignorado por git). Procedencia en
    `.claude/skills/SOURCES.md`.
@@ -771,6 +802,44 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v2.0.0 — en curso (desde el 2026-12-13)
+
+Versión mayor en varios commits (decisión del usuario): la migración a SvelteKit primero, luego
+otros cambios. Se etiqueta al cerrarla.
+
+**Hecho**
+- SvelteKit 3.5 con `adapter-static` (§2, §3, §7 v2.0): configuración en `vite.config.ts` (ya no
+  hay `svelte.config.js`), código en `src/lib`, `public/` pasa a `static/`, `index.html` a
+  `src/app.html`. Cada pantalla se prerenderiza como `pantalla/index.html` y `404.html` arranca la
+  app para el resto. Imports desde las rutas con `#lib/…` (subpath imports, como recomienda Kit 3).
+- Una ruta por pantalla: `/`, `/setup/`, `/play/`, `/games/`, `/games/review/?game=…`, `/pair/`,
+  `/friends/`, `/editor/`; las pantallas son las páginas y toman el controlador del contexto.
+  `App.svelte` queda como `AppShell` (diálogos, avisos, bandas fijas) y `main.ts` pasa al layout.
+- Navegación (§3): `AppController.go` y `arrive`, `Router` y las reglas puras del historial en
+  `navigation.ts`. Botón atrás del sistema; recargar deja en la misma pantalla (una partida sigue
+  en el tablero); `/play/` sin partida y direcciones desconocidas van al menú. El deslizamiento
+  entre pantallas usa `onNavigate`. Las invitaciones enlazan a la raíz de la app, como antes.
+- Service worker propio (`src/service-worker`): precache por versión con `$app/manifest` (salvo las
+  pantallas de arranque de iOS), cualquier navegación responde con su página o la de la app,
+  `_app/version.json` sale de la caché (SvelteKit lo pide al volver a la pestaña: sin conexión
+  responde, y nunca provoca una recarga a espaldas del jugador). La actualización sigue esperando
+  a que el jugador la pida. Fuera vite-plugin-pwa y workbox-window.
+- CSP generada por SvelteKit (`mode: 'hash'`), mismas directivas que antes más el hash del arranque.
+- Analíticas: `AnalyticsGate` (`core/analytics.ts`) deja salir una sola visita por apertura,
+  ahora que cada pantalla cambia la URL.
+- Licencias: `@sveltejs/kit` en los avisos y en `licenses.txt` (su runtime va en la build);
+  fuera Workbox.
+- Tests: unidad de las rutas y las reglas del historial y de `AnalyticsGate`; e2e nuevos de
+  navegación (atrás y adelante, atrás desde una partida, direcciones directas y desconocidas,
+  revisión con su dirección). Los e2e que recargaban esperan ahora volver a la misma pantalla.
+  Comprobado aparte: `npm run dev`, y una build con `BASE_PATH=/xako` servida en esa subruta
+  (rutas, motor, service worker con su ámbito, recarga y enlace directo sin conexión).
+
+**Pendiente / conocido**
+- El controlador sigue siendo una sola clase grande (partida, reloj, dos dispositivos, ajustes):
+  la migración no lo exigía. Partirlo (apariencia, PWA, sesión de juego) queda como mejora aparte.
+- Los diálogos no tienen dirección propia (no hace falta: el gesto atrás ya los cierra).
 
 ### v1.7.0 — Estadísticas anónimas (2026-12-13)
 

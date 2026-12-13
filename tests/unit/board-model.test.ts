@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BoardModel } from '../../src/app/board-model';
-import { GameState } from '../../src/core/game';
+import { BoardModel } from '../../src/lib/app/board-model';
+import { GameState } from '../../src/lib/core/game';
 
 function setup(fen?: string) {
   const game = fen ? GameState.deserialize({ initialFen: fen, moves: [] }) : new GameState();

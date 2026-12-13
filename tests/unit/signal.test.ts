@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromSdp, signalFromText, signalToText, toSdp, type Signal } from '../../src/net/signal';
+import { fromSdp, signalFromText, signalToText, toSdp, type Signal } from '../../src/lib/net/signal';
 
 const CHROME_OFFER = [
   'v=0',

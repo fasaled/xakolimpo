@@ -7,12 +7,12 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 - 100 % cliente: **ninguna llamada de red en runtime** (ni CDN, ni fuentes remotas, ni analíticas). Todo va en la build.
   Excepciones: (v0.9) la partida entre dos dispositivos usa WebRTC directo en la red local,
   sin STUN/TURN ni servidores; nada sale a internet ni a terceros. (v1.7) Estadísticas anónimas
-  con Vercel Web Analytics (`src/app/analytics.ts`): solo en builds hechas en Vercel, una visita al
+  con Vercel Web Analytics (`src/lib/app/analytics.ts`): solo en builds hechas en Vercel, una visita al
   abrir la app y nada durante la partida; activadas por defecto, con interruptor en Ajustes ›
   Privacidad, y sin enviar nada con Global Privacy Control o Do Not Track. La URL sale sin hash
   (ahí van las invitaciones) ni consulta salvo `utm_*`. Nada de eventos propios ni otros rastreadores.
 - El motor de ajedrez corre siempre en un Web Worker; nunca bloquear el hilo principal.
-- Debe funcionar offline tras la primera carga y desplegarse en cualquier hosting estático (rutas relativas, `base: './'`, sin cabeceras especiales ⇒ nada de `SharedArrayBuffer`).
+- Debe funcionar offline tras la primera carga y desplegarse en cualquier hosting estático, sin cabeceras ni reglas de servidor (⇒ nada de `SharedArrayBuffer`). Desde la v2.0 es una app SvelteKit con `adapter-static`: cada pantalla se prerenderiza como `pantalla/index.html` (`trailingSlash: 'always'`), `404.html` arranca la app para cualquier otra dirección y la build va a la raíz del dominio; para una subruta, `BASE_PATH=/subruta npm run build`.
 - Una partida en curso nunca se pierde: persistir tras cada jugada; las actualizaciones de la PWA solo se aplican por acción del usuario.
 - Legibilidad de las piezas por encima de la ambientación.
 - Todo texto visible pasa por el módulo i18n (`es` y `en`); nada de cadenas sueltas en componentes.
@@ -21,7 +21,14 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 
 ## Código
 - TypeScript estricto. Idioma del código, identificadores, comentarios y commits: **inglés**. Documentación de proyecto (`PLAN.md`, este fichero) en español; README en inglés con sección en español.
-- `src/core` no importa nada de DOM ni Svelte. La lógica de reglas pasa siempre por `GameState`, nunca por chess.js directamente desde fuera de `core/`.
+- `src/lib/core` no importa nada de DOM ni Svelte. La lógica de reglas pasa siempre por `GameState`, nunca por chess.js directamente desde fuera de `core/`.
+- Estructura SvelteKit (v2.0): `src/lib` (`core`, `engine`, `net`, `audio`, `app`, `ui`, `pwa`) y `src/routes`, una ruta por pantalla.
+  Desde las rutas se importa con subpath imports y extensión (`#lib/core/game.ts`); dentro de `src/lib`,
+  rutas relativas. Solo `src/lib/app` y `src/lib/pwa` (y las rutas) usan módulos `$app/*`.
+- Navegación: el controlador decide la pantalla al instante (`AppController.go`) y el `Router` la
+  escribe en la URL; lo que llega por el historial o por un enlace entra por `AppController.arrive`,
+  igual que si se pulsara el botón de esa pantalla. Las reglas del historial (`push`/`replace`/`back`)
+  están en `src/lib/app/navigation.ts`, con tests.
 - Render bajo demanda: no dejar bucles `requestAnimationFrame` corriendo sin animación activa.
 - Tablero y piezas en SVG/HTML plano (v0.3, sin Three.js): animaciones con transiciones CSS y
   temporizadores de un solo uso; respetar `prefers-reduced-motion`.

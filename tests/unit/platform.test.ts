@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { iosInstallFlow, isIosSafari } from '../../src/core/platform';
+import { iosInstallFlow, isIosSafari } from '../../src/lib/core/platform';
 
 const ua = (safari: string, os = '18_6') =>
   `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${safari} Mobile/15E148 Safari/604.1`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isIos } from '../../src/pwa/install';
+import { isIos } from '../../src/lib/pwa/install';
 
 describe('install help', () => {
   it('recognises iPhone and iPad, including iPadOS posing as a Mac', () => {

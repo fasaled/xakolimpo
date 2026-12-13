@@ -1,7 +1,7 @@
 import { defineConfig, minimal2023Preset } from '@vite-pwa/assets-generator/config';
 
 // Generates the PWA icons from the original SVG source (npm run icons); scripts/launch-assets.mjs
-// then moves them to public/ and makes the launch screens and the rounded icons.
+// then moves them to static/ and makes the launch screens and the rounded icons.
 export default defineConfig({
   headLinkOptions: { preset: '2023' },
   preset: {

@@ -38,11 +38,11 @@
 
 | Part | Technology |
 | --- | --- |
-| UI | [Svelte 5](https://svelte.dev) + TypeScript, native `<dialog>` |
+| App | [SvelteKit 3](https://svelte.dev/docs/kit) (static adapter, one route per screen) + [Svelte 5](https://svelte.dev) + TypeScript, native `<dialog>` |
 | Board | Plain HTML buttons and SVG pieces, animated with CSS |
-| Rules | [chess.js](https://github.com/jhlywa/chess.js), wrapped in `src/core/game.ts` and checked with perft tests |
+| Rules | [chess.js](https://github.com/jhlywa/chess.js), wrapped in `src/lib/core/game.ts` and checked with perft tests |
 | Bot | [Stockfish 19](https://stockfishchess.org) (WebAssembly, single-threaded lite build) in a Web Worker |
-| Offline | [vite-plugin-pwa](https://vite-pwa-org.netlify.app) / Workbox |
+| Offline | SvelteKit's own service worker (`src/service-worker`): the whole app is cached on first visit; updates wait for the player |
 | Sound | Synthesised with the Web Audio API (no audio files) |
 | Two devices | WebRTC data channel on the local network (no STUN/TURN), ECDSA-signed messages; QR codes with [uqr](https://github.com/unjs/uqr) and [jsQR](https://github.com/cozmo/jsQR) |
 
@@ -58,7 +58,7 @@ Requires Node.js 22 or newer.
 npm install
 npm run dev          # local dev server
 npm run build        # production build in dist/
-npm run preview      # serve dist/ on http://localhost:4173
+npm run preview      # serve the build on http://localhost:4173
 ```
 
 Checks (run locally before every commit; there is no CI):
@@ -68,7 +68,9 @@ npx playwright install chromium   # once
 npm run check                     # licences, lint, typecheck, unit tests, build and mobile e2e tests
 ```
 
-`dist/` is a plain static site with relative paths: it can be served from any static host or sub-path, with no special headers.
+`dist/` is a plain static site, with no special headers or server rules: every screen is prerendered as `screen/index.html`, and `404.html` boots the app for any other address. It is built for the root of a domain; for a sub-path, build with `BASE_PATH=/sub-path npm run build`.
+
+The code lives in `src/lib` (`core` holds the rules and data, with no DOM; `engine` the bot; `net` play between devices; `app` the state and navigation; `ui` the components) and `src/routes` (one page per screen).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions.
 
