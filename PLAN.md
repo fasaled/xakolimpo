@@ -160,6 +160,10 @@ enfrentamiento, diferencias de 150 a 360 puntos entre vecinos, cada uno por enci
   Empezar otra (o reiniciar) no pregunta: la que se sustituye pasa al historial como «Sin
   terminar», se puede revisar y no cuenta en el progreso (decisión del usuario, 2026-12-13, tras
   la revisión funcional). Las de dos dispositivos no se archivan: siguen pendientes con su amigo.
+  Excepción (decisión del usuario, 2026-12-13): practicar otra vez desde el tablero libre tras
+  «Editar posición», sin haber jugado más esa práctica, la sustituye sin archivarla (es el mismo
+  intento: su posición ya está en el tablero libre). Si se vuelve a ella con «Continuar», se archiva
+  como cualquier otra.
 - Progreso guardado en local por nivel: victorias, derrotas y tablas, y una estrella al ganar.
   Tras 2 victorias seguidas se sugiere subir un peldaño («¿Pruebas con Atleta?»), y tras
   3 derrotas seguidas se ofrece bajar, sin imponerlo.
@@ -899,6 +903,8 @@ otros cambios. Se etiqueta al cerrarla.
   - Textos: «móvil» en lugar de «dispositivo» en las tres claves que quedaban («En este móvil»,
     «En un móvil o en dos», «Demasiado exigente para este móvil»); «Bea no está disponible»
     en lugar de «conectado»; en inglés, «The device's own camera» (§3, Textos).
+  - Probar una posición varias veces desde «Editar posición» ya no deja una «Práctica · Sin
+    terminar» por intento (excepción en §3, «Una sola partida guardada»). e2e.
 
 **Pendiente / conocido**
 - El controlador sigue siendo una sola clase grande (partida, reloj, dos dispositivos, ajustes):

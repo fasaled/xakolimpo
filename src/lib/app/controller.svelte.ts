@@ -323,6 +323,11 @@ export class AppController {
   private moveSeq = 0;
   /** Bumped whenever a hint goes stale, so a late answer is dropped. */
   private hintSeq = 0;
+  /**
+   * The practice position «Editar posición» took to the free board. Practising again from there,
+   * with that practice unchanged, carries it on: it is replaced without going to the history.
+   */
+  private editedPractice: string | null = null;
   /** The hint selected its piece: the player's own tap on it confirms instead of deselecting. */
   private hintHeld = false;
   private pendingPromotion: { from: Square; to: Square } | null = null;
@@ -665,7 +670,9 @@ export class AppController {
 
   /** One person moves both sides from a position, `bottom` nearest to them. */
   startPractice(fen: string, bottom: Color): void {
-    this.shelveSession();
+    const carriedOn = this.mode === 'practice' && this.editedPractice === this.game.fen;
+    this.editedPractice = null;
+    if (!carriedOn) this.shelveSession();
     this.mode = 'practice';
     this.humanColor = bottom;
     this.startFen = fen;
@@ -709,6 +716,7 @@ export class AppController {
   /** From a game: back to the free board with the position on the board now. */
   editPosition(): void {
     this.editorFlipped = this.bottomColor === 'b';
+    this.editedPractice = this.mode === 'practice' ? this.game.fen : null;
     void this.openEditor(this.game.fen);
   }
 
@@ -724,6 +732,8 @@ export class AppController {
 
   continueGame(options?: { replace?: boolean }): void {
     if (!this.gameOnBoard) return;
+    // Back to the practice itself: from now on, replacing it archives it again.
+    this.editedPractice = null;
     if (this.mode === 'remote') {
       const key = this.remoteInfo?.rivalKey ?? null;
       const pending = key ? this.pendingWith(key) : null;

@@ -5,6 +5,7 @@ import {
   playMove,
   plies,
   reloadApp,
+  settleScreen,
   startTwoPlayers,
   waitForPlies,
 } from './helpers';
@@ -202,4 +203,49 @@ test('a finished game shows as finished in its menu, and undoing a resignation a
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await page.getByRole('button', { name: 'Take back', exact: true }).click();
   await expect.poll(() => plies(page)).toBe(0);
+});
+
+test('trying a position again from «Edit position» does not fill the history', async ({ page }) => {
+  const practise = async (): Promise<void> => {
+    await page.getByRole('button', { name: /Play from here/ }).click();
+    await page.getByRole('button', { name: /^I move both sides/ }).click();
+    await settleScreen(page);
+  };
+  const openMenu = (): Promise<void> => page.getByRole('button', { name: 'Menu', exact: true }).click();
+  const editPosition = async (): Promise<void> => {
+    await openMenu();
+    await page.getByRole('button', { name: /^Edit position/ }).click();
+    await expect(page.getByRole('heading', { name: 'Free board' })).toBeVisible();
+  };
+  const backToMenu = async (): Promise<void> => {
+    await openMenu();
+    await page.getByRole('button', { name: /^Back to menu/ }).click();
+    await expect(page.getByRole('button', { name: /^Continue game/ })).toBeVisible();
+  };
+
+  await openFresh(page);
+  await page.getByRole('button', { name: /^Free board/ }).click();
+  await practise();
+  await playMove(page, 'e2', 'e4');
+  await editPosition();
+  await practise();
+  await playMove(page, 'e7', 'e5');
+  await editPosition();
+  // Each try carries the last one on: the free board holds its position, nothing is lost.
+  await practise();
+  await playMove(page, 'g1', 'f3');
+  await backToMenu();
+
+  // Played on from «Continue game», it is a practice of its own again: replacing it keeps it.
+  await page.getByRole('button', { name: /^Continue game/ }).click();
+  await playMove(page, 'b8', 'c6');
+  await backToMenu();
+  await page.getByRole('button', { name: /^Free board/ }).click();
+  await practise();
+  await page.goBack();
+  await waitForStored(page, 1);
+  await openGames(page);
+  await expect(page.getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('listitem')).toContainText('Practice');
+  await expect(page.getByRole('listitem')).toContainText('Unfinished');
 });
