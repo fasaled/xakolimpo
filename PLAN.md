@@ -871,6 +871,17 @@ Versión en varios commits: quitar la pista y la analítica con el paquete ofici
   build `VERCEL=1` y el script de Vercel simulado: sale una sola visita con la URL limpia, la
   segunda se descarta, con GPC no se carga nada y no hay peticiones fuera del origen. CLAUDE.md,
   §2, `THIRD_PARTY_NOTICES.md` y `licenses.txt` lo recogen.
+- **Arreglo: los móviles con la v1.x instalada no recibían la v2.0.** La v1.x registró su service
+  worker como `/sw.js` (vite-plugin-pwa) y la v2.0 lo publica como `/service-worker.js`: al buscar
+  la actualización, el navegador recibía un 404 y seguía para siempre con la v1.x guardada, sin
+  aviso. Ahora `static/sw.js` la retira: la v1.x lo toma por una versión nueva y muestra su aviso
+  de siempre; al pulsar «Actualizar» (nunca solo), borra la caché de la v1.x y se da de baja, y la
+  recarga trae la v2 de la red. `src/lib/pwa/register.ts` trata esa sustitución como primera
+  instalación: el service worker nuevo se activa sin otro aviso y la app queda lista sin conexión.
+  El precache de la v2 no incluye `sw.js`. Comprobado con la build real de la v1.7 instalada en
+  un navegador y la nueva servida en la misma dirección: sin `sw.js` se queda en la v1.7; con él,
+  aviso, v2 cargada, `service-worker.js` activo, ninguna caché de la v1.x, ningún segundo aviso y
+  la app funciona sin conexión. `sw.js` se queda mientras pueda quedar algún móvil con la v1.x.
 
 **Pendiente / conocido**
 - Tras desplegar, comprobar en el panel de Vercel que llegan las visitas con el paquete.

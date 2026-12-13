@@ -10,8 +10,11 @@ import type { AppController } from '../app/controller.svelte';
 export function registerServiceWorker(controller: AppController): void {
   if (dev || !('serviceWorker' in navigator)) return;
   const sw = navigator.serviceWorker;
+  // The worker that retires version 1.x's (static/sw.js) runs no app: the player already chose to
+  // update to get here, so replacing it is the first install, not another update to offer.
+  const retiring = (worker: ServiceWorker | null) => worker?.scriptURL.endsWith('/sw.js') ?? false;
   // Whether a version was already running here: then a new one is an update, not the first install.
-  const updating = sw.controller !== null;
+  const updating = sw.controller !== null && !retiring(sw.controller);
 
   void sw
     .register(`${resolve('/')}service-worker.js`, { type: 'module' })
@@ -22,13 +25,20 @@ export function registerServiceWorker(controller: AppController): void {
           sw.addEventListener('controllerchange', () => location.reload(), { once: true });
           waiting.postMessage('skip-waiting');
         });
-      if (registration.waiting && updating) offer(registration.waiting);
+      const install = (worker: ServiceWorker) => {
+        if (retiring(registration.active)) worker.postMessage('skip-waiting');
+        controller.offlineReady = true;
+      };
+      if (registration.waiting) {
+        if (updating) offer(registration.waiting);
+        else if (retiring(registration.active)) install(registration.waiting);
+      }
       registration.addEventListener('updatefound', () => {
         const installing = registration.installing;
         installing?.addEventListener('statechange', () => {
           if (installing.state !== 'installed') return;
-          if (sw.controller) offer(installing);
-          else controller.offlineReady = true;
+          if (sw.controller && !retiring(sw.controller)) offer(installing);
+          else install(installing);
         });
       });
     })

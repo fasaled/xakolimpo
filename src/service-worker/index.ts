@@ -19,8 +19,11 @@ const SHELL = url('/');
 
 const PRECACHE = [
   ...immutable.map((f) => f.path),
-  // iOS reads launch screens at install time; no need to keep them.
-  ...assets.map((f) => f.path).filter((path) => !path.includes('apple-splash-')),
+  // iOS reads launch screens at install time, and the worker that retires 1.x's (static/sw.js)
+  // only runs on phones still on 1.x: no need to keep them.
+  ...assets
+    .map((f) => f.path)
+    .filter((path) => !path.includes('apple-splash-') && !/(^|\/)sw\.js$/.test(path)),
   ...prerendered.map((f) => f.path),
   // SvelteKit asks for it when the app comes back into view. Kept with the version it belongs to,
   // it answers offline and never prompts a reload behind the player's back.
