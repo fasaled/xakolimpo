@@ -880,6 +880,10 @@ otros cambios. Se etiqueta al cerrarla.
     principal es «Ver el resultado» (revisar, jugar otra) y salir no promete guardarla. Deshacer
     tras el final sigue permitido (sale del historial), pero ahora pregunta antes, porque una
     rendición acaba de confirmarse como derrota.
+  - Letra grande: la barra de la partida ensanchaba la pantalla desde el 150 % en 360 px (la columna
+    h y «Menú» quedaban fuera). Columnas `minmax(0, 1fr)` y etiquetas que crecen hasta donde cabe
+    el botón (`min(0.9rem, 4vw)`); lo mismo para los colores de la escalera y la cabecera de
+    Partidas. Medidas todas las pantallas a 150 % y 200 % en 360 px; e2e de la partida al 200 %.
 
 **Pendiente / conocido**
 - El controlador sigue siendo una sola clase grande (partida, reloj, dos dispositivos, ajustes):

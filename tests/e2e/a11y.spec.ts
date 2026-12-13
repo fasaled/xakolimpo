@@ -101,3 +101,18 @@ test('every piece style passes on the board, light and dark', async ({ page }) =
     }
   }
 });
+
+test('with the text at 200 % on a narrow phone, the game still fits the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openFresh(page);
+  await page.getByRole('button', { name: /^Play the bot/ }).click();
+  await page.getByRole('button', { name: "I'm learning" }).click();
+  await page.getByRole('button', { name: /^Start game/ }).click();
+  await settleScreen(page);
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+  // The four buttons under the board used to widen the screen: the h file and Menu fell off it.
+  const h1 = await page.locator('[data-square="h1"]').boundingBox();
+  const menu = await page.getByRole('button', { name: 'Menu', exact: true }).boundingBox();
+  expect((h1?.x ?? Infinity) + (h1?.width ?? 0)).toBeLessThanOrEqual(360);
+  expect((menu?.x ?? Infinity) + (menu?.width ?? 0)).toBeLessThanOrEqual(360);
+});

@@ -311,7 +311,8 @@
 
   .segmented {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    /* minmax(0, …): at a large text size the labels wrap instead of widening the screen. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
   }
 
@@ -321,10 +322,14 @@
     justify-content: center;
     gap: 6px;
     min-block-size: 48px;
+    padding-inline: 4px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
     background: var(--surface);
     font-weight: 700;
+    text-align: center;
+    overflow-wrap: anywhere;
+    hyphens: auto;
     cursor: pointer;
   }
 

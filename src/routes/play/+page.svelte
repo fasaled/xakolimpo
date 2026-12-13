@@ -205,7 +205,8 @@
 
   .bar {
     display: grid;
-    grid-auto-columns: 1fr;
+    /* minmax(0, …): a long label at a large text size wraps instead of widening the screen. */
+    grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     gap: 8px;
     padding: 0 12px 12px;
@@ -220,8 +221,10 @@
     border-radius: var(--radius);
     border: 1px solid var(--line);
     background: var(--surface);
-    font-size: 0.9rem;
+    /* Four labels in a row: they grow with the text size only as far as the button allows. */
+    font-size: min(0.9rem, 4vw);
     font-weight: 700;
+    overflow-wrap: anywhere;
   }
 
   .bar button:disabled {

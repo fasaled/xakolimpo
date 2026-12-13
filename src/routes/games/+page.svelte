@@ -149,7 +149,9 @@
 
   .bar h1 {
     flex: 1;
+    min-inline-size: 0;
     font-size: 1.4rem;
+    overflow-wrap: anywhere;
   }
 
   .text-button {
