@@ -111,7 +111,7 @@ export async function settleScreen(page: Page): Promise<void> {
 export async function startTwoPlayers(page: Page): Promise<void> {
   await page.getByRole('button', { name: /^Two players On this device/ }).click();
   await page.getByRole('button', { name: /^On this device Taking turns/ }).click();
-  await page.getByRole('button', { name: 'Start the game' }).click();
+  await page.getByRole('button', { name: 'Start game' }).click();
 }
 
 /** Fool's mate between two players: White's g4 lets Black mate at once. */

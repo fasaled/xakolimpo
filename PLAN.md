@@ -284,8 +284,9 @@ desapila. Estados obligatorios: carga del motor, partida, promoción, confirmaci
 abandonar/reiniciar, fin de partida (victoria/derrota/tablas con el motivo), ajustes, aviso de
 actualización, ayuda de instalación en iOS.
 
-**Textos**: verbos claros y en minúscula inicial («Deshacer jugada», «Abandonar partida»); el
-resultado repite el verbo («Partida abandonada»); los errores dicen qué hacer, sin disculpas.
+**Textos**: verbos claros y en minúscula inicial («Deshacer jugada», «Rendirse»); el resultado
+repite la acción («Por rendición»); una acción se llama igual en todas partes («Volver al menú»
+en el menú de la partida y en el resultado); los errores dicen qué hacer, sin disculpas.
 
 **Revisión frente a estilos por defecto**: descartados el fondo crema, los botones-píldora, las
 etiquetas en mayúsculas, la tipografía monoespaciada y las tarjetas iguales. La v1 (oro sobre
@@ -313,7 +314,7 @@ no se parecían a egunsaio y los vóxeles parecían polígonos. Se valida una ma
 - **Modo mesa** (dos jugadores): el móvil plano entre ambos, el tablero no gira nunca. La franja
   de negras y sus piezas van giradas 180°. Sin barra: un botón de menú pequeño en cada lado; el menú
   se abre girado hacia quien lo pulsa y pausa la partida. Deshacer (sin confirmación del rival) va
-  dentro del menú; «Rendirse» rinde a quien abrió el menú. «Ajustes» y «Salir al menú» solo están
+  dentro del menú; «Rendirse» rinde a quien abrió el menú. «Ajustes» y «Volver al menú» solo están
   en el menú del jugador de abajo (el dueño del móvil, que lo ve al derecho; decisión del usuario).
 - **Arrastrar con el dedo** además de tocar-tocar: la pieza sube por encima del dedo y se resalta
   la casilla de destino.
@@ -886,6 +887,9 @@ otros cambios. Se etiqueta al cerrarla.
     Partidas. Medidas todas las pantallas a 150 % y 200 % en 360 px; e2e de la partida al 200 %.
   - Los avisos van abajo solo en el menú; en el resto de pantallas, bajo la cabecera (tapaban
     «Empezar partida» en la escalera, el tablero libre y Partidas). En la partida no cambian.
+  - Un nombre por acción: «Volver al menú» también en el menú de la partida, «Por rendición» en
+    el resultado (antes «Partida abandonada» tras pulsar «Rendirse»), «Start game» también en
+    Dos jugadores; fuera la clave sin uso `game.resign` (§3, Textos).
 
 **Pendiente / conocido**
 - El controlador sigue siendo una sola clase grande (partida, reloj, dos dispositivos, ajustes):
