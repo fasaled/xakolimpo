@@ -16,7 +16,13 @@
   });
 </script>
 
-<div class="toasts" class:in-game={c.screen === 'game'} role="status" aria-live="polite">
+<div
+  class="toasts"
+  class:in-game={c.screen === 'game'}
+  class:on-menu={c.screen === 'menu'}
+  role="status"
+  aria-live="polite"
+>
   {#if c.updateAvailable}
     <div class="toast">
       <p><strong>{c.t('update.available')}</strong></p>
@@ -58,7 +64,8 @@
   .toasts {
     position: fixed;
     inset-inline: calc(var(--safe-left) + 0.75rem) calc(var(--safe-right) + 0.75rem);
-    top: calc(var(--safe-top) + 0.75rem);
+    /* Just under the screen's header: the main action of most screens sits at the bottom. */
+    top: calc(var(--safe-top) + 72px);
     display: grid;
     justify-items: center;
     pointer-events: none;
@@ -69,7 +76,7 @@
   }
 
   /* On the menu, at the bottom: the title stays visible. */
-  .toasts:not(.in-game) {
+  .toasts.on-menu {
     top: auto;
     bottom: calc(var(--safe-bottom) + 16px);
   }

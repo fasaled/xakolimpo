@@ -884,6 +884,8 @@ otros cambios. Se etiqueta al cerrarla.
     h y «Menú» quedaban fuera). Columnas `minmax(0, 1fr)` y etiquetas que crecen hasta donde cabe
     el botón (`min(0.9rem, 4vw)`); lo mismo para los colores de la escalera y la cabecera de
     Partidas. Medidas todas las pantallas a 150 % y 200 % en 360 px; e2e de la partida al 200 %.
+  - Los avisos van abajo solo en el menú; en el resto de pantallas, bajo la cabecera (tapaban
+    «Empezar partida» en la escalera, el tablero libre y Partidas). En la partida no cambian.
 
 **Pendiente / conocido**
 - El controlador sigue siendo una sola clase grande (partida, reloj, dos dispositivos, ajustes):
