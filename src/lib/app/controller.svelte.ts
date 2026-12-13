@@ -364,7 +364,7 @@ export class AppController {
     if (session) {
       const restored = GameState.deserialize(session.game);
       if (!restored.isOver) {
-        this.hasSavedGame = true;
+        this.hasSavedGame = this.resumable(restored);
         this.mode = session.mode;
         this.humanColor = session.humanColor;
         this.level = session.level;
@@ -548,7 +548,7 @@ export class AppController {
       case 'editor':
         return this.openEditor();
       case 'game':
-        if (this.hasSavedGame) return this.continueGame({ replace: first });
+        if (this.gameOnBoard) return this.continueGame({ replace: first });
         return this.goToMenu({ replace: true });
       case null:
         return this.goToMenu({ replace: true });
@@ -568,7 +568,7 @@ export class AppController {
     this.clearHint();
     this.roomStart = null;
     const shown = this.go('menu', options);
-    this.hasSavedGame = !this.game.isOver && this.game.history.length > 0;
+    this.hasSavedGame = this.resumable(this.game);
     this.refreshHighlights();
     return shown;
   }
@@ -638,6 +638,7 @@ export class AppController {
 
   /** A game against the bot, from the standard start or from `fen`, a free-board position. */
   startBotGame(wanted: LevelId, choice: ColorChoice, fen?: string): void {
+    this.shelveSession();
     // A level too slow for this device is never started (the ladder does not offer it).
     const level = this.playableLevel(wanted);
     const color: Color = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice;
@@ -652,6 +653,7 @@ export class AppController {
 
   /** Two players on this device; the player who sets it up is white. */
   startLocalGame(fen?: string): void {
+    this.shelveSession();
     this.mode = 'local';
     this.humanColor = 'w';
     this.startFen = fen ?? START_FEN;
@@ -660,6 +662,7 @@ export class AppController {
 
   /** One person moves both sides from a position, `bottom` nearest to them. */
   startPractice(fen: string, bottom: Color): void {
+    this.shelveSession();
     this.mode = 'practice';
     this.humanColor = bottom;
     this.startFen = fen;
@@ -678,7 +681,7 @@ export class AppController {
       const setup = setupFromFen(fen);
       if (setup) this.setEditor(setup);
     }
-    this.hasSavedGame = !this.game.isOver && this.game.history.length > 0;
+    this.hasSavedGame = this.resumable(this.game);
     // Playing the bot from here is likely: fetch the engine meanwhile.
     void this.bot.preload();
     return this.go('editor');
@@ -717,7 +720,7 @@ export class AppController {
   }
 
   continueGame(options?: { replace?: boolean }): void {
-    if (!this.hasSavedGame) return;
+    if (!this.gameOnBoard) return;
     if (this.mode === 'remote') {
       const key = this.remoteInfo?.rivalKey ?? null;
       const pending = key ? this.pendingWith(key) : null;
@@ -1084,7 +1087,7 @@ export class AppController {
     this.hasSavedGame = false;
     if (this.mode === 'remote' && this.remoteInfo)
       this.setFriends(setPendingGame(this.friends, this.remoteInfo.rivalKey, null));
-    this.archiveGame(outcome);
+    this.archivedId = this.archiveGame(outcome);
     this.suggestInstall();
     this.selected = null;
     this.refreshHighlights();
@@ -1124,7 +1127,18 @@ export class AppController {
     }, pause);
   }
 
-  private archiveGame(outcome: Outcome): void {
+  /**
+   * Before another game takes the saved game's place: an unfinished one with moves goes to the
+   * history as unfinished, so it is never lost (PLAN.md §2). A game with a friend stays as that
+   * friend's pending game instead, to carry on when you meet again.
+   */
+  private shelveSession(): void {
+    if (this.mode === 'remote' || !this.resumable(this.game)) return;
+    this.archiveGame(null);
+  }
+
+  /** Keeps the game on the board in the history; `outcome` is null for one left unfinished. */
+  private archiveGame(outcome: Outcome | null): string {
     const entry: ArchivedGame = {
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
       endedAt: Date.now(),
@@ -1132,16 +1146,16 @@ export class AppController {
       humanColor: this.mode === 'local' ? 'w' : this.humanColor,
       level: this.level,
       game: this.game.serialize(),
-      outcome: { ...outcome },
+      outcome: outcome ? { ...outcome } : null,
       finalFen: this.game.fen,
     };
     const clock = this.savedClock();
     if (clock) entry.clock = clock;
     if (this.mode === 'remote' && this.rivalFriend) entry.rival = friendName(this.rivalFriend);
-    this.archivedId = entry.id;
     void this.history
       .archive(entry)
       .catch((error: unknown) => console.warn('Could not save the game', error));
+    return entry.id;
   }
 
   playSuggested(): void {
@@ -1503,6 +1517,7 @@ export class AppController {
 
   /** Puts a saved game with a friend on the board and plays it. */
   private resumeRemoteGame(key: string, pending: PendingGame): void {
+    this.shelveSession();
     this.cancelBot();
     this.mode = 'remote';
     this.humanColor = pending.myColor;
@@ -1522,6 +1537,7 @@ export class AppController {
     control: string | null,
     fen: string = START_FEN,
   ): void {
+    this.shelveSession();
     this.cancelBot();
     this.mode = 'remote';
     this.humanColor = myColor;
@@ -1790,6 +1806,22 @@ export class AppController {
   }
 
   // --------------------------------------------------------------- helpers
+
+  /**
+   * Whether a game is worth carrying on: unfinished, with at least one move. The menu offers it
+   * as «Continue» and another game never replaces it without keeping it (PLAN.md §2).
+   */
+  private resumable(game: GameState): boolean {
+    return !game.isOver && game.history.length > 0;
+  }
+
+  /**
+   * Whether the game screen still has a game to show: one worth continuing, or one just begun and
+   * saved without moves yet (reloading right after starting stays on the board, PLAN.md §3).
+   */
+  private get gameOnBoard(): boolean {
+    return this.hasSavedGame || (!this.game.isOver && this.persistence.loadSession() !== null);
+  }
 
   private save(): void {
     if (this.game.isOver) return;

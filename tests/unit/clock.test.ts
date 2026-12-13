@@ -112,7 +112,7 @@ describe('losing on time', () => {
       finalFen: '',
       clock: { control: '3+2', remaining: { w: 170_000, b: 0 } },
     });
-    expect(entry?.outcome.reason).toBe('timeout');
+    expect(entry?.outcome?.reason).toBe('timeout');
     expect(entry?.clock?.remaining.b).toBe(0);
   });
 });

@@ -80,7 +80,7 @@
           : entry.mode === 'practice'
             ? c.t('games.practice')
             : c.t('games.local');
-    if ((entry.mode === 'local' || entry.mode === 'practice') && entry.outcome.winner)
+    if ((entry.mode === 'local' || entry.mode === 'practice') && entry.outcome?.winner)
       return `${who} · ${c.t(entry.outcome.winner === 'w' ? 'over.whiteWins' : 'over.blackWins')}`;
     return `${who} · ${c.t(`games.${resultFor(entry)}`)}`;
   });

@@ -9,13 +9,13 @@ export const REVIEW_MOVETIME_MS = 150;
 export type Evaluate = (fen: string) => Promise<PositionEval | null>;
 
 /**
- * Evaluates every position of a finished game, in order, reporting each as it comes so the
+ * Evaluates every position of a game (finished, or set aside unfinished), in order, reporting each as it comes so the
  * review fills in while the player browses. Positions where the game ended are scored by the
  * rules, not searched. Returns the evaluations, or null if it was cancelled or the engine failed.
  */
 export async function analyzeGame(
   saved: SavedGame,
-  outcome: Outcome,
+  outcome: Outcome | null,
   evaluate: Evaluate,
   onEval: (index: number, value: PositionEval) => void,
   cancelled: () => boolean,
@@ -30,9 +30,9 @@ export async function analyzeGame(
     let value: PositionEval | null;
     if (pos.legalMoveCount === 0) {
       value = { cp: pos.inCheck ? -MATE_SCORE : 0, best: null };
-    } else if (last && !['resignation', 'timeout', 'timeout-draw'].includes(outcome.reason)) {
+    } else if (last && outcome && !['resignation', 'timeout', 'timeout-draw'].includes(outcome.reason)) {
       // Drawn by repetition, the fifty-move rule or material: nothing left to play for. A game lost
-      // by resignation or on time still has a position worth scoring.
+      // by resignation or on time, or one left unfinished, still has a position worth scoring.
       value = { cp: 0, best: null };
     } else {
       value = await evaluate(pos.fen);

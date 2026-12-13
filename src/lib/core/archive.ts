@@ -22,17 +22,21 @@ export interface StoredReview {
 
 export const REVIEW_VERSION = 1;
 
-/** A finished game, as kept in the history. */
+/**
+ * A game kept in the history: a finished one, or an unfinished one that another game replaced
+ * (a game in progress is never lost: PLAN.md §2).
+ */
 export interface ArchivedGame {
   id: string;
-  /** When the game ended, in ms since the epoch. */
+  /** When the game ended or was set aside, in ms since the epoch. */
   endedAt: number;
   mode: GameMode;
   /** The human's side against the bot; white in two-player games. */
   humanColor: Color;
   level: LevelId;
   game: SavedGame;
-  outcome: Outcome;
+  /** How it ended; null for an unfinished game set aside when another one began. */
+  outcome: Outcome | null;
   /** The final position (for the list's thumbnail); always rebuilt from the moves when read. */
   finalFen: string;
   /** Timed games: the control and the time each side had left at the end. */
@@ -42,10 +46,11 @@ export interface ArchivedGame {
   rival?: string;
 }
 
-export type PlayerResult = 'win' | 'loss' | 'draw';
+export type PlayerResult = 'win' | 'loss' | 'draw' | 'unfinished';
 
 /** The result from the bottom player's point of view (the human against the bot, white otherwise). */
 export function resultFor(entry: Pick<ArchivedGame, 'humanColor' | 'outcome'>): PlayerResult {
+  if (!entry.outcome) return 'unfinished';
   const { winner } = entry.outcome;
   if (winner === null) return 'draw';
   return winner === entry.humanColor ? 'win' : 'loss';
@@ -113,7 +118,8 @@ export function sanitizeArchived(raw: unknown): ArchivedGame | null {
   } catch {
     return null;
   }
-  if (!outcome || !REASONS.includes(outcome.reason)) return null;
+  // No outcome: an unfinished game that another one replaced.
+  if (outcome && !REASONS.includes(outcome.reason)) return null;
   const game: SavedGame = { initialFen: g.initialFen, moves: g.moves.map(String) };
   if (g.resigned) game.resigned = g.resigned;
   if (g.flagged) game.flagged = g.flagged;

@@ -1,6 +1,12 @@
 <script lang="ts">
   import { getController } from '#lib/app/context.ts';
-  import { moveCount, piecesFromFen, resultFor, type ArchivedGame } from '#lib/core/archive.ts';
+  import {
+    moveCount,
+    piecesFromFen,
+    resultFor,
+    type ArchivedGame,
+    type PlayerResult,
+  } from '#lib/core/archive.ts';
   import Icon from '#lib/ui/components/Icon.svelte';
   import StaticBoard from '#lib/ui/components/StaticBoard.svelte';
 
@@ -16,9 +22,9 @@
     return e.mode === 'bot' ? c.t('games.vsBot', { name: c.levelName(e.level) }) : c.t('games.local');
   }
 
-  function result(e: ArchivedGame): { text: string; tone: 'win' | 'loss' | 'draw' } {
+  function result(e: ArchivedGame): { text: string; tone: PlayerResult } {
     const r = resultFor(e);
-    if ((e.mode === 'local' || e.mode === 'practice') && e.outcome.winner)
+    if ((e.mode === 'local' || e.mode === 'practice') && e.outcome?.winner)
       return { text: c.t(e.outcome.winner === 'w' ? 'over.whiteWins' : 'over.blackWins'), tone: 'draw' };
     return { text: c.t(`games.${r}`), tone: r };
   }
@@ -252,6 +258,12 @@
     background: var(--surface-2);
     border: 1px solid var(--line);
     white-space: nowrap;
+  }
+
+  .result.unfinished {
+    background: transparent;
+    border-style: dashed;
+    color: var(--muted);
   }
 
   .result.win {

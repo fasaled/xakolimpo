@@ -133,9 +133,23 @@ describe('archive', () => {
     const tampered = { ...structuredClone(entry), outcome: { winner: 'w', reason: 'resignation' } };
     expect(sanitizeArchived(tampered)?.outcome).toEqual(entry.outcome);
     expect(sanitizeArchived({ ...entry, game: { initialFen: START_FEN, moves: ['e2e5'] } })).toBeNull();
-    expect(sanitizeArchived({ ...entry, game: { initialFen: START_FEN, moves: ['e2e4'] } })).toBeNull();
     expect(sanitizeArchived({ ...entry, level: 11 })).toBeNull();
     expect(sanitizeArchived(null)).toBeNull();
+  });
+
+  it('keeps an unfinished game set aside for another one, without a result', () => {
+    const unfinished: ArchivedGame = {
+      ...entry,
+      game: { initialFen: START_FEN, moves: ['e2e4', 'e7e5'] },
+      outcome: null,
+      finalFen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+    };
+    expect(sanitizeArchived(structuredClone(unfinished))).toEqual(unfinished);
+    expect(resultFor(unfinished)).toBe('unfinished');
+    // A stored result never overrides the moves: a game that is not over is unfinished.
+    expect(
+      sanitizeArchived({ ...unfinished, outcome: { winner: 'w', reason: 'checkmate' } })?.outcome,
+    ).toBeNull();
   });
 
   it('keeps a review only if it matches the game', () => {

@@ -154,6 +154,12 @@ enfrentamiento, diferencias de 150 a 360 puntos entre vecinos, cada uno por enci
 - Primera vez: el búho pregunta «¿Cuánto sabes de ajedrez?» con tres respuestas (*Estoy
   aprendiendo* → Pastor, *Juego a veces* → Atleta, *Juego mucho* → Titán) y deja preseleccionado
   ese peldaño. La escalera completa sigue visible.
+- **Una sola partida guardada para continuar** (bot, dos jugadores aquí o práctica; las de dos
+  dispositivos tienen además su hueco por amigo). Se ofrece en «Continuar partida» si no ha
+  terminado y tiene al menos una jugada, igual en el menú, tras recargar y desde el tablero libre.
+  Empezar otra (o reiniciar) no pregunta: la que se sustituye pasa al historial como «Sin
+  terminar», se puede revisar y no cuenta en el progreso (decisión del usuario, 2026-12-13, tras
+  la revisión funcional). Las de dos dispositivos no se archivan: siguen pendientes con su amigo.
 - Progreso guardado en local por nivel: victorias, derrotas y tablas, y una estrella al ganar.
   Tras 2 victorias seguidas se sugiere subir un peldaño («¿Pruebas con Atleta?»), y tras
   3 derrotas seguidas se ofrece bajar, sin imponerlo.
@@ -863,6 +869,13 @@ otros cambios. Se etiqueta al cerrarla.
 - Tests: unidad de `speed.ts`, de los nodos y el `Skill Level` que llegan al motor, de la medida
   de velocidad y del motor que se vuelve a arrancar; e2e del nivel que no se ofrece en un aparato
   lento y del interruptor de animación (y quieto con movimiento reducido).
+- **Revisión funcional y de UI/UX** con la skill `user-review` (informe local, no versionado):
+  7 hallazgos, arreglados en commits `fix:` sueltos.
+  - Empezar otra partida ya no borra la que estaba a medias (tampoco al aceptar una con otro
+    dispositivo): pasa al historial como «Sin terminar» (§3). El análisis puntúa su última
+    posición en vez de darla por tablas. Una partida sin jugadas ya no aparece en «Continuar» tras
+    recargar (una sola regla, `resumable`, en el arranque, el menú y el tablero libre); recargar
+    justo al empezar sigue en el tablero.
 
 **Pendiente / conocido**
 - El controlador sigue siendo una sola clase grande (partida, reloj, dos dispositivos, ajustes):

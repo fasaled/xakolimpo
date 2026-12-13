@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openFresh, playFoolsMate, reloadApp } from './helpers';
+import { openFresh, playFoolsMate, playMove, plies, reloadApp, startTwoPlayers } from './helpers';
 
 test.use({ locale: 'en-US' });
 
@@ -116,4 +116,47 @@ test('a finished game taken back and played on leaves the history', async ({ pag
   });
   await openGames(page);
   await expect(page.getByText('Your games will appear here once they end.')).toBeVisible();
+});
+
+test('a game in progress replaced by a new one stays in the history as unfinished', async ({ page }) => {
+  await openFresh(page);
+  await startTwoPlayers(page);
+  await playMove(page, 'e2', 'e4');
+  await playMove(page, 'e7', 'e5');
+  await page.getByRole('button', { name: 'White’s menu' }).click();
+  await page.getByRole('button', { name: /^Back to menu/ }).click();
+  await expect(page.getByRole('button', { name: /^Continue game/ })).toBeVisible();
+
+  // Another game takes the saved one's place without a question, and the first is kept.
+  await startTwoPlayers(page);
+  await expect.poll(() => plies(page)).toBe(0);
+  await page.getByRole('button', { name: 'White’s menu' }).click();
+  await page.getByRole('button', { name: /^Back to menu/ }).click();
+  await expect(page.getByRole('button', { name: /^Continue game/ })).toHaveCount(0);
+  await waitForStored(page, 1);
+  await openGames(page);
+  await expect(page.getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('listitem')).toContainText('Unfinished');
+  await expect(page.getByRole('listitem')).toContainText('1 move');
+  await page.getByRole('listitem').click();
+  await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible();
+  await expect(page.getByText('Two players · Unfinished')).toBeVisible();
+});
+
+test('a game without moves stays on the board after a reload but is not offered to continue', async ({
+  page,
+}) => {
+  await openFresh(page);
+  await startTwoPlayers(page);
+  await expect(page).toHaveURL(/\/play\//);
+  await reloadApp(page);
+  await expect(page).toHaveURL(/\/play\//);
+  await expect(page.getByRole('button', { name: 'White’s menu' })).toBeVisible();
+  await page.getByRole('button', { name: 'White’s menu' }).click();
+  await page.getByRole('button', { name: /^Back to menu/ }).click();
+  await expect(page.getByRole('button', { name: /^Two players/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Continue game/ })).toHaveCount(0);
+  await reloadApp(page);
+  await expect(page.getByRole('button', { name: /^Two players/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Continue game/ })).toHaveCount(0);
 });

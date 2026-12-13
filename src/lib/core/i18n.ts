@@ -126,7 +126,7 @@ const es = {
   'confirm.resign.body': 'Contará como derrota.',
   'confirm.resign.ok': 'Rendirse',
   'confirm.restart.title': '¿Reiniciar la partida?',
-  'confirm.restart.body': 'La partida actual se perderá.',
+  'confirm.restart.body': 'La actual quedará en el historial, sin terminar.',
   'confirm.restart.ok': 'Reiniciar',
   'confirm.cancel': 'Seguir jugando',
 
@@ -205,6 +205,7 @@ const es = {
   'games.win': 'Victoria',
   'games.loss': 'Derrota',
   'games.draw': 'Tablas',
+  'games.unfinished': 'Sin terminar',
   'games.moves': '{n} jugadas',
   'games.moves1': '1 jugada',
   'games.reviewed': 'Revisada',
@@ -613,7 +614,7 @@ const en: Record<MessageKey, string> = {
   'confirm.resign.body': 'It will count as a loss.',
   'confirm.resign.ok': 'Resign',
   'confirm.restart.title': 'Restart this game?',
-  'confirm.restart.body': 'The current game will be lost.',
+  'confirm.restart.body': 'The current one stays in your history, unfinished.',
   'confirm.restart.ok': 'Restart',
   'confirm.cancel': 'Keep playing',
 
@@ -692,6 +693,7 @@ const en: Record<MessageKey, string> = {
   'games.win': 'Win',
   'games.loss': 'Loss',
   'games.draw': 'Draw',
+  'games.unfinished': 'Unfinished',
   'games.moves': '{n} moves',
   'games.moves1': '1 move',
   'games.reviewed': 'Reviewed',

@@ -44,6 +44,23 @@ describe('game analysis', () => {
     expect(result?.at(-1)).toEqual({ cp: 0, best: null });
   });
 
+  it('searches the final position of a game left unfinished', async () => {
+    const game: SavedGame = { initialFen: START_FEN, moves: ['g1f3', 'g8f6'] };
+    let searches = 0;
+    const result = await analyzeGame(
+      game,
+      null,
+      () => {
+        searches++;
+        return Promise.resolve({ cp: 25, best: 'e2e4' });
+      },
+      () => undefined,
+      () => false,
+    );
+    expect(searches).toBe(3);
+    expect(result?.at(-1)).toEqual({ cp: 25, best: 'e2e4' });
+  });
+
   it('stops when cancelled or when the engine fails', async () => {
     let calls = 0;
     const cancelled = await analyzeGame(
