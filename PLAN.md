@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v2.0.0 cerrada (2026-12-13): SvelteKit con una ruta por pantalla, bots sin Elo e iguales en cualquier dispositivo, fondos vivos y dos pasadas de revisión funcional. v2.1.0 en curso: sin pista y analítica con el paquete oficial.
+> Estado: **VALIDADO** (2026-12-07). v2.1.0 cerrada (2026-12-13): sin pista, analítica con el paquete oficial de Vercel y los móviles con la v1.x pasan a la v2, sobre la v2.0 (SvelteKit con una ruta por pantalla).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -544,7 +544,7 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   recompilar con `BASE_PATH`) y la migración sola, sin cambios visibles, antes de la analítica
   estándar. Service worker propio de SvelteKit en lugar de vite-plugin-pwa; la CSP la genera
   SvelteKit con hashes.
-- **v2.1 — Sin pista y analítica estándar** (pedidos el 2026-12-13, en curso). Fuera el botón
+- **v2.1 — Sin pista y analítica estándar** (pedidos el 2026-12-13, hecha en la v2.1.0). Fuera el botón
   «Pista» de la partida contra el bot y de la práctica (§3, «Niveles de dificultad»): la barra
   vuelve a Deshacer · Jugadas · Menú.
   Analítica: Vercel Web Analytics con el
@@ -852,9 +852,11 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
 
 ## 9. Registro de iteraciones
 
-### v2.1.0 — en curso (desde el 2026-12-13)
+### v2.1.0 — Sin pista y analítica estándar (2026-12-13)
 
-Versión en varios commits: quitar la pista y la analítica con el paquete oficial (§7, v2.1).
+Versión en varios commits: quitar la pista y la analítica con el paquete oficial (§7, v2.1), más
+el arreglo para que los móviles con la v1.x reciban la v2. Cerrada con `chore(release): v2.1.0` y
+su etiqueta.
 
 **Hecho**
 - **Sin pista** (decisión del usuario, §3): fuera el botón «Pista», su búsqueda en el motor
