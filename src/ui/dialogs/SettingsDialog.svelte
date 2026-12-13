@@ -165,6 +165,17 @@
         </button>
       </div>
     </section>
+    <section class="about" aria-labelledby="privacy-title">
+      <h2 id="privacy-title">{c.t('settings.privacyTitle')}</h2>
+      <div class="switches">
+        <SwitchRow
+          label={c.t('settings.analytics')}
+          hint={c.t('settings.analyticsHint')}
+          checked={s.analytics}
+          onchange={(v) => c.updateSettings({ analytics: v })}
+        />
+      </div>
+    </section>
     <section class="about" aria-labelledby="about-title">
       <h2 id="about-title">{c.t('settings.aboutTitle')}</h2>
       <div class="rows">

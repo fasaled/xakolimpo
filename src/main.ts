@@ -4,6 +4,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/cinzel/latin-700.css';
 import './ui/styles.css';
 import { mount } from 'svelte';
+import { setAnalytics } from './app/analytics';
 import { AppController } from './app/controller.svelte';
 import type { KeyValueStore } from './core/persistence';
 import { watchInstall } from './pwa/install';
@@ -49,6 +50,8 @@ screen.orientation?.addEventListener('change', () => {
 mount(App, { target: document.getElementById('app')!, props: { controller } });
 registerServiceWorker(controller);
 watchInstall(controller);
+// Last, once the app is on screen: statistics never hold up the first paint.
+setAnalytics(controller.settings.analytics);
 
 // Hook for end-to-end tests only; harmless in a single-player offline game.
 if (new URLSearchParams(location.search).has('e2e')) {

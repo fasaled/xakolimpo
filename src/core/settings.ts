@@ -31,6 +31,8 @@ export interface Settings {
   backdrop: Backdrop;
   /** The player's own name, shown to friends on other devices (empty until first asked). */
   name: string;
+  /** Anonymous usage statistics (PLAN.md §7, v1.7): on unless the player switches them off. */
+  analytics: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   view: 'perspective',
   backdrop: 'olympus',
   name: '',
+  analytics: true,
 };
 
 const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
@@ -72,6 +75,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     view: oneOf(r.view, ['perspective', 'flat'], d.view),
     backdrop: oneOf(r.backdrop, ['plain', 'olympus'], d.backdrop),
     name: typeof r.name === 'string' ? cleanName(r.name) : d.name,
+    analytics: bool(r.analytics, d.analytics),
   };
 }
 

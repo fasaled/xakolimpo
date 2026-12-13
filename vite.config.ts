@@ -38,6 +38,8 @@ export default defineConfig({
   base: './',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    // Vercel sets VERCEL=1 while it builds: a build made anywhere else carries no statistics.
+    __VERCEL_ANALYTICS__: JSON.stringify(process.env.VERCEL === '1'),
   },
   build: {
     target: 'es2022',
