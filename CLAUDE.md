@@ -49,9 +49,13 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 - Todo asset nuevo se documenta en `ASSETS.md` (origen, autor, licencia).
 
 ## Git
-- **Un commit por versión**: `chore(release): vX.Y.Z — título breve`, con en el cuerpo la lista de
-  cambios en formato Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`…). Mientras
-  se trabaja en una versión no se hacen commits intermedios.
+- **Por defecto, un commit por versión**: `chore(release): vX.Y.Z — título breve`, con en el cuerpo
+  la lista de cambios en formato Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`…).
+- **Versiones en varios commits** (decisión del usuario, desde la v2.0.0): una versión grande, como
+  una mayor, puede repartirse en varios commits Conventional Commits (`feat:`, `feat!:`, `fix:`…),
+  uno por bloque de cambios y con la lista en el cuerpo. Cada uno pasa `npm run check` por sí solo.
+  La versión se cierra con un último commit `chore(release): vX.Y.Z — título breve`, que lleva la
+  etiqueta y el registro en `PLAN.md`; mientras tanto, `PLAN.md` la marca «en curso».
 - Excepción: un cambio solo de documentación (`PLAN.md`, `README.md`, este fichero…) que no
   forma parte de una versión puede ir en su propio commit `docs:` sin etiqueta, para no dejar
   cambios sin subir.
