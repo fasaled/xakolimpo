@@ -93,6 +93,28 @@ test('the share image is there, at the size the page announces', async ({ reques
   expect(jpeg.length).toBeLessThan(300_000);
 });
 
+test('before the app starts, the introduction reads whole with large text on a small phone', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true });
+  // The app's scripts never arrive, as on a slow network or with JavaScript off; its styles do.
+  await context.route('**/_app/**/*.js', (route) => route.abort());
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.addStyleTag({ content: 'html { font-size: 200% }' });
+  const intro = page.locator('#intro');
+  await expect(intro.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /^Cinzel/);
+  const box = await intro.evaluate((el) => ({
+    across: el.scrollWidth - el.clientWidth,
+    down: el.scrollHeight - el.clientHeight,
+    scrolls: getComputedStyle(el).overflowY,
+  }));
+  expect(box.across).toBe(0);
+  expect(box.down).toBeGreaterThan(0);
+  expect(box.scrolls).toBe('auto');
+  await context.close();
+});
+
 test.describe('once the app starts', () => {
   test.use({ locale: 'en-US' });
 

@@ -581,7 +581,7 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   `(app)` sin SSR y la raíz libre para las páginas con SSR; el `<head>` de cada página lo escribe
   `src/hooks.server.ts` al prerenderizar (título, descripción, `canonical`, `noindex` en las
   pantallas de estado, Open Graph con imagen, JSON-LD) y la principal lleva una introducción en
-  HTML; `sitemap.xml`, `robots.txt` y `llms.txt` prerenderizados. Sin cambios visibles en la app
+  HTML, visible en cada arranque con la fuente de la marca y el título donde lo pondrá el menú; `sitemap.xml`, `robots.txt` y `llms.txt` prerenderizados. Sin cambios visibles en la app
   salvo el título de la pestaña, que sigue a la pantalla. Tests unitarios y e2e del HTML
   prerenderizado de cada página.
 - **v2.3 — Contenido** (§7 quater): páginas de los grupos A (dos dispositivos sin
