@@ -24,6 +24,19 @@ test('each screen has its address, and the back and forward buttons walk them', 
   await expect(page.getByRole('heading', { name: 'Games' })).toBeVisible();
 });
 
+test('back at once, mid-slide, shows the screen the address names', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openFresh(page);
+  await page.getByRole('button', { name: /^Games/ }).click();
+  await page.waitForURL(/\/games\/$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/(\?e2e)?$/);
+  await expect(menu(page)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Games' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('back from a game goes to the menu, where the game waits to be continued', async ({ page }) => {
   await openFresh(page);
   await startTwoPlayers(page);

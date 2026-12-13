@@ -42,7 +42,13 @@
   });
 
   // Screens slide forwards or back (CSS in styles.css), where the browser has view transitions.
+  // SvelteKit draws a navigation once its onNavigate promise settles, even if another navigation
+  // has overtaken it meanwhile (back at once, mid-slide). So while a slide is under way, the next
+  // navigation does not start another one: it waits until the first has drawn its screen, and its
+  // own screen comes after, as the address says.
+  let sliding: Promise<void> | null = null;
   onNavigate((navigation) => {
+    if (sliding) return sliding;
     const from = screenOfRoute(navigation.from?.route.id);
     const to = screenOfRoute(navigation.to?.route.id);
     if (!from || !to || from === to || !document.startViewTransition) return;
@@ -51,14 +57,22 @@
     root.dataset.nav = slideDirection(from, to);
     // A tilted board hides while the screens slide (Board.svelte explains why).
     root.dataset.sliding = '';
-    return new Promise<void>((resolve) => {
+    const drawn = new Promise<void>((resolve) => {
       const transition = document.startViewTransition(async () => {
         resolve();
-        await navigation.complete;
+        // Overtaken navigations are aborted: nothing more to wait for.
+        await navigation.complete.catch(() => {});
       });
-      const done = () => delete root.dataset.sliding;
+      const done = () => {
+        delete root.dataset.sliding;
+        sliding = null;
+      };
       void transition.finished.then(done, done);
+      // A slide the browser skips (a hidden page, another transition) is not an error.
+      transition.ready.catch(() => {});
     });
+    sliding = drawn;
+    return drawn;
   });
 
   onMount(() => {
