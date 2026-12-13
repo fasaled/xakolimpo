@@ -323,6 +323,8 @@ export class AppController {
   private moveSeq = 0;
   /** Bumped whenever a hint goes stale, so a late answer is dropped. */
   private hintSeq = 0;
+  /** The hint selected its piece: the player's own tap on it confirms instead of deselecting. */
+  private hintHeld = false;
   private pendingPromotion: { from: Square; to: Square } | null = null;
   private applyUpdate: (() => void) | null = null;
   private installPrompt: (() => Promise<boolean>) | null = null;
@@ -788,6 +790,7 @@ export class AppController {
     if (!piece || piece.color !== this.game.turn) return false;
     if (this.selected !== square) {
       this.selected = square;
+      this.hintHeld = false;
       this.feedback('select', 8);
       this.refreshHighlights();
     }
@@ -810,10 +813,15 @@ export class AppController {
     const piece = this.game.pieceAt(square);
     if (this.selected) {
       if (square === this.selected) {
+        if (this.hintHeld) {
+          this.hintHeld = false;
+          return;
+        }
         this.selected = null;
         this.refreshHighlights();
         return;
       }
+      this.hintHeld = false;
       if (this.game.legalTargets(this.selected).includes(square)) {
         this.tryMove(this.selected, square);
         return;
@@ -983,6 +991,7 @@ export class AppController {
     const from = uci.slice(0, 2) as Square;
     this.hint = { from, to: uci.slice(2, 4) as Square, san };
     this.selected = from;
+    this.hintHeld = true;
     this.feedback('select', 8);
     this.refreshHighlights();
   }
@@ -991,6 +1000,7 @@ export class AppController {
     this.hintSeq++;
     this.hintPending = false;
     this.hint = null;
+    this.hintHeld = false;
   }
 
   get canUndo(): boolean {

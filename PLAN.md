@@ -893,6 +893,9 @@ otros cambios. Se etiqueta al cerrarla.
     el resultado (antes «Partida abandonada» tras pulsar «Rendirse»), «Start game» también en
     Dos jugadores; fuera la clave sin uso `game.resign` (§3, Textos).
 - **Segunda pasada de la revisión** (informe local): 4 hallazgos, arreglados en commits `fix:`.
+  - Pista: la pieza que señala ya está seleccionada, y el toque de quien la sigue (pieza y luego
+    destino) la soltaba, así que la jugada no salía. Ahora ese primer toque la confirma; un segundo
+    toque sí la suelta. e2e de origen → destino.
   - Textos: «móvil» en lugar de «dispositivo» en las tres claves que quedaban («En este móvil»,
     «En un móvil o en dos», «Demasiado exigente para este móvil»); «Bea no está disponible»
     en lugar de «conectado»; en inglés, «The device's own camera» (§3, Textos).
