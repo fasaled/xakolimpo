@@ -5,14 +5,18 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 
 ## Reglas de producto (no negociables)
 - 100 % cliente: **ninguna llamada de red en runtime** (ni CDN, ni fuentes remotas, ni analíticas). Todo va en la build.
-  Única excepción (v0.9): la partida entre dos dispositivos usa WebRTC directo en la red local,
-  sin STUN/TURN ni servidores; nada sale a internet ni a terceros.
+  Excepciones: (v0.9) la partida entre dos dispositivos usa WebRTC directo en la red local,
+  sin STUN/TURN ni servidores; nada sale a internet ni a terceros. (v1.7) Estadísticas anónimas
+  con Vercel Web Analytics (`src/app/analytics.ts`): solo en builds hechas en Vercel, una visita al
+  abrir la app y nada durante la partida; activadas por defecto, con interruptor en Ajustes ›
+  Privacidad, y sin enviar nada con Global Privacy Control o Do Not Track. La URL sale sin hash
+  (ahí van las invitaciones) ni consulta salvo `utm_*`. Nada de eventos propios ni otros rastreadores.
 - El motor de ajedrez corre siempre en un Web Worker; nunca bloquear el hilo principal.
 - Debe funcionar offline tras la primera carga y desplegarse en cualquier hosting estático (rutas relativas, `base: './'`, sin cabeceras especiales ⇒ nada de `SharedArrayBuffer`).
 - Una partida en curso nunca se pierde: persistir tras cada jugada; las actualizaciones de la PWA solo se aplican por acción del usuario.
 - Legibilidad de las piezas por encima de la ambientación.
 - Todo texto visible pasa por el módulo i18n (`es` y `en`); nada de cadenas sueltas en componentes.
-- Despliegue en Vercel desde el código fuente, pero **sin dependencias ni configuración específicas de Vercel**: `dist/` debe servir en cualquier hosting estático.
+- Despliegue en Vercel desde el código fuente, pero **sin dependencias ni configuración específicas de Vercel**: `dist/` debe servir en cualquier hosting estático. Las analíticas no son un paquete: el script se carga desde `/_vercel/insights/` solo si la build se hizo con `VERCEL=1`.
 - Nada de assets, nombres, texturas, sonidos, fuentes ni logos de Minecraft/Mojang.
 
 ## Código

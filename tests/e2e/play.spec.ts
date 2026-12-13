@@ -247,3 +247,23 @@ test('settings › the record against the bots can be reset', async ({ page }) =
   await expect(page.getByRole('button', { name: /Reset your record against the bots/ })).toBeDisabled();
   await expect(page.getByText('No games against the bots yet')).toBeVisible();
 });
+
+test('settings › anonymous statistics are on by default and can be switched off', async ({ page }) => {
+  const insights: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/_vercel/insights')) insights.push(r.url());
+  });
+  await openFresh(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const statistics = page.getByRole('switch', { name: /Anonymous usage statistics/ });
+  await expect(statistics).toBeChecked();
+  await statistics.uncheck({ force: true });
+  await expect(statistics).not.toBeChecked();
+
+  await page.reload();
+  await page.waitForFunction(() => Boolean(window.__xakolimpo));
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('switch', { name: /Anonymous usage statistics/ })).not.toBeChecked();
+  // A build made anywhere but on Vercel carries no statistics at all.
+  expect(insights).toEqual([]);
+});

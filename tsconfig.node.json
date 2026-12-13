@@ -17,6 +17,7 @@
     "vitest.calibrate.config.ts",
     "playwright.config.ts",
     "pwa-assets.config.ts",
-    "tests/**/*.ts"
+    "tests/**/*.ts",
+    "src/vite-env.d.ts"
   ]
 }

@@ -1,11 +1,17 @@
 <script lang="ts">
   /** One on/off setting: its name on the left, a switch on the right; the whole row toggles it. */
-  let { label, checked, onchange }: { label: string; checked: boolean; onchange: (value: boolean) => void } =
-    $props();
+  let {
+    label,
+    hint,
+    checked,
+    onchange,
+  }: { label: string; hint?: string; checked: boolean; onchange: (value: boolean) => void } = $props();
 </script>
 
 <label class="row">
-  <span>{label}</span>
+  <span class="label">
+    {label}{#if hint}<small>{hint}</small>{/if}
+  </span>
   <input type="checkbox" role="switch" {checked} onchange={(e) => onchange(e.currentTarget.checked)} />
 </label>
 
@@ -19,6 +25,14 @@
     padding: 6px 14px;
     font-weight: 700;
     cursor: pointer;
+  }
+
+  .label small {
+    display: block;
+    margin-block-start: 2px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 400;
   }
 
   .row + :global(.row) {

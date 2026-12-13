@@ -27,7 +27,7 @@
 - **Game feel**: pieces lift as they slide and knights jump, check throbs, a promoted pawn pops into its new piece, and a beaten king topples over.
 - **Your opponent across the table**: against the bot, its figure from the ladder stands behind its pieces over the Olympus scene. It winces with a cry when it loses a piece and starts back with an "uh-oh" at a check; when mated it jumps, trembles, drops what it holds (the Shepherd his crook, Zeus his thunderbolt…) and slumps, each bot in its own voice (Zeus with thunder). Where the screen has no room for it, its portrait reacts instead.
 - **Works offline** and installs as an app on Android and iOS. Updates are only applied when you choose, and never interrupt a game. On a phone it is played upright: turned on its side, it asks to be turned back.
-- **Private by design**: no accounts, no analytics, no network requests while you play. Everything runs on your device; a game on two devices goes straight from one phone to the other on the local network, with signed messages and no servers in between.
+- **Private by design**: no accounts and no network requests while you play. Everything runs on your device; a game on two devices goes straight from one phone to the other on the local network, with signed messages and no servers in between. The only thing sent is an anonymous count of visits (Vercel Web Analytics) when the app opens: no cookies, no personal data, nothing about your games. It respects Global Privacy Control and Do Not Track, and can be switched off in Settings › Privacy.
 - **Spanish and English**, picked from your browser language, with a manual override.
 - **Four piece styles**: marble and bronze, Attic pottery, ivory and lapis lazuli, and a bright one for kids. Light and dark interface, by default following the sun: the sun and the moon cross the sky with the clock, with sunrise and sunset colours.
 - **An Olympus scene behind the board**, one for each style, by day or by night: the board stands on a floor drawn in the same perspective — a marble terrace on the summit of Olympus above a sea of cloud, a potter's courtyard painted like a black-figure vase, a Cycladic terrace over the Aegean, a garden lawn below a little Olympus. It can be switched to a plain background in Settings.
@@ -100,7 +100,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions.
 - El búho de Atenea te pregunta cuánto sabes para recomendarte un nivel y comenta el resultado contra el bot. Se puede desactivar en Ajustes.
 - Animaciones cuidadas: el caballo salta, el jaque late, el peón coronado se transforma y el rey vencido cae.
 - Tu rival al otro lado de la mesa: contra el bot, su figura aparece detrás de sus piezas, sobre el Olimpo. Se queja cuando le comes una pieza y se asusta con un «¡uh-oh!» si le das jaque; con el mate salta, tiembla, suelta lo que lleva (el Pastor su cayado, Zeus su rayo…) y se hunde, cada bot con su voz (Zeus, con trueno). Si no cabe en la pantalla, reacciona su retrato.
-- Sin cuentas, sin analíticas y sin peticiones de red mientras juegas.
+- Sin cuentas y sin peticiones de red mientras juegas. Lo único que se envía es un recuento anónimo de visitas (Vercel Web Analytics) al abrir la app: sin cookies, sin datos personales y nada de tus partidas. Respeta Global Privacy Control y Do Not Track, y se desactiva en Ajustes › Privacidad.
 - En el móvil se juega en vertical: si lo giras, te pide que lo vuelvas a poner derecho.
 - Interfaz en español e inglés (automática según el navegador, con opción de cambiarla).
 

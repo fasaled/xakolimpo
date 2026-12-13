@@ -481,6 +481,10 @@ const es = {
   'remote.rematch': 'Revancha',
   'settings.name': 'Tu nombre',
   'settings.nameHint': 'Lo que ven tus amigos al emparejar',
+  'settings.privacyTitle': 'Privacidad',
+  'settings.analytics': 'Estadísticas anónimas de uso',
+  'settings.analyticsHint':
+    'Solo cuentan que se abre la app: sin cookies, sin datos personales y nada de tus partidas',
 } as const;
 
 export type MessageKey = keyof typeof es;
@@ -959,6 +963,10 @@ const en: Record<MessageKey, string> = {
   'remote.rematch': 'Rematch',
   'settings.name': 'Your name',
   'settings.nameHint': 'What your friends see when pairing',
+  'settings.privacyTitle': 'Privacy',
+  'settings.analytics': 'Anonymous usage statistics',
+  'settings.analyticsHint':
+    'They only count that the app was opened: no cookies, no personal data, nothing about your games',
 };
 
 export const dictionaries: Record<Locale, Record<MessageKey, string>> = { es, en };

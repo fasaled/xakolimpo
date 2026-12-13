@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v1.5.1 cerrada (2026-12-12): piezas legibles en los botones destacados de Cerámica.
+> Estado: **VALIDADO** (2026-12-07). v1.7.0 cerrada (2026-12-13): estadísticas anónimas con Vercel Web Analytics.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -27,7 +27,7 @@ Ajedrez 3D de estética voxel ambientado en la mitología griega. PWA móvil-fir
 | Tests | **Vitest** (unidad/integración) + **Playwright** (e2e en viewport móvil, incluido offline) | Rápidos, nativos de Vite; Playwright emula Pixel/iPhone y permite capturas para README | Jest (peor integración con Vite), Cypress (más pesado) |
 | Calidad | ESLint (flat config) + Prettier + `tsc`/`svelte-check` | Estándar | — |
 | Comprobaciones | **En local**, sin CI: licencias → lint → typecheck → test → build → e2e antes de cada commit | Aplicación personal; sin coste ni mantenimiento de CI | GitHub Actions (descartado por decisión del usuario) |
-| Despliegue | **Vercel** construyendo desde el código fuente (`npm run build` → `dist/`), conectado al repo de GitHub | Decisión del usuario. **Sin dependencias ni configuración específicas de Vercel** (ni `@vercel/*`, ni analíticas): `dist/` sirve igual en cualquier hosting estático | GitHub Pages (propuesta inicial) |
+| Despliegue | **Vercel** construyendo desde el código fuente (`npm run build` → `dist/`), conectado al repo de GitHub | Decisión del usuario. **Sin dependencias ni configuración específicas de Vercel** (ni `@vercel/*`): `dist/` sirve igual en cualquier hosting estático. Desde la v1.7, Vercel Web Analytics sin paquete, solo en builds hechas en Vercel (§7, v1.7) | GitHub Pages (propuesta inicial) |
 | i18n | Módulo propio mínimo (diccionarios tipados es/en); idioma automático según `navigator.languages`, con cambio manual en Ajustes que se guarda | Dos idiomas no justifican una librería; con tipos, una clave que falte da error de compilación | i18next (demasiado para 2 idiomas) |
 
 Las versiones exactas se fijan en `package.json` (lockfile commiteado) al crear el proyecto.
@@ -475,7 +475,26 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   sol asoma sobre el frontón a mediodía y se pone tras las colinas (recortado por su silueta); en
   el fondo de partida sube rápido por encima de las cordilleras (arco «levantado») y se pone tras
   ellas o en el mar. Cerámica no tiene cielo: solo cambia de día a noche.
-- **v1.7 — Fondos vivos** (propuesta del 2026-12-13, pendiente). Animación sutil pero perceptible,
+- **v1.7 — Estadísticas anónimas** (pedido el 2026-12-13). Para aprender a atraer visitas y
+  hacer SEO (decisión del usuario, plan Hobby de Vercel): **Vercel Web Analytics**, que da visitas,
+  visitantes (hash diario, sin cookies), páginas, referencias, UTM, país, dispositivo, sistema y
+  navegador. En Hobby no hay eventos propios, y no se añaden. Excepción a la regla de red,
+  acotada así:
+  - Sin dependencia: `src/app/analytics.ts` monta la cola `window.va` y añade
+    `/_vercel/insights/script.js` como lo hace el paquete `@vercel/analytics` (mismo origen, la CSP
+    sigue en `'self'`). Solo si la build se hizo con `VERCEL=1` (`__VERCEL_ANALYTICS__`): en
+    cualquier otro hosting `dist/` no carga nada.
+  - Se carga al final del arranque y una sola vez: la app tiene una sola URL, así que se envía una
+    visita al abrirla y nada durante la partida. Sin conexión o con bloqueador, no cuenta y nada
+    falla. El service worker no lo precachea ni lo intercepta.
+  - `beforeSend` (`src/core/analytics.ts`, con tests) deja salir solo origen, ruta y `utm_*`:
+    nunca el hash, donde viajan las invitaciones entre dispositivos.
+  - Ajuste **«Estadísticas anónimas de uso»** en Ajustes › Privacidad, **activado por defecto**
+    (decisión del usuario), también para quien ya tenía ajustes guardados. Apagarlo descarta todo
+    envío desde ese momento. Con Global Privacy Control, Do Not Track o un navegador automatizado
+    no se carga.
+  - Complemento sin código: Google Search Console verificado por DNS (búsquedas, posición, clics).
+- **v1.8 — Fondos vivos** (propuesta del 2026-12-13, pendiente; era la v1.7). Animación sutil pero perceptible,
   solo CSS, pocas piezas, nada cerca del tablero, quieta con `prefers-reduced-motion` y con un
   interruptor «Fondo animado» en Ajustes. Menú: nubes que derivan, estrellas que titilan. Mármol:
   nubes y mar de nubes; Lapislázuli: gaviotas, destellos en el mar, cipreses; Infantil: nubes,
@@ -709,7 +728,8 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    (hot-seat o modo mesa); el juego en red necesitaría servidor y queda fuera por el requisito de
    «100 % cliente».
 3. Arte: **dirección A** («Olimpo contra Inframundo»), en la versión colorida de §4 bis.
-4. Despliegue: **Vercel** desde el código fuente, sin dependencias de Vercel.
+4. Despliegue: **Vercel** desde el código fuente, sin dependencias de Vercel. Desde la v1.7, con
+   Vercel Web Analytics anónimo y desactivable (§7, v1.7), sin paquete.
 5. Idiomas: **español e inglés**, automático según el navegador y con cambio manual. Desde la v0.1.
 6. Skills de la comunidad: instaladas en `.claude/skills/` (ignorado por git). Procedencia en
    `.claude/skills/SOURCES.md`.
@@ -751,6 +771,30 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.7.0 — Estadísticas anónimas (2026-12-13)
+
+**Hecho**
+- Vercel Web Analytics sin dependencia (§7, v1.7): `src/app/analytics.ts` carga
+  `/_vercel/insights/script.js` solo en builds hechas en Vercel, al final del arranque, si el ajuste
+  lo permite y el navegador no pide lo contrario (GPC, DNT, automatización).
+- `src/core/analytics.ts`: la URL que sale (origen, ruta y `utm_*`; nunca el hash de una
+  invitación) y cuándo se puede contar.
+- Ajustes › Privacidad: «Estadísticas anónimas de uso», activado por defecto; `SwitchRow` admite
+  una línea de explicación.
+- README (EN y ES), CONTRIBUTING y CLAUDE.md dicen qué se envía y qué no. «Fondos vivos» pasa a la
+  v1.8.
+- Tests: unidad de la URL limpia, las señales del navegador y el ajuste por defecto; e2e del
+  interruptor (activado, se apaga y se recuerda; una build local no pide nada a `/_vercel`).
+  Comprobado aparte con una build `VERCEL=1` y el script simulado: la cola recibe `beforeSend`,
+  la URL sale limpia, sin avisos de CSP, apagado no se carga y apagarlo en la sesión descarta los
+  envíos.
+
+**Pendiente / conocido**
+- Activar Web Analytics en el panel del proyecto en Vercel y volver a desplegar.
+- Verificar Google Search Console por DNS en `fasl.dev` y enviar el sitemap (llegará con el SEO).
+- El script real de Vercel no se ha probado aquí (no hay acceso a Vercel): comprobar tras el
+  despliegue que llegan visitas al panel.
 
 ### v1.6.1 — «Automática» (2026-12-13)
 

@@ -51,6 +51,7 @@ import { REVIEW_MOVETIME_MS } from '../engine/analyzer';
 import { Bot } from '../engine/bot';
 import { createRng } from '../engine/rng';
 import { startBundledEngine } from '../engine/stockfish';
+import { setAnalytics } from './analytics';
 import { describeMove } from './announce';
 import { openArchiveStore, type ArchiveStore } from './archive-store';
 import { HistoryController } from './history.svelte';
@@ -1717,6 +1718,7 @@ export class AppController {
     this.applyTheme();
     this.applyMotion();
     this.refreshHighlights();
+    setAnalytics(this.settings.analytics);
   }
 
   // ------------------------------------------------------------------- PWA
