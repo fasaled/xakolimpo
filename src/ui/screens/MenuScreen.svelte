@@ -13,7 +13,7 @@
     <p>{c.t('app.tagline')}</p>
   </header>
 
-  <Hero />
+  <Hero sky={c.sky} />
   <span class="meander" aria-hidden="true"></span>
 
   <nav class="actions" aria-label="Xakolimpo">

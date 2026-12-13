@@ -1,8 +1,11 @@
 import { cleanName } from './friends';
 export type AnimSpeed = 'slow' | 'normal' | 'fast';
 export type LanguagePref = 'auto' | 'es' | 'en';
-/** Light or dark interface; 'auto' follows the system preference. */
-export type ThemePref = 'auto' | 'light' | 'dark';
+/**
+ * Light or dark interface: 'time' follows the sun where the player is (light from sunrise to
+ * sunset, PLAN.md §7, v1.6), 'auto' the system preference.
+ */
+export type ThemePref = 'time' | 'auto' | 'light' | 'dark';
 export type Theme = 'light' | 'dark';
 /** The three piece and board styles (PLAN.md §4 quater). */
 export type PieceStyle = 'marble' | 'pottery' | 'lapis' | 'kids';
@@ -36,7 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   animSpeed: 'normal',
   showLegal: true,
   language: 'auto',
-  theme: 'auto',
+  theme: 'time',
   pieceStyle: 'marble',
   owl: true,
   view: 'perspective',
@@ -63,7 +66,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     animSpeed: oneOf(r.animSpeed, ['slow', 'normal', 'fast'], d.animSpeed),
     showLegal: bool(r.showLegal, d.showLegal),
     language: oneOf(r.language, ['auto', 'es', 'en'], d.language),
-    theme: oneOf(theme, ['auto', 'light', 'dark'], d.theme),
+    theme: oneOf(theme, ['time', 'auto', 'light', 'dark'], d.theme),
     pieceStyle: oneOf(r.pieceStyle, PIECE_STYLES, d.pieceStyle),
     owl: bool(r.owl, d.owl),
     view: oneOf(r.view, ['perspective', 'flat'], d.view),
@@ -72,7 +75,9 @@ export function sanitizeSettings(raw: unknown): Settings {
   };
 }
 
-export function resolveTheme(pref: ThemePref, systemPrefersDark: boolean): Theme {
+/** `daytime`: whether the sun is up where the player is, for the 'time' preference. */
+export function resolveTheme(pref: ThemePref, systemPrefersDark: boolean, daytime: boolean): Theme {
+  if (pref === 'time') return daytime ? 'light' : 'dark';
   if (pref === 'auto') return systemPrefersDark ? 'dark' : 'light';
   return pref;
 }

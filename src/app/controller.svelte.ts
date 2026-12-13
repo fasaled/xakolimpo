@@ -36,6 +36,7 @@ import {
   type Setup,
 } from '../core/position';
 import { animFactor, resolveTheme, type Settings, type Theme } from '../core/settings';
+import { skyNow, type Sky } from '../core/sky';
 import {
   opposite,
   type Color,
@@ -233,6 +234,9 @@ export class AppController {
   installSuggested = $state(false);
   offlineReady = $state(false);
   theme = $state<Theme>('light');
+  /** With the theme by the hour, the sky now (sun or moon, sunrise and sunset glow); else null. */
+  sky = $state<Sky | null>(null);
+  private skyTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** What the board draws. */
   pieces = $state<BoardPiece[]>([]);
@@ -382,6 +386,8 @@ export class AppController {
 
     document.addEventListener('visibilitychange', () => {
       this.visible = document.visibilityState !== 'hidden';
+      // Timers sleep in the background: back on screen, the sky catches up with the clock.
+      if (this.visible) this.applyTheme();
     });
     // Phones only (touch, little height when turned); tablets and computers work either way.
     const sideways = window.matchMedia(
@@ -423,7 +429,18 @@ export class AppController {
 
   /** Applies the light/dark theme and the piece style to the page. */
   private applyTheme(): void {
-    this.theme = resolveTheme(this.settings.theme, this.darkScheme.matches);
+    clearTimeout(this.skyTimer);
+    if (this.settings.theme === 'time') {
+      // A snapshot read once, never mutated or kept: nothing reactive to track.
+      // eslint-disable-next-line svelte/prefer-svelte-reactivity
+      const now = new Date();
+      this.sky = skyNow(now, Intl.DateTimeFormat().resolvedOptions().timeZone);
+      // Once a minute, on the minute: a one-shot timer, so nothing runs while nothing changes.
+      this.skyTimer = setTimeout(() => this.applyTheme(), 60_000 - (now.getTime() % 60_000) + 50);
+    } else {
+      this.sky = null;
+    }
+    this.theme = resolveTheme(this.settings.theme, this.darkScheme.matches, this.sky?.day ?? true);
     const root = document.documentElement;
     root.dataset.theme = this.theme;
     root.dataset.style = this.settings.pieceStyle;

@@ -58,14 +58,19 @@ describe('settings', () => {
   it('keeps a valid theme and resolves automatic to the system preference', () => {
     expect(sanitizeSettings({ theme: 'dark' }).theme).toBe('dark');
     expect(sanitizeSettings({ theme: 'night' }).theme).toBe('dark'); // stored by v0.2
-    expect(sanitizeSettings({ theme: 'dusk' }).theme).toBe('auto');
+    expect(sanitizeSettings({ theme: 'dusk' }).theme).toBe('time');
+    expect(sanitizeSettings({ theme: 'auto' }).theme).toBe('auto'); // a choice stored before v1.6 stays
     expect(sanitizeSettings({ pieceStyle: 'lapis' }).pieceStyle).toBe('lapis');
     expect(sanitizeSettings({ pieceStyle: 'kids' }).pieceStyle).toBe('kids');
     expect(sanitizeSettings({ owl: false }).owl).toBe(false);
     expect(sanitizeSettings({ owl: 'no' }).owl).toBe(true);
-    expect(resolveTheme('auto', true)).toBe('dark');
-    expect(resolveTheme('auto', false)).toBe('light');
-    expect(resolveTheme('light', true)).toBe('light');
+    expect(resolveTheme('auto', true, true)).toBe('dark');
+    expect(resolveTheme('auto', false, false)).toBe('light');
+    expect(resolveTheme('light', true, false)).toBe('light');
+    // By the hour (the default from v1.6): light while the sun is up, whatever the system says.
+    expect(DEFAULT_SETTINGS.theme).toBe('time');
+    expect(resolveTheme('time', true, true)).toBe('light');
+    expect(resolveTheme('time', false, false)).toBe('dark');
   });
 
   it('shows the Olympus background unless the plain one was chosen', () => {

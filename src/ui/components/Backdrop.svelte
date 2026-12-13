@@ -9,13 +9,36 @@
   // into negative y; the floor starts at the horizon and runs down into positive y. x = 0..400 is
   // the board's span. Decorative only: the board keeps its squares and frame on top.
   import type { PieceStyle } from '../../core/settings';
+  import { arcPoint, type Sky } from '../../core/sky';
   import { DEPTH, TILT_DEG, footprint, project, unproject } from '../projection';
   import Temple from './Temple.svelte';
 
-  let { style, perspective }: { style: PieceStyle; perspective: boolean } = $props();
+  let {
+    style,
+    perspective,
+    sky = null,
+  }: {
+    style: PieceStyle;
+    perspective: boolean;
+    /** With the theme by the hour, the sun or the moon crosses the sky with the clock. */
+    sky?: Sky | null;
+  } = $props();
 
   /** One board width, in scene units. */
   const S = 400;
+
+  /**
+   * The sky's arc over the board's span: up from behind the ranges (or the sea) on the left, down on
+   * the right, rising steeply so that the sun soon clears the mountains.
+   */
+  const SKY_ARC = { cx: S / 2, rx: 175, base: 10, ry: 126, lift: 0.45 };
+  /** How far the sun or the moon stands from where each scene draws it, `rest`. */
+  function shift(rest: { x: number; y: number }): string {
+    if (!sky) return 'none';
+    const p = arcPoint(sky.progress, SKY_ARC);
+    return `translate(${(p.x - rest.x).toFixed(1)}px, ${(p.y - rest.y).toFixed(1)}px)`;
+  }
+
   /** Height of the floor drawing, in scene units (2.6 board widths). */
   const FLOOR_H = 1040;
   const FOOTPRINT = footprint();
@@ -474,16 +497,34 @@
         <stop offset="0.45" stop-color="var(--bd-sky-top)" />
         <stop offset="1" stop-color="var(--bd-sky-low)" />
       </linearGradient>
+      <linearGradient id="bd-glow" x1="0" y1="-600" x2="0" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0.6" stop-color="#f0a35e" stop-opacity="0" />
+        <stop offset="1" stop-color="#f0a35e" stop-opacity="0.8" />
+      </linearGradient>
     </defs>
     <rect class="sky" x="-800" y="-600" width="2000" height="600" fill="url(#bd-sky)" />
+    <!-- Sunrise and sunset warm the sky from the horizon up (a wall stands there in Pottery). -->
+    {#if sky && sky.glow > 0 && style !== 'pottery'}
+      <rect
+        class="glow"
+        x="-800"
+        y="-600"
+        width="2000"
+        height="600"
+        fill="url(#bd-glow)"
+        style:opacity={sky.glow}
+      />
+    {/if}
 
     {#if style === 'marble'}
       <path class="night star" d={STARS_DOTS} />
-      <g class="day">
-        <circle class="halo" cx="52" cy="-116" r="25" />
-        <circle class="sun" cx="52" cy="-116" r="15" />
+      <g class="body" style:transform={shift({ x: 52, y: -116 })}>
+        <g class="day">
+          <circle class="halo" cx="52" cy="-116" r="25" />
+          <circle class="sun" cx="52" cy="-116" r="15" />
+        </g>
+        <path class="night moon" d={moon(52, -116, 13)} />
       </g>
-      <path class="night moon" d={moon(52, -116, 13)} />
       {@render cloud(-150, -92, 0.9)}
       {@render cloud(118, -84, 0.62)}
       {@render cloud(540, -96, 0.8)}
@@ -541,12 +582,14 @@
             sparkle(280, -112, 3.5)}
         />
       </g>
-      <g class="day">
-        <path class="ray" d={rays(338, -112, 20, 27, 12)} />
-        <circle class="sun" cx="338" cy="-112" r="15" />
-        <path class="gull" d={gull(250, -100, 1) + gull(268, -90, 0.8) + gull(232, -86, 0.7)} />
+      <g class="body" style:transform={shift({ x: 338, y: -112 })}>
+        <g class="day">
+          <path class="ray" d={rays(338, -112, 20, 27, 12)} />
+          <circle class="sun" cx="338" cy="-112" r="15" />
+        </g>
+        <path class="night moon" d={moon(338, -112, 13)} />
       </g>
-      <path class="night moon" d={moon(338, -112, 13)} />
+      <path class="day gull" d={gull(250, -100, 1) + gull(268, -90, 0.8) + gull(232, -86, 0.7)} />
       {@render cloud(150, -118, 0.6)}
       {@render cloud(-260, -104, 0.8)}
       {@render cloud(600, -120, 0.75)}
@@ -572,12 +615,14 @@
       {/each}
     {:else}
       <path class="night star" d={STARS_SPARKLES} />
-      <g class="day">
-        <path class="ray" d={rays(54, -116, 22, 30, 10)} />
-        <circle class="sun" cx="54" cy="-116" r="16" />
-        <path class="gull" d={gull(150, -112, 0.9) + gull(170, -104, 0.7)} />
+      <g class="body" style:transform={shift({ x: 54, y: -116 })}>
+        <g class="day">
+          <path class="ray" d={rays(54, -116, 22, 30, 10)} />
+          <circle class="sun" cx="54" cy="-116" r="16" />
+        </g>
+        <path class="night moon" d={moon(54, -116, 14)} />
       </g>
-      <path class="night moon" d={moon(54, -116, 14)} />
+      <path class="day gull" d={gull(150, -112, 0.9) + gull(170, -104, 0.7)} />
       {@render cloud(-170, -96, 1.1)}
       {@render cloud(108, -86, 0.85)}
       {@render cloud(330, -130, 0.9)}
@@ -719,6 +764,12 @@
 
   .sun {
     fill: var(--bd-sun);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .body {
+      transition: transform 1.2s cubic-bezier(0.3, 0.7, 0.3, 1);
+    }
   }
 
   .halo {

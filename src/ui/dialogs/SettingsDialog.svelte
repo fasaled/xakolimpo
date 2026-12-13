@@ -101,6 +101,7 @@
         legend={c.t('settings.theme')}
         name="theme"
         options={[
+          { value: 'time', label: c.t('settings.theme.time') },
           { value: 'auto', label: c.t('settings.theme.auto') },
           { value: 'light', label: c.t('settings.theme.light') },
           { value: 'dark', label: c.t('settings.theme.dark') },

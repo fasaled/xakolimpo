@@ -24,6 +24,12 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`screens and dialogs pass an accessibility audit (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await openFresh(page);
+    // Follow the emulated system, not the hour the tests happen to run at.
+    await page.evaluate(() =>
+      (window.__xakolimpo as unknown as { updateSettings(p: object): void }).updateSettings({
+        theme: 'auto',
+      }),
+    );
     await audit(page, 'menu');
 
     await page.getByRole('button', { name: 'Play the bot' }).click();

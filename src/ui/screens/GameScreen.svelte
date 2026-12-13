@@ -90,6 +90,7 @@
     {#if c.settings.backdrop === 'olympus'}<Backdrop
         style={c.settings.pieceStyle}
         perspective={c.perspective}
+        sky={c.sky}
       />{/if}
     {#if figure}
       <div class="opponent" style:top="{figure.top}px" style:height="{figure.h}px">

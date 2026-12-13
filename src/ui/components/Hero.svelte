@@ -1,13 +1,42 @@
 <script lang="ts">
   // A Doric temple on the summit of Olympus, drawn like the pieces: ink outline, flat fills,
   // accent details. Decorative only.
+  import { arcPoint, type Sky } from '../../core/sky';
   import Temple from './Temple.svelte';
+
+  /** With the theme by the hour, the sun or the moon crosses the sky with the clock. */
+  let { sky = null }: { sky?: Sky | null } = $props();
+
+  /** Where the sun and the moon stand when the theme is not by the hour. */
+  const REST = { x: 352, y: 44 };
+  /** Rises behind the hills on the left, crowns the temple at noon and sets on the right. */
+  const ARC = { cx: 200, rx: 190, base: 160, ry: 138 };
+  const body = $derived(sky ? arcPoint(sky.progress, ARC) : REST);
+  // A CSS transform (user units as px), so that a change of theme glides instead of jumping.
+  const shift = $derived(`translate(${(body.x - REST.x).toFixed(1)}px, ${(body.y - REST.y).toFixed(1)}px)`);
 </script>
 
-<div class="hero" aria-hidden="true">
+<div class="hero" aria-hidden="true" style:--glow={sky?.glow ?? 0}>
   <svg viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice">
-    <circle cx="352" cy="44" r="18" class="sun" />
-    <path class="moon" d="M356 26a18 18 0 1 0 14 29a15 15 0 1 1-14-29z" />
+    <defs>
+      <linearGradient id="hero-glow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0.2" stop-color="#f0a35e" stop-opacity="0" />
+        <stop offset="0.85" stop-color="#f0a35e" stop-opacity="0.75" />
+      </linearGradient>
+    </defs>
+    <!-- Sunrise and sunset warm the sky from the horizon up. -->
+    <rect class="glow" x="-5" y="0" width="410" height="190" fill="url(#hero-glow)" />
+    <!-- Low in the sky it sets behind the hills, which are slightly see-through. -->
+    <clipPath id="hero-above-hills">
+      <path d="M-5 160L52 96L78 118L130 52L170 96L200 66L252 124L286 96L324 130L360 108L405 152V-10H-5z" />
+    </clipPath>
+    <!-- The clip on an outer group, so that it stays put while the body moves. -->
+    <g clip-path="url(#hero-above-hills)">
+      <g class="body" style:transform={shift}>
+        <circle cx="352" cy="44" r="18" class="sun" />
+        <path class="moon" d="M356 26a18 18 0 1 0 14 29a15 15 0 1 1-14-29z" />
+      </g>
+    </g>
     <path class="hills" d="M-5 160L52 96l26 22l52-66l40 44l30-30l52 58l34-28l38 34l36-22l45 44v40H-5z" />
     <path class="snow" d="M130 52l-16 20l8-3l8 7l7-6l11 5zM230 66l-12 13l8-2l5 5l8-4z" />
     <path class="cloud" d="M16 74c0-9 13-12 18-5c3-9 18-9 20 1c8-2 13 4 10 10H18c-4 0-4-3-2-6z" />
@@ -71,8 +100,23 @@
     stroke-width: 1.5;
   }
 
+  .glow {
+    opacity: var(--glow);
+  }
+
+  /* Low in the sky the sun reddens. */
   .sun {
-    fill: color-mix(in srgb, var(--gold) 55%, var(--surface));
+    fill: color-mix(
+      in srgb,
+      #e8743f calc(var(--glow) * 70%),
+      color-mix(in srgb, var(--gold) 55%, var(--surface))
+    );
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .body {
+      transition: transform 1.2s cubic-bezier(0.3, 0.7, 0.3, 1);
+    }
   }
 
   .moon {

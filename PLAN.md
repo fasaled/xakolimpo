@@ -461,6 +461,27 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   inicio de su animación, así que solo suena si la figura está a la vista. No se añaden objetos
   nuevos (la lanza y el escudo del Hoplita son solo del vídeo) y el retrato de la franja conserva la
   reacción corta: recorta la figura. Con `prefers-reduced-motion`, directamente la pose final.
+- **v1.6 — El cielo a su hora** (pedido el 2026-12-13). Cuarta opción de tema, **«Según la hora»**,
+  por defecto para quien no había elegido tema (quien guardó «Sistema», «Clara» u «Oscura» lo
+  conserva). Toda la interfaz es clara de la salida a la puesta del sol y oscura el resto (decisión
+  del usuario: un menú blanco bajo un cielo de noche quedaría raro). El sol cruza el cielo de
+  izquierda a derecha entre el amanecer y la puesta, y la luna igual durante la noche; unos 40 min
+  a cada lado de la salida y la puesta, el cielo se tiñe de naranja desde el horizonte. **Sin pedir
+  la ubicación** (sería un aviso de permiso): la zona horaria del navegador nombra una ciudad
+  (tabla de ~60 zonas de `src/core/sky.ts`; si no está, latitud 40° y el meridiano del reloj) y el
+  amanecer y la puesta salen del algoritmo de baja precisión de la NOAA (error de pocos minutos),
+  con sol de medianoche y noche polar. Se recalcula una vez por minuto con un temporizador de un
+  solo uso y al volver la app a primer plano; nada corre si el tema no es por la hora. En el menú el
+  sol asoma sobre el frontón a mediodía y se pone tras las colinas (recortado por su silueta); en
+  el fondo de partida sube rápido por encima de las cordilleras (arco «levantado») y se pone tras
+  ellas o en el mar. Cerámica no tiene cielo: solo cambia de día a noche.
+- **v1.7 — Fondos vivos** (propuesta del 2026-12-13, pendiente). Animación sutil pero perceptible,
+  solo CSS, pocas piezas, nada cerca del tablero, quieta con `prefers-reduced-motion` y con un
+  interruptor «Fondo animado» en Ajustes. Menú: nubes que derivan, estrellas que titilan. Mármol:
+  nubes y mar de nubes; Lapislázuli: gaviotas, destellos en el mar, cipreses; Infantil: nubes,
+  flores, luciérnagas. Cerámica: una franja con una procesión de figuras originales al estilo de
+  los vasos (corredores, caballos, delfines) que avanza muy despacio, como si girara el vaso, una
+  mancha de sol que recorre la pared con la hora y, de noche, una lámpara de aceite.
 
 ## 7 ter. Tablero libre y partidas con ventaja (v1.1, decidido el 2026-12-09)
 
@@ -730,6 +751,24 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.6.0 — El cielo a su hora (2026-12-13)
+
+**Hecho**
+- Tema «Según la hora», por defecto (§7, v1.6): interfaz clara de la salida a la puesta del sol y
+  oscura el resto; «Automático» pasa a llamarse «Sistema». Quien ya guardó un tema lo conserva.
+- `src/core/sky.ts`: ciudad por zona horaria, salida y puesta del sol (NOAA), posición del sol o
+  la luna en su arco y el resplandor del amanecer y la puesta.
+- Menú y fondos de partida: el sol y la luna recorren el cielo con la hora y el cielo se tiñe al
+  amanecer y al atardecer. Con los otros temas, quietos donde estaban.
+- Tests: unidad de `sky.ts` (almanaque de Madrid y Buenos Aires, sol de medianoche, arcos) y del
+  tema por defecto; e2e con reloj y zona fijados (día, atardecer, noche y otros temas). La
+  auditoría de accesibilidad fija el tema «Sistema» para no depender de la hora de la prueba.
+- Revisado con capturas del menú a siete horas y de los cuatro fondos a cuatro horas.
+
+**Pendiente / conocido**
+- «Según la hora» ocupa dos líneas en el selector de Ajustes (también «By the hour»).
+- Cerámica no tiene cielo: solo cambia de día a noche (la luz en su pared va en la v1.7).
 
 ### v1.5.2 — Retoques del menú (2026-12-13)
 
