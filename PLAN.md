@@ -461,7 +461,7 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   inicio de su animación, así que solo suena si la figura está a la vista. No se añaden objetos
   nuevos (la lanza y el escudo del Hoplita son solo del vídeo) y el retrato de la franja conserva la
   reacción corta: recorta la figura. Con `prefers-reduced-motion`, directamente la pose final.
-- **v1.6 — El cielo a su hora** (pedido el 2026-12-13). Cuarta opción de tema, **«Según la hora»**,
+- **v1.6 — El cielo a su hora** (pedido el 2026-12-13). Cuarta opción de tema, **«Automática»** («Según la hora» en la v1.6.0),
   por defecto para quien no había elegido tema (quien guardó «Sistema», «Clara» u «Oscura» lo
   conserva). Toda la interfaz es clara de la salida a la puesta del sol y oscura el resto (decisión
   del usuario: un menú blanco bajo un cielo de noche quedaría raro). El sol cruza el cielo de
@@ -751,6 +751,16 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v1.6.1 — «Automática» (2026-12-13)
+
+**Hecho**
+- El tema que sigue al sol se llama «Automática» («Auto» en inglés), como en iOS (Pantalla y brillo
+  › Automático, del atardecer al amanecer); «Según la hora» sonaba a traducción y ocupaba dos
+  líneas en el selector. El que sigue al móvil sigue siendo «Sistema».
+
+**Pendiente / conocido**
+- Nada.
 
 ### v1.6.0 — El cielo a su hora (2026-12-13)
 
