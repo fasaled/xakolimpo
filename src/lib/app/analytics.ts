@@ -1,35 +1,26 @@
-import { AnalyticsGate, analyticsAllowed, type AnalyticsEvent } from '../core/analytics';
-
-type Va = (...params: unknown[]) => void;
-
-declare global {
-  interface Window {
-    va?: Va;
-    vaq?: unknown[][];
-  }
-}
-
-/** Served by Vercel on every deployment's own domain: same origin, so the CSP stays `'self'`. */
-const SCRIPT = '/_vercel/insights/script.js';
+import { dev } from '$app/env';
+import { AnalyticsGate, analyticsAllowed } from '../core/analytics';
 
 const gate = new AnalyticsGate();
 let loaded = false;
 
 /**
- * Follows the player's setting. The script is added once, the first time statistics are allowed;
- * switching them off afterwards drops every event before it is sent.
+ * Follows the player's setting. Vercel's package is loaded once, the first time statistics are
+ * allowed; switching them off afterwards drops every event before it is sent.
  */
 export function setAnalytics(on: boolean): void {
   gate.enabled = on;
-  if (loaded || !analyticsAllowed(__VERCEL_ANALYTICS__, on, navigator)) return;
+  // A constant: a build made anywhere but Vercel, or in development (where the package would load
+  // a debug script from Vercel's own domain), leaves the package out entirely.
+  if (!__VERCEL_ANALYTICS__ || dev) return;
+  if (loaded || !analyticsAllowed(true, on, navigator)) return;
   loaded = true;
-  // The queue the script reads when it starts, as Vercel's own package sets it up.
-  window.va ??= (...params: unknown[]) => void (window.vaq ??= []).push(params);
-  window.va('beforeSend', (event: AnalyticsEvent) => gate.pass(event));
-  const script = document.createElement('script');
-  script.src = SCRIPT;
-  script.defer = true;
-  // Offline or blocked: nothing is counted, and nothing else depends on it.
-  script.onerror = () => script.remove();
-  document.head.appendChild(script);
+  void import('@vercel/analytics')
+    .then(({ inject }) =>
+      // Its generic entry, not `/sveltekit`: version 2.0 still reads `$app/stores`, which SvelteKit
+      // 3 removed. The script, `/_vercel/insights/script.js`, is same-origin: the CSP stays `'self'`.
+      inject({ mode: 'production', beforeSend: (event) => gate.pass(event) }),
+    )
+    // Offline before the chunk was cached: nothing is counted, and nothing else depends on it.
+    .catch(() => {});
 }

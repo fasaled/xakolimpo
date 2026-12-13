@@ -34,6 +34,7 @@
   "dependencies": {
     "@fontsource/cinzel": "5.3.1",
     "@fontsource/nunito": "5.3.1",
+    "@vercel/analytics": "2.0.1",
     "chess.js": "1.4.0",
     "jsqr": "1.4.0",
     "stockfish": "19.0.1",
@@ -65,6 +66,9 @@
   "overrides": {
     "workbox-build": {
       "glob": "14.0.9"
+    },
+    "@vercel/analytics": {
+      "@sveltejs/kit": "$@sveltejs/kit"
     }
   }
 }

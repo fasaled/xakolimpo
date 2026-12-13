@@ -18,6 +18,7 @@ const COMPONENTS = [
   ['@sveltejs/kit', 'App framework: screens, navigation and the service worker (runtime)'],
   ['uqr', 'Draws the pairing QR codes'],
   ['jsqr', 'Reads the pairing QR codes'],
+  ['@vercel/analytics', 'Anonymous visit counts, only in builds made on Vercel'],
   ['@fontsource/nunito', 'Nunito, the interface font'],
   ['@fontsource/cinzel', "Cinzel, the app's name on the main menu"],
 ];

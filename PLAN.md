@@ -27,7 +27,7 @@ Ajedrez 3D de estética voxel ambientado en la mitología griega. PWA móvil-fir
 | Tests | **Vitest** (unidad/integración) + **Playwright** (e2e en viewport móvil, incluido offline) | Rápidos, nativos de Vite; Playwright emula Pixel/iPhone y permite capturas para README | Jest (peor integración con Vite), Cypress (más pesado) |
 | Calidad | ESLint (flat config) + Prettier + `tsc`/`svelte-check` | Estándar | — |
 | Comprobaciones | **En local**, sin CI: licencias → lint → typecheck → test → build → e2e antes de cada commit | Aplicación personal; sin coste ni mantenimiento de CI | GitHub Actions (descartado por decisión del usuario) |
-| Despliegue | **Vercel** construyendo desde el código fuente (`npm run build` → `dist/`), conectado al repo de GitHub | Decisión del usuario. **Sin dependencias ni configuración específicas de Vercel** (ni `@vercel/*`): `dist/` sirve igual en cualquier hosting estático. Desde la v1.7, Vercel Web Analytics sin paquete, solo en builds hechas en Vercel (§7, v1.7); en la v2.1, con el paquete oficial (§7, v2.1). `adapter-static` escribe en `dist/` (Vercel avisa de que existe su modo sin configuración y lo ignora: se usan las opciones del proyecto) | GitHub Pages (propuesta inicial) |
+| Despliegue | **Vercel** construyendo desde el código fuente (`npm run build` → `dist/`), conectado al repo de GitHub | Decisión del usuario. **Sin configuración específica de Vercel y sin más dependencia suya que `@vercel/analytics`** (v2.1), que solo entra en las builds hechas en Vercel: `dist/` sirve igual en cualquier hosting estático. Vercel Web Analytics desde la v1.7, montado a mano hasta la v2.0 y con el paquete oficial desde la v2.1 (§7). `adapter-static` escribe en `dist/` (Vercel avisa de que existe su modo sin configuración y lo ignora: se usan las opciones del proyecto) | GitHub Pages (propuesta inicial) |
 | i18n | Módulo propio mínimo (diccionarios tipados es/en); idioma automático según `navigator.languages`, con cambio manual en Ajustes que se guarda | Dos idiomas no justifican una librería; con tipos, una clave que falte da error de compilación | i18next (demasiado para 2 idiomas) |
 
 Las versiones exactas se fijan en `package.json` (lockfile commiteado) al crear el proyecto.
@@ -522,7 +522,7 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   visitantes (hash diario, sin cookies), páginas, referencias, UTM, país, dispositivo, sistema y
   navegador. En Hobby no hay eventos propios, y no se añaden. Excepción a la regla de red,
   acotada así:
-  - Sin dependencia: `src/app/analytics.ts` monta la cola `window.va` y añade
+  - Sin dependencia (hasta la v2.0; desde la v2.1, con el paquete oficial): `src/app/analytics.ts` monta la cola `window.va` y añade
     `/_vercel/insights/script.js` como lo hace el paquete `@vercel/analytics` (mismo origen, la CSP
     sigue en `'self'`). Solo si la build se hizo con `VERCEL=1` (`__VERCEL_ANALYTICS__`): en
     cualquier otro hosting `dist/` no carga nada.
@@ -553,6 +553,12 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   Privacidad, GPC/DNT, URL limpia y una visita por apertura (`beforeSend`). Cambia la regla «sin
   `@vercel/*`» de CLAUDE.md y §2. Cuidado: en desarrollo el paquete carga un script de depuración
   desde un dominio de Vercel; no inyectarlo con `dev`.
+  Hecho así: la versión estable (2.0.1) declara SvelteKit 1 y 2, y su `injectAnalytics` lee
+  `$app/stores`, que SvelteKit 3 quitó (lanza un error al suscribirse); solo una canary declara
+  SvelteKit 3. Se usa su entrada genérica, `inject`, que no depende de SvelteKit, con un
+  `overrides` de npm para el aviso de dependencias. Cuando una versión estable admita SvelteKit 3,
+  valorar pasar a `injectAnalytics` (cuenta visitas por ruta, que `AnalyticsGate` igualmente
+  reduce a una).
 - **v2.0 (más) — Bots sin Elo y Fondos vivos** (pedidos el 2026-12-13, dentro de la v2.0).
   Escalera sin Elo y con el mismo nivel en cualquier dispositivo (§3, «Niveles de dificultad»).
   Fondos vivos (antes propuesta para la v1.7, la v1.8 y la v2.2): animación sutil pero perceptible,
@@ -801,9 +807,9 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    (hot-seat o modo mesa); el juego en red necesitaría servidor y queda fuera por el requisito de
    «100 % cliente».
 3. Arte: **dirección A** («Olimpo contra Inframundo»), en la versión colorida de §4 bis.
-4. Despliegue: **Vercel** desde el código fuente, sin dependencias de Vercel. Desde la v1.7, con
-   Vercel Web Analytics anónimo y desactivable (§7, v1.7), sin paquete; en la v2.1, con el paquete
-   oficial. Desde la v2.0, SvelteKit con `adapter-static` en `dist/`.
+4. Despliegue: **Vercel** desde el código fuente, sin configuración de Vercel. Desde la v1.7, con
+   Vercel Web Analytics anónimo y desactivable (§7, v1.7): sin paquete hasta la v2.0 y con el
+   paquete oficial `@vercel/analytics` desde la v2.1, solo en builds hechas en Vercel. Desde la v2.0, SvelteKit con `adapter-static` en `dist/`.
 5. Idiomas: **español e inglés**, automático según el navegador y con cambio manual. Desde la v0.1.
 6. Skills de la comunidad: instaladas en `.claude/skills/` (ignorado por git). Procedencia en
    `.claude/skills/SOURCES.md`.
@@ -855,6 +861,19 @@ Versión en varios commits: quitar la pista y la analítica con el paquete ofici
   (`Bot.hint`), el anillo del tablero, sus textos y sus tests. La barra contra el bot y en la
   práctica vuelve a tres botones. Se va también el arreglo de la v2.0 para seguirla tocando la
   pieza.
+- **Analítica con el paquete oficial** (decisión del usuario, §2, §7 v2.1): `@vercel/analytics`
+  2.0.1 (MIT) sustituye al montaje propio de `src/lib/app/analytics.ts`. Se usa `inject`, su entrada
+  genérica, porque la de SvelteKit no funciona con SvelteKit 3 (§7). El paquete se importa a
+  demanda y solo si la build se hizo con `VERCEL=1` y no es de desarrollo: una build local no lo
+  incluye. Con `mode: 'production'` nunca pide el script de depuración a un dominio de Vercel. Lo
+  acordado en la v1.7 sigue igual: `AnalyticsGate` en `beforeSend` (una visita por apertura, URL
+  sin hash ni consulta salvo `utm_*`), el ajuste de Privacidad, GPC y DNT. Comprobado con una
+  build `VERCEL=1` y el script de Vercel simulado: sale una sola visita con la URL limpia, la
+  segunda se descarta, con GPC no se carga nada y no hay peticiones fuera del origen. CLAUDE.md,
+  §2, `THIRD_PARTY_NOTICES.md` y `licenses.txt` lo recogen.
+
+**Pendiente / conocido**
+- Tras desplegar, comprobar en el panel de Vercel que llegan las visitas con el paquete.
 
 ### v2.0.0 — Una ruta por pantalla (2026-12-13)
 
