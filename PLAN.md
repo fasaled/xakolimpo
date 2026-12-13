@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v2.1.0 cerrada (2026-12-13): sin pista, analítica con el paquete oficial de Vercel y los móviles con la v1.x pasan a la v2, sobre la v2.0 (SvelteKit con una ruta por pantalla).
+> Estado: **VALIDADO** (2026-12-07). v2.1.0 cerrada (2026-12-13): sin pista, analítica con el paquete oficial de Vercel y los móviles con la v1.x pasan a la v2, sobre la v2.0 (SvelteKit con una ruta por pantalla). Siguiente: SEO y descubrimiento (§7 quater, v2.2–v2.4).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -572,6 +572,18 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   lámpara de aceite encendida en la cornisa. Cada parte que se mueve es una capa propia (un
   `<svg>` apilado) movida solo con `translate`, `opacity` o `transform`: la anima el compositor
   sin repintar el dibujo.
+- **v2.2 — Base indexable** (decidido el 2026-12-13, §7 quater). Grupos de rutas `(site)`
+  con SSR prerenderizado y `(app)` sin SSR; HTML real en `/`; metadatos por página
+  (`Seo.svelte`: título, descripción, `canonical`, `hreflang`, Open Graph con imagen por página);
+  `sitemap.xml`, `robots.txt` con rastreadores de IA, `noindex` en las pantallas de estado,
+  JSON-LD y `llms.txt`. Sin cambios visibles en la app. Tests e2e que comprueban el HTML
+  prerenderizado de cada página (título, `h1`, JSON-LD válido, `noindex` donde toca).
+- **v2.3 — Contenido** (§7 quater): páginas de los grupos A (dos dispositivos sin
+  internet), B (sin conexión) y C (sin anuncios, sin cuenta, código abierto), y preguntas
+  frecuentes, en `es` y `en`.
+- **v2.4 — Principiantes, modo mesa y datos** (§7 quater): «Los 10 rivales del Olimpo»
+  (grupos D y F), dos jugadores en un móvil (grupo E) y lo que pidan los datos de Search
+  Console; se recortan las páginas sin impresiones.
 
 **Ideas sin versión**
 - **Pista para principiantes** (anotada el 2026-12-13, al quitar la pista de motor): entre las
@@ -799,6 +811,124 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
 - **Excepción a la regla de red** (aceptada por el usuario el 2026-12-08): en este modo hay
   tráfico entre los dos dispositivos de la red local. Ningún dato sale a internet ni a
   terceros; el resto de la app sigue sin conexiones de red.
+
+## 7 quater. SEO y descubrimiento (decidido el 2026-12-13)
+
+Objetivo (pedido del usuario, 2026-12-13): que buscadores y agentes de IA descubran Xakolimpo,
+con un trabajo de nivel profesional. Premisa: posicionar por «ajedrez» o «chess» es inviable
+(Chess.com, Lichess y las tiendas de apps); se compite donde Xakolimpo es distinto y los
+resultados responden mal.
+
+### Diagnóstico (v2.1.0)
+
+- `ssr = false`: cada pantalla prerenderizada es un `<body>` vacío. Google renderiza JS (tarde y
+  con presupuesto); Bing, a medias; los rastreadores de IA (GPTBot, ClaudeBot, PerplexityBot…) no
+  lo ejecutan y ven una página en blanco.
+- Las siete URL comparten `<title>Xakolimpo` y descripción; «Xakolimpo» no describe nada.
+- `lang="es"` fijo, sin URL por idioma ni `hreflang`: el inglés no puede posicionar.
+- Sin `canonical`, `sitemap.xml`, Open Graph, imagen para compartir ni JSON-LD.
+- Pantallas de estado (`/play/`, `/pair/`, `/games/review/`…) indexables sin contenido propio.
+- A favor: Search Console verificado (v1.7), app ligera, dominio propio, repositorio público,
+  serie de vídeos.
+
+### Grupos de búsqueda (hipótesis, por prioridad)
+
+Comprobado el 2026-12-13 en los resultados de búsqueda: para «jugar ajedrez sin internet sin
+descargar» solo salen fichas del App Store (nada sin internet *y* sin instalar); para «ajedrez
+dos móviles sin internet / misma wifi», solo *Chess Duel* (iOS, sin motor); para «offline chess
+PWA no account no ads», repositorios a medio hacer; para «ajedrez mitología griega», ningún
+ajedrez temático.
+
+| # | Intención | Ejemplos ES / EN | Competencia | Por qué podemos ganar |
+|---|---|---|---|---|
+| A | Dos dispositivos cerca, sin internet | «ajedrez dos móviles sin internet», «ajedrez por wifi local» / «local multiplayer chess two phones», «chess over wifi no internet» | Muy baja | Función casi única: WebRTC en la red local, QR, sin servidor, Android e iPhone a la vez |
+| B | Sin conexión y sin instalar | «ajedrez sin conexión en el navegador», «ajedrez offline sin descargar» / «offline chess in browser» | Baja en la web | PWA 100 % offline, además instalable |
+| C | Sin anuncios, sin cuenta, código abierto | «ajedrez sin anuncios», «ajedrez sin registro» / «chess app without ads», «open source chess app» | Media | Justo lo que recomienda un agente de IA cuando se lo piden así |
+| D | Principiantes y niños | «ajedrez contra la máquina para principiantes», «bot de ajedrez fácil», «ajedrez para niños sin anuncios» | Media o alta | Escalera de 10 niveles con más peldaños abajo, estilo Infantil, revisión explicada. Cola larga |
+| E | Dos jugadores en un móvil | «ajedrez para dos en el mismo móvil» / «pass and play chess» | Media | Modo mesa (piezas giradas para quien está enfrente) |
+| F | Marca y temática griega | «Xakolimpo», «ajedrez mitología griega», «juego de mitología griega para niños» / «Greek mythology chess» | Casi nula | Distintivo: acompaña a todos los grupos (títulos, imágenes, vídeos, descripción para agentes) |
+| G | Herramientas | «tablero para colocar posiciones de un libro» | Media | Secundario: solo si los datos lo justifican |
+
+- Idiomas: español primero (España y Latinoamérica) e inglés con el mismo contenido.
+- Sin datos de volumen: la tabla es una hipótesis. Se valida a las 4–8 semanas con las consultas
+  de Search Console y con Google Trends o Keyword Planner, y se recorta o amplía.
+- **Temática griega** (decisión del usuario, 2026-12-13): suma en marca y clics, en agentes de IA
+  (rasgo distintivo que pueden repetir), en público educativo (familias y profesores) y en
+  difusión (los Shorts). No se persiguen búsquedas informativas («Zeus», «dioses griegos»: mandan
+  Wikipedia y los medios, y nada de enciclopedia de mitología). Sin prometer más de lo que hay:
+  solo Zeus es un dios; se habla de «rivales del Olimpo» o «de la mitología griega».
+
+### Decisiones (aceptadas por el usuario, 2026-12-13)
+
+1. **`/` sigue siendo la app**, con su HTML prerenderizado (`h1` descriptivo, texto breve y los
+   botones del menú como enlaces reales). Nada de portada aparte ni app en `/app/`: rompería las
+   instalaciones (`start_url`) y añadiría un paso antes de jugar.
+2. **URL por idioma para el contenido: `/es/…` y `/en/…`**, con `/` como `x-default`.
+3. **Se permiten todos los rastreadores de IA**, también los de entrenamiento (GPTBot, ClaudeBot,
+   Google-Extended…), además de los de búsqueda (OAI-SearchBot, ChatGPT-User, Claude-SearchBot,
+   PerplexityBot): el proyecto es GPL y el objetivo es que se conozca.
+4. **Excepción a la regla del i18n para textos largos** (anotada en `CLAUDE.md`): las páginas de
+   contenido van en ficheros por idioma tipados, con las dos versiones obligatorias. Si se usa
+   mdsvex, antes se comprueba su licencia y va a `THIRD_PARTY_NOTICES.md`.
+
+### Base técnica (v2.2)
+
+- **Grupos de rutas**: `(site)` con `ssr = true` y prerender (HTML real sin depender de JS) y
+  `(app)` con `ssr = false` como hasta ahora. El `AppController` (que toca `document`) se crea solo
+  en el layout de `(app)`. Sin cambios visibles.
+- **Metadatos por página** (`Seo.svelte`): título y descripción propios con la palabra descriptiva
+  delante de la marca («Ajedrez sin internet para dos móviles · Xakolimpo»), `canonical`,
+  `hreflang` (`es`, `en`, `x-default`), Open Graph y Twitter con imagen de 1200×630 por página
+  generada en la build (asset original, en `ASSETS.md`).
+- **Indexación**: `sitemap.xml` como endpoint prerenderizado; `robots.txt` con `Sitemap:` y los
+  rastreadores de IA; `noindex` por `<meta>` (sin cabeceras en hosting estático) en `/play/`,
+  `/pair/`, `/games/`, `/games/review/`, `/friends/` y `/setup/`, que quedan fuera del sitemap.
+  Las invitaciones viajan en el hash: nunca se indexan.
+- **JSON-LD**: `WebApplication`/`VideoGame` (gratis, `operatingSystem: "Any"`, idiomas, licencia
+  GPL, autor, `sameAs` al repositorio, `genre`/`keywords` con la temática griega), `WebSite`,
+  `Person` y `FAQPage` en las preguntas frecuentes (Google ya no da resultado enriquecido de FAQ a
+  sitios así, pero los agentes lo leen). El JSON-LD no se ejecuta: la CSP no lo bloquea.
+- **Agentes de IA**: lo que pesa es HTML semántico servido sin JS, datos estructurados, hechos
+  verificables y menciones en otros sitios. `llms.txt` como complemento barato, sin esperar mucho:
+  Google dice que no influye y un estudio de Ahrefs (2026) vio que el 97 % no recibe peticiones.
+- **Bing Webmaster Tools** (importado desde Search Console): alimenta Copilot y buena parte de la
+  búsqueda de ChatGPT. Sin código.
+
+### Contenido (v2.3 y v2.4)
+
+Pocas páginas y buenas, sin páginas puerta: cada una responde a una intención con contenido útil
+y un botón «Jugar ahora» que abre la app. Las capturas salen del script de capturas existente.
+
+| ES | EN | Grupo | Versión |
+|---|---|---|---|
+| `/es/ajedrez-dos-moviles-sin-internet/`: emparejar con QR paso a paso, requisitos, problemas frecuentes | `/en/local-multiplayer-chess/` | A | v2.3 |
+| `/es/ajedrez-sin-conexion/`: instalar la PWA en Android e iOS, qué funciona sin red | `/en/offline-chess/` | B | v2.3 |
+| `/es/sobre-xakolimpo/`: sin anuncios, sin cuenta, privacidad, código abierto, mitología | `/en/about/` | C, F | v2.3 |
+| `/es/preguntas-frecuentes/` | `/en/faq/` | todos | v2.3 |
+| `/es/ajedrez-contra-la-maquina-principiantes/`: «Los 10 rivales del Olimpo»: figura, cómo juega y dos o tres líneas sobre quién era cada uno, y por dónde empezar | `/en/chess-bots-for-beginners/` | D, F | v2.4 |
+| `/es/ajedrez-para-dos-en-un-movil/`: el modo mesa | `/en/two-player-chess-one-phone/` | E | v2.4 |
+
+### Fuera de la web (continuo, sin versión)
+
+Un subdominio nuevo no tiene autoridad; enlaces y menciones son lo que más pesa, también en lo que
+recomiendan los agentes.
+1. Repositorio de GitHub: descripción, *topics* (`chess`, `pwa`, `offline`, `webrtc`, `sveltekit`,
+   `stockfish`), enlace a la web y README con las palabras clave.
+2. Shorts: enlace en la descripción y títulos alineados con los grupos.
+3. Directorios: AlternativeTo (alternativa offline a Chess.com y Lichess), listados de PWA, Made
+   with Svelte.
+4. Comunidades: Show HN, r/chess, r/sveltejs, r/webdev, foros de ajedrez en español, clubes y
+   monitores de ajedrez escolar.
+5. Artículos técnicos en fasl.dev y dev.to: «Stockfish en una PWA sin SharedArrayBuffer»,
+   «Ajedrez entre dos móviles por WebRTC sin servidor, emparejado por QR».
+
+### Medición
+
+- Search Console: páginas indexadas; impresiones, clics y posición por grupo (filtro por URL).
+- Vercel Analytics: referencias (`chatgpt.com`, `perplexity.ai`, `copilot` como señal de tráfico
+  desde IA) y `utm_*` de vídeos y directorios.
+- Plazos realistas: marca y grupo A en 1–2 meses; B, C y E en 3–6; D, lo más lento.
+- Revisión trimestral: recortar páginas sin impresiones, ampliar las que estén en posiciones 8–20.
 
 ## 8. Decisiones tomadas (2026-12-07)
 

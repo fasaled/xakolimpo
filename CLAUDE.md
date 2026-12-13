@@ -16,6 +16,8 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 - Una partida en curso nunca se pierde: persistir tras cada jugada; las actualizaciones de la PWA solo se aplican por acción del usuario.
 - Legibilidad de las piezas por encima de la ambientación.
 - Todo texto visible pasa por el módulo i18n (`es` y `en`); nada de cadenas sueltas en componentes.
+  Excepción (decisión del usuario, 2026-12-13): los textos largos de las páginas de contenido
+  (SEO, `PLAN.md` §7 quater) van en ficheros por idioma tipados, siempre con las dos versiones.
 - Despliegue en Vercel desde el código fuente, pero **sin configuración específica de Vercel y sin más dependencia suya que `@vercel/analytics`** (decisión del usuario, v2.1): `dist/` debe servir en cualquier hosting estático. El paquete solo entra en la build si se hizo con `VERCEL=1` (nunca en desarrollo), y carga el script desde `/_vercel/insights/`, del mismo origen.
 - Nada de assets, nombres, texturas, sonidos, fuentes ni logos de Minecraft/Mojang.
 
