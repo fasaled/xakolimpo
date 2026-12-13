@@ -7,7 +7,7 @@ const es = {
   'menu.continue': 'Continuar partida',
   'menu.vsBot': 'Jugar contra el bot',
   'menu.vsHuman': 'Dos jugadores',
-  'menu.vsHumanHint': 'En este dispositivo o en dos',
+  'menu.vsHumanHint': 'En un móvil o en dos',
   'menu.settings': 'Ajustes',
 
   'setup.title': 'Elige rival',
@@ -16,7 +16,7 @@ const es = {
   'setup.back': 'Volver',
   'setup.record': '{wins} ganadas, {losses} perdidas, {draws} tablas',
   'setup.recommended': 'Recomendado',
-  'setup.tooSlow': 'Demasiado exigente para este dispositivo',
+  'setup.tooSlow': 'Demasiado exigente para este móvil',
 
   'onboarding.question': '¿Cuánto sabes de ajedrez?',
   'onboarding.learning': 'Estoy aprendiendo',
@@ -376,7 +376,7 @@ const es = {
   'games.remote': 'Con {name}',
   'games.remoteUnknown': 'Con otro móvil',
   'two.title': 'Dos jugadores',
-  'two.here': 'En este dispositivo',
+  'two.here': 'En este móvil',
   'two.hereHint': 'Por turnos, con el móvil entre los dos',
   'two.room': 'Jugar con {name}',
   'two.roomHint': 'Conectado ahora',
@@ -394,7 +394,7 @@ const es = {
   'pair.nameLead': 'Así te verá la otra persona. Se guarda para la próxima vez.',
   'pair.nameLabel': 'Tu nombre',
   'pair.againLead':
-    '{name} no está conectado ahora. Para jugar, emparejad de nuevo: uno muestra su código y el otro lo escanea.',
+    '{name} no está disponible ahora. Para jugar, emparejad de nuevo: uno muestra su código y el otro lo escanea.',
   'pair.create': 'Mostrar mi código',
   'pair.scanTheirs': 'Escanear su código',
   'pair.step1': 'Paso 1 de 2',
@@ -883,7 +883,7 @@ const en: Record<MessageKey, string> = {
   'pair.nameLead': 'This is how the other person will see you. It is kept for next time.',
   'pair.nameLabel': 'Your name',
   'pair.againLead':
-    '{name} is not connected now. To play, pair again: one of you shows their code and the other scans it.',
+    '{name} is not available now. To play, pair again: one of you shows their code and the other scans it.',
   'pair.create': 'Show my code',
   'pair.scanTheirs': 'Scan their code',
   'pair.step1': 'Step 1 of 2',
@@ -893,7 +893,7 @@ const en: Record<MessageKey, string> = {
   'pair.shows': 'shows',
   'pair.scans': 'scans',
   'pair.inviteTitle': 'Have the other person scan your code',
-  'pair.inviteHint': "On their device: Two players → Join another device. The phone's own camera works too.",
+  'pair.inviteHint': "On their device: Two players → Join another device. The device's own camera works too.",
   'pair.inviteNext': 'Once they have scanned it, they will show you theirs.',
   'pair.scanReply': 'Next: scan their code',
   'pair.scanReplyTitle': 'Scan the code they show you',

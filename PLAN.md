@@ -121,7 +121,7 @@ lo volvía a arrancar y todos los niveles 2–10 caían al respaldo casi aleator
   fija (40 000 nodos de una posición de medio juego) y cada jugada afina la cifra (media móvil);
   se guarda para la próxima visita. Un nivel cuya jugada tardaría más de **6 s** de motor (con un
   margen de 1,3 para posiciones complicadas) **no se ofrece** en ese aparato: aparece en la
-  escalera atenuado, con «Demasiado exigente para este dispositivo». Solo ocurre si hace falta;
+  escalera atenuado, con «Demasiado exigente para este móvil». Solo ocurre si hace falta;
   mientras no hay medida se ofrecen todos. La sugerencia de subir, la recomendación inicial y el
   último nivel jugado se ajustan al más fuerte que sí se puede. En el Mac de desarrollo (~900 000
   nodos/s en WASM) Zeus tarda ~0,3 s; con ~45 000 nodos/s dejaría de ofrecerse el 10.
@@ -286,7 +286,9 @@ actualización, ayuda de instalación en iOS.
 
 **Textos**: verbos claros y en minúscula inicial («Deshacer jugada», «Rendirse»); el resultado
 repite la acción («Por rendición»); una acción se llama igual en todas partes («Volver al menú»
-en el menú de la partida y en el resultado); los errores dicen qué hacer, sin disculpas.
+en el menú de la partida y en el resultado); los errores dicen qué hacer, sin disculpas. El
+aparato es «móvil» en español y «device» en inglés. Los textos con el nombre del otro jugador no
+suponen su género («Bea no está disponible», no «conectado»).
 
 **Revisión frente a estilos por defecto**: descartados el fondo crema, los botones-píldora, las
 etiquetas en mayúsculas, la tipografía monoespaciada y las tarjetas iguales. La v1 (oro sobre
@@ -890,6 +892,10 @@ otros cambios. Se etiqueta al cerrarla.
   - Un nombre por acción: «Volver al menú» también en el menú de la partida, «Por rendición» en
     el resultado (antes «Partida abandonada» tras pulsar «Rendirse»), «Start game» también en
     Dos jugadores; fuera la clave sin uso `game.resign` (§3, Textos).
+- **Segunda pasada de la revisión** (informe local): 4 hallazgos, arreglados en commits `fix:`.
+  - Textos: «móvil» en lugar de «dispositivo» en las tres claves que quedaban («En este móvil»,
+    «En un móvil o en dos», «Demasiado exigente para este móvil»); «Bea no está disponible»
+    en lugar de «conectado»; en inglés, «The device's own camera» (§3, Textos).
 
 **Pendiente / conocido**
 - El controlador sigue siendo una sola clase grande (partida, reloj, dos dispositivos, ajustes):
