@@ -29,7 +29,6 @@
     if (c.view.inCheck) return c.t('game.check');
     if (c.mode === 'bot' && color !== c.humanColor) return c.t('game.thinking');
     if (c.mode === 'remote' && color !== c.humanColor) return '';
-    if (c.hint) return c.t('hint.move', { san: c.hint.san });
     return c.t('game.yourTurn');
   }
 
@@ -117,11 +116,6 @@
         {#if !c.timed}
           <button disabled={!c.canUndo} onclick={() => c.undo()}>
             <Icon name="undo" />{c.t('game.undo')}
-          </button>
-        {/if}
-        {#if (c.mode === 'bot' || c.mode === 'practice') && !c.timed}
-          <button disabled={!c.canHint} aria-busy={c.hintPending} onclick={() => void c.showHint()}>
-            <Icon name="hint" />{c.t('game.hint')}
           </button>
         {/if}
         <button onclick={() => c.openDialog('history')}><Icon name="list" />{c.t('game.moves')}</button>

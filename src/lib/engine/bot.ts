@@ -15,11 +15,6 @@ export interface BotMove {
   fallback: boolean;
 }
 
-/** The work behind a hint, at full strength: the same hint on any device. */
-export const HINT_NODES = 100_000;
-/** A hint never keeps the player waiting longer than this, even on a very slow device. */
-export const HINT_MAX_MS = 3_000;
-
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, Math.max(0, ms)));
 
 /**
@@ -104,21 +99,6 @@ export class Bot {
     if (measured === null || nodes < 5_000) return;
     this.nps = replace ? measured : blendNps(this.nps, measured);
     this.speedChanged(this.nps);
-  }
-
-  /** The engine's best move for the side to play, for the hint button; null without engine or moves. */
-  async hint(game: GameState): Promise<string | null> {
-    const legal = game.legalUci();
-    if (legal.length === 0) return null;
-    const engine = await this.preload();
-    if (!engine?.alive) return null;
-    try {
-      const { best } = await engine.search({ fen: game.fen, nodes: HINT_NODES, movetime: HINT_MAX_MS });
-      return best && legal.includes(best) ? best : null;
-    } catch (error) {
-      console.warn('Hint search failed', error);
-      return null;
-    }
   }
 
   /**

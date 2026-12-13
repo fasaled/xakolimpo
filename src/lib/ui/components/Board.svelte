@@ -220,7 +220,6 @@
             if (e.detail === 0) c.tapSquare(s.square);
           }}
         >
-          {#if c.highlights.hint?.to === s.square}<span class="hint-ring"></span>{/if}
         </button>
       {/each}
 
@@ -468,28 +467,6 @@
     inset: 0;
     background: var(--last);
     box-shadow: inset 0 0 0 3px var(--target);
-  }
-
-  /* The hint's target: a gold ring that breathes a few times. */
-  .hint-ring {
-    position: absolute;
-    inset: 5%;
-    border-radius: 50%;
-    border: 3px dashed var(--gold);
-    z-index: 2;
-    pointer-events: none;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .hint-ring {
-      animation: hint-breathe 0.9s ease-in-out 4 alternate;
-    }
-  }
-
-  @keyframes hint-breathe {
-    to {
-      scale: 0.82;
-    }
   }
 
   .coords {

@@ -60,7 +60,7 @@ test('a timed game keeps its clocks across a reload', async ({ page }) => {
   await expect(clockOf(page, 'White')).toHaveText('4:33');
 });
 
-test('against the bot a timed game has no hint and no undo', async ({ page }) => {
+test('against the bot a timed game has no undo', async ({ page }) => {
   await openFresh(page);
   await page.getByRole('button', { name: /^Play the bot/ }).click();
   await page.getByRole('button', { name: "I'm learning" }).click();
@@ -72,7 +72,6 @@ test('against the bot a timed game has no hint and no undo', async ({ page }) =>
   await expect(page.getByRole('button', { name: /^Clock/ })).toContainText('3+2');
   await page.getByRole('button', { name: /^Start/ }).click();
   await expect(clockOf(page, 'You')).toHaveText('3:00');
-  await expect(page.getByRole('button', { name: 'Hint' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
 });
 

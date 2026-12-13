@@ -122,8 +122,6 @@ export interface Highlights {
   targets: { square: Square; capture: boolean }[];
   lastMove: { from: Square; to: Square } | null;
   check: Square | null;
-  /** The move suggested by the hint button. */
-  hint: { from: Square; to: Square } | null;
 }
 
 /** A captured piece breaking apart where it stood, after `delay` ms (when the attacker lands). */
@@ -149,7 +147,7 @@ const DRAW_PAUSE_MS = 650;
 /** How long a passing note about the other device (an offer declined) stays up. */
 const PASSING_NOTICE_MS = 4500;
 
-const NO_HIGHLIGHTS: Highlights = { selected: null, targets: [], lastMove: null, check: null, hint: null };
+const NO_HIGHLIGHTS: Highlights = { selected: null, targets: [], lastMove: null, check: null };
 /** A clock under this many ms shows tenths, turns red and warns once. */
 export const LOW_TIME_MS = 10_000;
 
@@ -240,9 +238,6 @@ export class AppController {
   highlights = $state<Highlights>(NO_HIGHLIGHTS);
   effects = $state<CaptureEffect[]>([]);
   pieceFx = $state<Record<number, PieceFx>>({});
-  /** The engine's suggestion for the human's move, until a move is played. */
-  hint = $state<{ from: Square; to: Square; san: string } | null>(null);
-  hintPending = $state(false);
   /** The last move in words, read out by screen readers. */
   announcement = $state('');
   /** Move duration in ms (0 with reduced motion). */
@@ -321,15 +316,11 @@ export class AppController {
   private botToken = 0;
   /** Counts applied moves, so only the latest move's follow-up (bot reply, game end) runs. */
   private moveSeq = 0;
-  /** Bumped whenever a hint goes stale, so a late answer is dropped. */
-  private hintSeq = 0;
   /**
    * The practice position «Editar posición» took to the free board. Practising again from there,
    * with that practice unchanged, carries it on: it is replaced without going to the history.
    */
   private editedPractice: string | null = null;
-  /** The hint selected its piece: the player's own tap on it confirms instead of deselecting. */
-  private hintHeld = false;
   private pendingPromotion: { from: Square; to: Square } | null = null;
   private applyUpdate: (() => void) | null = null;
   private installPrompt: (() => Promise<boolean>) | null = null;
@@ -573,7 +564,6 @@ export class AppController {
     this.history.close();
     this.dialog = null;
     this.selected = null;
-    this.clearHint();
     this.roomStart = null;
     const shown = this.go('menu', options);
     this.hasSavedGame = this.resumable(this.game);
@@ -684,7 +674,6 @@ export class AppController {
   /** Opens the free board, with `fen` on it if given (otherwise the position left there). */
   openEditor(fen?: string): Promise<void> {
     this.cancelBot();
-    this.clearHint();
     this.dialog = null;
     this.selected = null;
     if (fen) {
@@ -800,7 +789,6 @@ export class AppController {
     if (!piece || piece.color !== this.game.turn) return false;
     if (this.selected !== square) {
       this.selected = square;
-      this.hintHeld = false;
       this.feedback('select', 8);
       this.refreshHighlights();
     }
@@ -823,15 +811,10 @@ export class AppController {
     const piece = this.game.pieceAt(square);
     if (this.selected) {
       if (square === this.selected) {
-        if (this.hintHeld) {
-          this.hintHeld = false;
-          return;
-        }
         this.selected = null;
         this.refreshHighlights();
         return;
       }
-      this.hintHeld = false;
       if (this.game.legalTargets(this.selected).includes(square)) {
         this.tryMove(this.selected, square);
         return;
@@ -876,7 +859,6 @@ export class AppController {
   private async afterMove(record: MoveRecord): Promise<void> {
     const dropped = this.dropped;
     this.dropped = false;
-    this.clearHint();
     this.announcement = describeMove(record, this.t);
     this.selected = null;
     this.view = buildView(this.game);
@@ -974,43 +956,9 @@ export class AppController {
     this.botThinking = false;
   }
 
-  get canHint(): boolean {
-    return (
-      (this.mode === 'bot' || this.mode === 'practice') && !this.timed && this.canPlay && !this.hintPending
-    );
-  }
-
-  /** A game with a clock. Against the bot it has no hint and no undo. */
+  /** A game with a clock. Against the bot it has no undo. */
   get timed(): boolean {
     return this.clock !== null;
-  }
-
-  /** Asks the engine for the best move and points it out: the piece is selected, its target ringed. */
-  async showHint(): Promise<void> {
-    if (!this.canHint) return;
-    const seq = ++this.hintSeq;
-    this.hintPending = true;
-    const uci = await this.bot.hint(this.game);
-    if (seq !== this.hintSeq) return;
-    this.hintPending = false;
-    const san = uci ? this.game.sanOf(uci) : null;
-    if (!uci || !san) {
-      this.engineNotice = 'hint.unavailable';
-      return;
-    }
-    const from = uci.slice(0, 2) as Square;
-    this.hint = { from, to: uci.slice(2, 4) as Square, san };
-    this.selected = from;
-    this.hintHeld = true;
-    this.feedback('select', 8);
-    this.refreshHighlights();
-  }
-
-  private clearHint(): void {
-    this.hintSeq++;
-    this.hintPending = false;
-    this.hint = null;
-    this.hintHeld = false;
   }
 
   get canUndo(): boolean {
@@ -2011,7 +1959,6 @@ export class AppController {
     this.effects = [];
     this.pieceFx = {};
     this.announcement = '';
-    this.clearHint();
     this.pieces = this.board.reset(this.game.pieces());
   }
 
@@ -2057,7 +2004,6 @@ export class AppController {
       targets,
       lastMove: inGame && last ? { from: last.from, to: last.to } : null,
       check: inGame && this.game.inCheck ? this.game.kingSquare(this.game.turn) : null,
-      hint: inGame && this.hint ? { from: this.hint.from, to: this.hint.to } : null,
     };
   }
 

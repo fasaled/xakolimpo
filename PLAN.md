@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v2.0.0 cerrada (2026-12-13): SvelteKit con una ruta por pantalla, bots sin Elo e iguales en cualquier dispositivo, fondos vivos y dos pasadas de revisión funcional.
+> Estado: **VALIDADO** (2026-12-07). v2.0.0 cerrada (2026-12-13): SvelteKit con una ruta por pantalla, bots sin Elo e iguales en cualquier dispositivo, fondos vivos y dos pasadas de revisión funcional. v2.1.0 en curso: sin pista y analítica con el paquete oficial.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -127,7 +127,10 @@ lo volvía a arrancar y todos los niveles 2–10 caían al respaldo casi aleator
   nodos/s en WASM) Zeus tarda ~0,3 s; con ~45 000 nodos/s dejaría de ofrecerse el 10.
 - Con reloj, el bot reparte su tiempo como un jugador de su nivel (`timing.ts`) y ese presupuesto
   puede cortar la búsqueda: bajo presión del reloj juega algo peor, como una persona.
-- La pista usa 100 000 nodos a toda fuerza, con un tope de 3 s.
+- **Sin «Pista»** (quitada en la v2.1; decisión del usuario, 2026-12-13): la mejor jugada del
+  motor a plena fuerza propone sacrificios o planes que un principiante no puede seguir, y sin
+  explicación no enseña. Para aprender está la revisión al terminar, con sus explicaciones. Queda
+  como idea una pista para principiantes, sencilla y explicada (§7, «Ideas sin versión»).
 
 **Calibración (v2.0, 2026-12-13, `npm run calibrate`)**: ahora entre niveles vecinos, sin ancla
 de Elo (la diferencia en el modelo logístico es solo una medida interna). Como todo se limita por
@@ -541,7 +544,10 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   recompilar con `BASE_PATH`) y la migración sola, sin cambios visibles, antes de la analítica
   estándar. Service worker propio de SvelteKit en lugar de vite-plugin-pwa; la CSP la genera
   SvelteKit con hashes.
-- **v2.1 — Analítica estándar** (pedido el 2026-12-13, pendiente). Vercel Web Analytics con el
+- **v2.1 — Sin pista y analítica estándar** (pedidos el 2026-12-13, en curso). Fuera el botón
+  «Pista» de la partida contra el bot y de la práctica (§3, «Niveles de dificultad»): la barra
+  vuelve a Deshacer · Jugadas · Menú.
+  Analítica: Vercel Web Analytics con el
   paquete oficial `@vercel/analytics` (`injectAnalytics` de `@vercel/analytics/sveltekit`) en vez
   del montaje propio de la v1.7, conservando lo acordado: solo en builds de Vercel, ajuste de
   Privacidad, GPC/DNT, URL limpia y una visita por apertura (`beforeSend`). Cambia la regla «sin
@@ -560,6 +566,13 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   lámpara de aceite encendida en la cornisa. Cada parte que se mueve es una capa propia (un
   `<svg>` apilado) movida solo con `translate`, `opacity` o `transform`: la anima el compositor
   sin repintar el dibujo.
+
+**Ideas sin versión**
+- **Pista para principiantes** (anotada el 2026-12-13, al quitar la pista de motor): entre las
+  jugadas casi tan buenas como la mejor, la más sencilla (sin sacrificios; mejor capturar una pieza
+  indefensa, defender la propia o dar mate en una), con una línea que diga por qué, del mismo motor
+  de explicaciones que la revisión («Tu caballo está atacado: defiéndelo»). Necesita diseño propio
+  y probarla con principiantes antes de volver a la barra.
 
 ## 7 ter. Tablero libre y partidas con ventaja (v1.1, decidido el 2026-12-09)
 
@@ -591,7 +604,7 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
   enroques imposibles, y Stockfish no admite esas posiciones: lo hace `src/core/position.ts`. El
   aviso dice qué falla, en una frase.
 - «Jugar desde aquí»: **mueves tú los dos bandos** (sin reloj, deshacer libre, la vista de
-  tablero elegida en Ajustes, «Girar el tablero» en el menú, pista disponible y sin abandonar) o **contra el bot** (eliges color y nivel). Desde ahí rigen las reglas
+  tablero elegida en Ajustes, «Girar el tablero» en el menú, sin abandonar) o **contra el bot** (eliges color y nivel). Desde ahí rigen las reglas
   completas: mate, ahogado, material insuficiente, 50 movimientos y repetición. En la partida,
   «Editar posición» vuelve al tablero libre con la posición actual. La última posición del editor
   se recuerda.
@@ -662,7 +675,8 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
   despistes en el muestreo. Así un bot flojo puede perder por tiempo o hundirse en los apuros,
   como una persona. Se ajusta con partidas automáticas entre niveles, igual que la calibración
   del Elo.
-- Decidido (2026-12-08): en partidas con reloj no hay «Pista» ni «Deshacer» contra el bot. Entre
+- Decidido (2026-12-08): en partidas con reloj no hay «Deshacer» contra el bot (ni «Pista», que
+  desde la v2.1 no existe en ninguna partida). Entre
   dos personas se puede pausar desde el menú.
 
 ### Vista en perspectiva (v0.8)
@@ -831,6 +845,16 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v2.1.0 — en curso (desde el 2026-12-13)
+
+Versión en varios commits: quitar la pista y la analítica con el paquete oficial (§7, v2.1).
+
+**Hecho**
+- **Sin pista** (decisión del usuario, §3): fuera el botón «Pista», su búsqueda en el motor
+  (`Bot.hint`), el anillo del tablero, sus textos y sus tests. La barra contra el bot y en la
+  práctica vuelve a tres botones. Se va también el arreglo de la v2.0 para seguirla tocando la
+  pieza.
 
 ### v2.0.0 — Una ruta por pantalla (2026-12-13)
 
