@@ -29,6 +29,11 @@ export interface Settings {
   /** How the board is seen against the bot; two players at one table always see it flat. */
   view: BoardView;
   backdrop: Backdrop;
+  /**
+   * Slow, subtle movement in the scenery: drifting clouds, twinkling stars (PLAN.md, v2.0). Still
+   * anyway when the system asks for reduced motion.
+   */
+  liveScenery: boolean;
   /** The player's own name, shown to friends on other devices (empty until first asked). */
   name: string;
   /** Anonymous usage statistics (PLAN.md §7, v1.7): on unless the player switches them off. */
@@ -46,6 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
   owl: true,
   view: 'perspective',
   backdrop: 'olympus',
+  liveScenery: true,
   name: '',
   analytics: true,
 };
@@ -74,6 +80,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     owl: bool(r.owl, d.owl),
     view: oneOf(r.view, ['perspective', 'flat'], d.view),
     backdrop: oneOf(r.backdrop, ['plain', 'olympus'], d.backdrop),
+    liveScenery: bool(r.liveScenery, d.liveScenery),
     name: typeof r.name === 'string' ? cleanName(r.name) : d.name,
     analytics: bool(r.analytics, d.analytics),
   };

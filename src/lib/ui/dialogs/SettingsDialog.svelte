@@ -86,6 +86,11 @@
           checked={s.owl}
           onchange={(v) => c.updateSettings({ owl: v })}
         />
+        <SwitchRow
+          label={c.t('settings.liveScenery')}
+          checked={s.liveScenery}
+          onchange={(v) => c.updateSettings({ liveScenery: v })}
+        />
       </div>
       <label class="name-field">
         <span>{c.t('settings.name')}<small>{c.t('settings.nameHint')}</small></span>

@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v2.0.0 en curso (desde el 2026-12-13): la app ya está en SvelteKit, con una ruta por pantalla; bots sin Elo e iguales en cualquier dispositivo.
+> Estado: **VALIDADO** (2026-12-07). v2.0.0 en curso (desde el 2026-12-13): la app ya está en SvelteKit, con una ruta por pantalla; bots sin Elo e iguales en cualquier dispositivo y fondos vivos.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -534,15 +534,19 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   Privacidad, GPC/DNT, URL limpia y una visita por apertura (`beforeSend`). Cambia la regla «sin
   `@vercel/*`» de CLAUDE.md y §2. Cuidado: en desarrollo el paquete carga un script de depuración
   desde un dominio de Vercel; no inyectarlo con `dev`.
-- **v2.0 (más) — Bots sin Elo** (pedido el 2026-12-13, dentro de la v2.0). Escalera sin Elo y
-  con el mismo nivel en cualquier dispositivo (§3, «Niveles de dificultad»).
-- **v2.2 — Fondos vivos** (propuesta del 2026-12-13, pendiente; era la v1.7 y luego la v1.8). Animación sutil pero perceptible,
-  solo CSS, pocas piezas, nada cerca del tablero, quieta con `prefers-reduced-motion` y con un
-  interruptor «Fondo animado» en Ajustes. Menú: nubes que derivan, estrellas que titilan. Mármol:
-  nubes y mar de nubes; Lapislázuli: gaviotas, destellos en el mar, cipreses; Infantil: nubes,
-  flores, luciérnagas. Cerámica: una franja con una procesión de figuras originales al estilo de
-  los vasos (corredores, caballos, delfines) que avanza muy despacio, como si girara el vaso, una
-  mancha de sol que recorre la pared con la hora y, de noche, una lámpara de aceite.
+- **v2.0 (más) — Bots sin Elo y Fondos vivos** (pedidos el 2026-12-13, dentro de la v2.0).
+  Escalera sin Elo y con el mismo nivel en cualquier dispositivo (§3, «Niveles de dificultad»).
+  Fondos vivos (antes propuesta para la v1.7, la v1.8 y la v2.2): animación sutil pero perceptible,
+  solo CSS, nada cerca del tablero, quieta con `prefers-reduced-motion` y con el interruptor
+  «Fondo animado» en Ajustes (activado por defecto). Menú: nubes que derivan, estrellas que
+  titilan. Mármol: nubes, mar de nubes y estrellas; Lapislázuli: gaviotas, destellos en el mar,
+  cipreses que se mecen, estrellas; Infantil: nubes, gaviotas, luciérnagas, estrellas. Cerámica:
+  la franja de palmetas pasa a ser una procesión de figuras originales de figuras negras
+  (corredores, jinetes, delfines; rojas de noche) que avanza muy despacio, como si girara el vaso;
+  una mancha de sol que recorre la pared con la hora (con el tema «Automática») y, de noche, una
+  lámpara de aceite encendida en la cornisa. Cada parte que se mueve es una capa propia (un
+  `<svg>` apilado) movida solo con `translate`, `opacity` o `transform`: la anima el compositor
+  sin repintar el dibujo.
 
 ## 7 ter. Tablero libre y partidas con ventaja (v1.1, decidido el 2026-12-09)
 
@@ -854,9 +858,11 @@ otros cambios. Se etiqueta al cerrarla.
   vuelve a arrancar (era la causa de los bots flojos en un Pixel 6a). Fuera el Elo de la escalera,
   del menú, de la partida («Nivel 3» bajo el nombre), del fin de partida y de los textos; nuevas
   frases para los niveles 5, 8 y 9. Calibración nueva entre vecinos, sin ancla.
+- **Fondos vivos** (§7, v2.0 más): ajuste «Fondo animado»; capas animadas en el menú y en los
+  cuatro fondos; procesión, mancha de sol y lámpara en Cerámica.
 - Tests: unidad de `speed.ts`, de los nodos y el `Skill Level` que llegan al motor, de la medida
   de velocidad y del motor que se vuelve a arrancar; e2e del nivel que no se ofrece en un aparato
-  lento.
+  lento y del interruptor de animación (y quieto con movimiento reducido).
 
 **Pendiente / conocido**
 - El controlador sigue siendo una sola clase grande (partida, reloj, dos dispositivos, ajustes):

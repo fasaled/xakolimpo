@@ -245,16 +245,17 @@
       return `M${r1(x + Math.cos(a) * from)} ${r1(y + Math.sin(a) * from)}L${r1(x + Math.cos(a) * to)} ${r1(y + Math.sin(a) * to)}`;
     }).join('');
 
-  function starField(seed: number, sparkles: boolean): string {
+  /** Stars across the sky, in two sets that twinkle in turn. */
+  function starField(seed: number, sparkles: boolean): [string, string] {
     const next = random(seed);
-    let d = '';
+    const sets: [string, string] = ['', ''];
     for (let i = 0; i < 90; i++) {
       const x = -800 + next() * 2000;
       const y = -580 + next() * 480;
       const r = 0.6 + next() * 1.1;
-      d += sparkles ? sparkle(r1(x), r1(y), r * 2.4) : dot(x, y, r * 0.8);
+      sets[i % 2] += sparkles ? sparkle(r1(x), r1(y), r * 2.4) : dot(x, y, r * 0.8);
     }
-    return d;
+    return sets;
   }
 
   interface Range {
@@ -402,23 +403,21 @@
   const gull = (x: number, y: number, s: number) =>
     `M${r1(x - 5 * s)} ${r1(y - 1 * s)}q${r1(2.5 * s)} ${r1(-3 * s)} ${r1(5 * s)} ${r1(1 * s)}q${r1(2.5 * s)} ${r1(-4 * s)} ${r1(5 * s)} ${r1(-1 * s)}`;
 
-  /** A palmette for the vase frieze: a fan of rounded leaves on a small curl, base at (x, y). */
-  function palmette(x: number, y: number): string {
-    let d = `M${x - 5} ${y}a5 4 0 0 1 10 0z`;
-    for (let i = -3; i <= 3; i++) {
-      const a = (i * 24 * Math.PI) / 180;
-      const len = 15 - Math.abs(i) * 1.6;
-      const tx = x + Math.sin(a) * len;
-      const ty = y - 3 - Math.cos(a) * len;
-      const nx = Math.cos(a) * 2.6;
-      const ny = Math.sin(a) * 2.6;
-      d += `M${r1(x + nx * 0.4)} ${r1(y - 3 + ny * 0.4)}Q${r1(tx + nx)} ${r1(ty + ny)} ${r1(tx)} ${r1(ty)}Q${r1(tx - nx)} ${r1(ty - ny)} ${r1(x - nx * 0.4)} ${r1(y - 3 - ny * 0.4)}z`;
-    }
-    return d;
-  }
-
   const STARS_DOTS = starField(11, false);
   const STARS_SPARKLES = starField(17, true);
+  /** A few glints of light on the open sea, between the islands, in two sets. */
+  const GLINTS = (() => {
+    const next = random(67);
+    const sets: [string, string] = ['', ''];
+    // Most where a phone shows the sea, beside the board; a few further out for wide screens.
+    for (let i = 0; i < 36; i++) {
+      const y = -52 + next() * 30;
+      const x = i < 24 ? -120 + next() * 640 : -700 + next() * 1800;
+      const w = 2 + (y + 52) * 0.12;
+      sets[i % 2] += `M${r1(x - w)} ${r1(y)}H${r1(x + w)}`;
+    }
+    return sets;
+  })();
 
   // Olympus: far peaks, the massif with the temple, nearer ridges and the sea of cloud below.
   const OLYMPUS_FAR = range(3, 46, 84, [44, 80], 66, [200, 470]);
@@ -460,6 +459,48 @@
 
   const AMPHORAE = [24, 376, -170, 570, -360, 760].map((x) => amphora(x, 62));
 
+  // The procession painted round the wall, as on the body of a vase: original figures in the
+  // black-figure manner, facing the way they go. Each is drawn from its feet at (0, 0), 24 tall.
+  /** A runner in full stride, arms bent: limbs are thick strokes, the head a disc. */
+  const RUNNER = {
+    fill: 'M16.8-21a2.8 2.8 0 1 0-5.6 0a2.8 2.8 0 1 0 5.6 0z',
+    limbs: 'M12.5-17L9-9M12-15.5L16-12.5L19.5-15M11.5-15.5L7.5-13L4-16M9-9L15-6L17-1M9-9L5-4L0-3.5',
+  };
+  /** A horse at the gallop with its rider. */
+  const HORSE = {
+    fill:
+      'M5-15C7-18 17-18 21-16L25-24L27-25L28-23L32-19L31-17.5L27-19.5L24-12C20-9 9-9 6-11z' +
+      'M16.2-25a2.2 2.2 0 1 0-4.4 0a2.2 2.2 0 1 0 4.4 0z',
+    limbs:
+      'M22-11L26-6L28-3M20-10L20-5L23-1M8-11L4-7L1-5M10-10L11-5L9-1M5.5-14C2-13 0-10 0-7' +
+      'M13.5-22.5L13-17M13.5-21L17-18.5M13-17L16-13L15-10',
+  };
+  /** A dolphin leaping. */
+  const DOLPHIN = {
+    fill:
+      'M4-8C10-18 22-20 30-14L33-13L30-12C23-13 14-11 8-5z' +
+      'M15-17.5L13.5-23L20-18zM5-7L0-11L1.5-6.5L-0.5-2.5zM19-13L17.5-9L22-12.5z',
+    limbs: '',
+  };
+  /** The procession repeats every PERIOD units, so it can roll round for ever without a seam. */
+  const PERIOD = 200;
+  const PROCESSION = (() => {
+    const one: [typeof RUNNER, number][] = [
+      [RUNNER, 4],
+      [RUNNER, 36],
+      [HORSE, 70],
+      [DOLPHIN, 114],
+      [HORSE, 156],
+    ];
+    const out: { fill: string; limbs: string; x: number }[] = [];
+    for (let start = -800; start < 1200 + PERIOD; start += PERIOD) {
+      for (const [figure, dx] of one) out.push({ ...figure, x: start + dx });
+    }
+    return out;
+  })();
+  /** The oil lamp on the ledge above the frieze, lit by night. */
+  const LAMP = { x: 330, y: -123.5 };
+
   const FIREFLIES = (() => {
     const next = random(61);
     return Array.from({ length: 22 }, () => ({
@@ -476,6 +517,11 @@
      show behind it; the flat board would hide whatever stands below its top edge, so there the
      horizon always sits just above the board. */
   const skyMin = $derived(perspective ? '18cqh' : '0px');
+
+  /** Every layer of the landscape: one drawing, stacked so that the parts that move go alone. */
+  const FAR = { viewBox: '-800 -600 2000 600', preserveAspectRatio: 'xMidYMax meet' } as const;
+  /** By day, with the theme by the hour, a patch of sunlight crosses the potter's wall. */
+  const sunPatch = $derived(sky?.day ? -260 + sky.progress * 920 : null);
 </script>
 
 {#snippet cloud(x: number, y: number, s: number)}
@@ -490,8 +536,8 @@
   style:--sky-min={skyMin}
   aria-hidden="true"
 >
-  <!-- Behind the floor: the landscape, its horizon at y = 0. -->
-  <svg class="far" viewBox="-800 -600 2000 600" preserveAspectRatio="xMidYMax meet">
+  <!-- Behind the floor: the landscape, its horizon at y = 0, in stacked layers (see FAR). -->
+  <svg class="far" {...FAR}>
     <defs>
       <linearGradient id="bd-sky" x1="0" y1="-600" x2="0" y2="0" gradientUnits="userSpaceOnUse">
         <stop offset="0.45" stop-color="var(--bd-sky-top)" />
@@ -501,6 +547,10 @@
         <stop offset="0.6" stop-color="#f0a35e" stop-opacity="0" />
         <stop offset="1" stop-color="#f0a35e" stop-opacity="0.8" />
       </linearGradient>
+      <radialGradient id="bd-light">
+        <stop offset="0" stop-color="var(--bd-light)" stop-opacity="0.5" />
+        <stop offset="1" stop-color="var(--bd-light)" stop-opacity="0" />
+      </radialGradient>
     </defs>
     <rect class="sky" x="-800" y="-600" width="2000" height="600" fill="url(#bd-sky)" />
     <!-- Sunrise and sunset warm the sky from the horizon up (a wall stands there in Pottery). -->
@@ -515,9 +565,7 @@
         style:opacity={sky.glow}
       />
     {/if}
-
     {#if style === 'marble'}
-      <path class="night star" d={STARS_DOTS} />
       <g class="body" style:transform={shift({ x: 52, y: -116 })}>
         <g class="day">
           <circle class="halo" cx="52" cy="-116" r="25" />
@@ -525,53 +573,8 @@
         </g>
         <path class="night moon" d={moon(52, -116, 13)} />
       </g>
-      {@render cloud(-150, -92, 0.9)}
-      {@render cloud(118, -84, 0.62)}
-      {@render cloud(540, -96, 0.8)}
-      <path class="range far-range" d={OLYMPUS_FAR.d} />
-      <path class="snow" d={OLYMPUS_FAR.snow} />
-      <path class="range massif" d={OLYMPUS_MASSIF} />
-      <path class="snow" d={OLYMPUS_MASSIF_SNOW} />
-      <Temple x={316} y={-66} scale={0.3} />
-      {@render cloud(236, -46, 0.55)}
-      <path class="range near-range" d={OLYMPUS_NEAR.d} />
-      <path class="cloud-bank back" d={CLOUD_BACK} />
-      <path class="cloud-bank" d={CLOUD_FRONT} />
-    {:else if style === 'pottery'}
-      <!-- A wall painted like the body of a vase, from the floor up: rays, key, palmettes, tongues. -->
-      <defs>
-        <pattern id="bd-rays" width="14" height="20" y="-27" patternUnits="userSpaceOnUse">
-          <path class="figure" d="M1 20L7 0L13 20z" />
-        </pattern>
-        <pattern id="bd-key" width="24" height="24" y="-57" patternUnits="userSpaceOnUse">
-          <path class="key" d="M0 22H24M20 22V2H4V16H14V8H10" />
-        </pattern>
-        <pattern id="bd-palmettes" width="40" height="30" y="-93" patternUnits="userSpaceOnUse">
-          <path class="figure" d={palmette(20, 27)} />
-          <path class="tendril" d="M25 27C32 27 34 19 40 19M15 27C8 27 6 19 0 19" />
-        </pattern>
-        <pattern id="bd-tongues" width="16" height="20" y="-119" patternUnits="userSpaceOnUse">
-          <path class="figure" d="M2 0H14V10A6 6 0 0 1 2 10z" />
-        </pattern>
-      </defs>
-      <path class="figure" d="M-800 0V-5H1200V0z" />
-      <rect x="-800" y="-27" width="2000" height="20" fill="url(#bd-rays)" />
-      <path class="figure" d="M-800-29V-31.5H1200V-29z" />
-      <rect x="-800" y="-57" width="2000" height="24" fill="url(#bd-key)" />
-      <path class="figure" d="M-800-59V-61.5H1200V-59z" />
-      <rect x="-800" y="-93" width="2000" height="30" fill="url(#bd-palmettes)" />
-      <path class="figure" d="M-800-95V-97.5H1200V-95z" />
-      <rect x="-800" y="-119" width="2000" height="20" fill="url(#bd-tongues)" />
-      <path class="figure" d="M-800-121V-123.5H1200V-121z" />
-      {#each AMPHORAE as a, i (i)}
-        <path class="clearing" d={a.handles + a.body} />
-        <path class="handle" d={a.handles} />
-        <path class="amphora" d={a.body} />
-        <path class="reserve" d={a.band} />
-      {/each}
     {:else if style === 'lapis'}
       <g class="night">
-        <path class="star" d={STARS_SPARKLES} />
         <path class="chart" d="M262-128L290-140L322-132L314-108L280-112z" />
         <path
           class="star"
@@ -589,32 +592,7 @@
         </g>
         <path class="night moon" d={moon(338, -112, 13)} />
       </g>
-      <path class="day gull" d={gull(250, -100, 1) + gull(268, -90, 0.8) + gull(232, -86, 0.7)} />
-      {@render cloud(150, -118, 0.6)}
-      {@render cloud(-260, -104, 0.8)}
-      {@render cloud(600, -120, 0.75)}
-      <path class="sea" d="M-800 0V-56H1200V0z" />
-      <path class="horizon" d="M-800-56H1200" />
-      <path class="island haze" d={ISLANDS_HAZE} />
-      <path class="island" d={ISLANDS} />
-      <path class="wave" d={SEA_WAVES} />
-      <path class="rock" d={HEADLAND} />
-      <path class="hatch" d={HEADLAND_LINES} />
-      <path class="cypress" d={cypress(4, -72, 34) + cypress(-10, -72, 24) + cypress(96, -72, 28)} />
-      <Temple x={50} y={-72} scale={0.28} />
-      <!-- The terrace wall, whitewashed, with a pot of geraniums at each corner of the view. -->
-      <path class="parapet" d="M-800 0V-12H1200V0z" />
-      <path class="coping" d="M-800-12V-15.5H1200V-12z" />
-      {#each [16, 384, -220, 620] as px (px)}
-        <path class="pot" d="M{px - 8} -16L{px - 6} -30H{px + 6}L{px + 8} -16z" />
-        <path class="bush" d={dot(px - 6, -34, 6) + dot(px + 5, -35, 6) + dot(px, -41, 7)} />
-        <path
-          class="bloom"
-          d={dot(px - 7, -37, 1.8) + dot(px + 4, -42, 1.8) + dot(px + 7, -33, 1.8) + dot(px - 1, -45, 1.8)}
-        />
-      {/each}
-    {:else}
-      <path class="night star" d={STARS_SPARKLES} />
+    {:else if style === 'kids'}
       <g class="body" style:transform={shift({ x: 54, y: -116 })}>
         <g class="day">
           <path class="ray" d={rays(54, -116, 22, 30, 10)} />
@@ -622,31 +600,184 @@
         </g>
         <path class="night moon" d={moon(54, -116, 14)} />
       </g>
-      <path class="day gull" d={gull(150, -112, 0.9) + gull(170, -104, 0.7)} />
-      {@render cloud(-170, -96, 1.1)}
-      {@render cloud(108, -86, 0.85)}
-      {@render cloud(330, -130, 0.9)}
-      {@render cloud(620, -104, 1.1)}
-      <path class="hill far-hill" d={KIDS_FAR} />
-      <path class="hill mount" d={KIDS_MOUNT} />
-      <path class="snow" d={KIDS_MOUNT_SNOW} />
-      <Temple x={298} y={-62} scale={0.26} />
-      <path class="hill near-hill" d={KIDS_NEAR} />
-      {#each OLIVES as o, i (i)}
-        <path class="trunk" d={o.trunk} />
-        <path class="crown" d={o.crown} />
-      {/each}
-      <path class="hedge" d={KIDS_HEDGE} />
-      <path class="blossom a" d={KIDS_BLOSSOMS.a} />
-      <path class="blossom b" d={KIDS_BLOSSOMS.b} />
-      <g class="night">
-        {#each FIREFLIES as f, i (i)}
-          <circle class="firefly-glow" cx={f.x} cy={f.y} r={f.r * 3.5} />
-          <circle class="firefly" cx={f.x} cy={f.y} r={f.r} />
-        {/each}
-      </g>
+    {:else}
+      <!-- A wall painted like the body of a vase, from the floor up: rays, key, procession, tongues. -->
+      <defs>
+        <pattern id="bd-rays" width="14" height="20" y="-27" patternUnits="userSpaceOnUse">
+          <path class="figure" d="M1 20L7 0L13 20z" />
+        </pattern>
+        <pattern id="bd-key" width="24" height="24" y="-57" patternUnits="userSpaceOnUse">
+          <path class="key" d="M0 22H24M20 22V2H4V16H14V8H10" />
+        </pattern>
+        <pattern id="bd-tongues" width="16" height="20" y="-119" patternUnits="userSpaceOnUse">
+          <path class="figure" d="M2 0H14V10A6 6 0 0 1 2 10z" />
+        </pattern>
+      </defs>
+      <path class="figure" d="M-800 0V-5H1200V0z" />
+      <rect x="-800" y="-27" width="2000" height="20" fill="url(#bd-rays)" />
+      <path class="figure" d="M-800-29V-31.5H1200V-29z" />
+      <rect x="-800" y="-57" width="2000" height="24" fill="url(#bd-key)" />
+      <path class="figure" d="M-800-59V-61.5H1200V-59z" />
+      <path class="figure" d="M-800-95V-97.5H1200V-95z" />
+      <rect x="-800" y="-119" width="2000" height="20" fill="url(#bd-tongues)" />
+      <path class="figure" d="M-800-121V-123.5H1200V-121z" />
     {/if}
   </svg>
+
+  {#if style === 'pottery'}
+    <!-- The procession goes round the wall, slowly, as if the vase were turning. -->
+    <svg class="far procession" {...FAR} style:--period="{(PERIOD / 2000) * 100}%">
+      {#each PROCESSION as f, i (i)}
+        <g transform="translate({f.x} -65)">
+          <path class="figure" d={f.fill} />
+          {#if f.limbs}<path class="limb" d={f.limbs} />{/if}
+        </g>
+      {/each}
+    </svg>
+    <svg class="far" {...FAR}>
+      {#each AMPHORAE as a, i (i)}
+        <path class="clearing" d={a.handles + a.body} />
+        <path class="handle" d={a.handles} />
+        <path class="amphora" d={a.body} />
+        <path class="reserve" d={a.band} />
+      {/each}
+      <!-- The oil lamp on the ledge: dark by day, lit by night. -->
+      <path
+        class="lamp"
+        d="M{LAMP.x - 11} {LAMP.y}C{LAMP.x - 11} {LAMP.y - 7} {LAMP.x + 5} {LAMP.y - 8} {LAMP.x + 9} {LAMP.y -
+          5}L{LAMP.x + 14} {LAMP.y - 6}L{LAMP.x + 13} {LAMP.y - 3}L{LAMP.x + 6} {LAMP.y}zM{LAMP.x -
+          11} {LAMP.y - 3}C{LAMP.x - 16} {LAMP.y - 4} {LAMP.x - 16} {LAMP.y - 9} {LAMP.x - 11} {LAMP.y - 6}"
+      />
+      {#if sunPatch !== null}
+        <ellipse class="sun-patch day" cx={sunPatch} cy="-70" rx="150" ry="95" fill="url(#bd-light)" />
+      {/if}
+    </svg>
+    <svg
+      class="far night flame"
+      {...FAR}
+      style:transform-origin="{((LAMP.x + 13 + 800) / 2000) * 100}% {((600 + LAMP.y - 6) / 600) * 100}%"
+    >
+      <circle class="lamp-glow" cx={LAMP.x + 13} cy={LAMP.y - 10} r="34" fill="url(#bd-light)" />
+      <path
+        class="lamp-flame"
+        d="M{LAMP.x + 13} {LAMP.y - 6}C{LAMP.x + 9} {LAMP.y - 9} {LAMP.x + 12} {LAMP.y - 14} {LAMP.x +
+          14} {LAMP.y - 18}C{LAMP.x + 17} {LAMP.y - 13} {LAMP.x + 17} {LAMP.y - 8} {LAMP.x + 13} {LAMP.y -
+          6}z"
+      />
+    </svg>
+  {:else}
+    <!-- Night skies twinkle, a set of stars at a time. -->
+    {#each style === 'marble' ? STARS_DOTS : STARS_SPARKLES as stars, i (i)}
+      <svg class="far night twinkle" {...FAR} style:animation-delay="{-i * 3}s">
+        <path class="star" d={stars} />
+      </svg>
+    {/each}
+    {#if style !== 'marble'}
+      <!-- Gulls by day, gliding in small loops. -->
+      <svg class="far day hover" {...FAR}>
+        {#if style === 'lapis'}
+          <path class="gull" d={gull(250, -100, 1) + gull(268, -90, 0.8) + gull(232, -86, 0.7)} />
+        {:else}
+          <path class="gull" d={gull(150, -112, 0.9) + gull(170, -104, 0.7)} />
+        {/if}
+      </svg>
+    {/if}
+    <!-- The clouds drift on the breeze. -->
+    <svg class="far drift" {...FAR}>
+      {#if style === 'marble'}
+        {@render cloud(-150, -92, 0.9)}
+        {@render cloud(118, -84, 0.62)}
+        {@render cloud(540, -96, 0.8)}
+      {:else if style === 'lapis'}
+        {@render cloud(150, -118, 0.6)}
+        {@render cloud(-260, -104, 0.8)}
+        {@render cloud(600, -120, 0.75)}
+      {:else}
+        {@render cloud(-170, -96, 1.1)}
+        {@render cloud(108, -86, 0.85)}
+        {@render cloud(330, -130, 0.9)}
+        {@render cloud(620, -104, 1.1)}
+      {/if}
+    </svg>
+    {#if style === 'marble'}
+      <svg class="far" {...FAR}>
+        <path class="range far-range" d={OLYMPUS_FAR.d} />
+        <path class="snow" d={OLYMPUS_FAR.snow} />
+        <path class="range massif" d={OLYMPUS_MASSIF} />
+        <path class="snow" d={OLYMPUS_MASSIF_SNOW} />
+        <Temple x={316} y={-66} scale={0.3} />
+        {@render cloud(236, -46, 0.55)}
+        <path class="range near-range" d={OLYMPUS_NEAR.d} />
+      </svg>
+      <!-- The sea of cloud below the summit: two banks drifting apart and back. -->
+      <svg class="far drift bank back" {...FAR}>
+        <path class="cloud-bank back" d={CLOUD_BACK} />
+      </svg>
+      <svg class="far drift bank" {...FAR}>
+        <path class="cloud-bank" d={CLOUD_FRONT} />
+      </svg>
+    {:else if style === 'lapis'}
+      <svg class="far" {...FAR}>
+        <path class="sea" d="M-800 0V-56H1200V0z" />
+        <path class="horizon" d="M-800-56H1200" />
+        <path class="island haze" d={ISLANDS_HAZE} />
+        <path class="island" d={ISLANDS} />
+        <path class="wave" d={SEA_WAVES} />
+      </svg>
+      <!-- Light glinting on the sea: the sun's by day, the moon's by night. -->
+      {#each GLINTS as glints, i (i)}
+        <svg class="far twinkle glints" {...FAR} style:animation-delay="{-i * 1.7}s">
+          <path class="glint" d={glints} />
+        </svg>
+      {/each}
+      <svg class="far" {...FAR}>
+        <path class="rock" d={HEADLAND} />
+        <path class="hatch" d={HEADLAND_LINES} />
+      </svg>
+      <!-- The cypresses sway in the wind, each from its foot on the headland (y = -72). -->
+      <svg class="far sway" {...FAR}>
+        <path class="cypress" d={cypress(4, -72, 34) + cypress(-10, -72, 24) + cypress(96, -72, 28)} />
+      </svg>
+      <svg class="far" {...FAR}>
+        <Temple x={50} y={-72} scale={0.28} />
+        <!-- The terrace wall, whitewashed, with a pot of geraniums at each corner of the view. -->
+        <path class="parapet" d="M-800 0V-12H1200V0z" />
+        <path class="coping" d="M-800-12V-15.5H1200V-12z" />
+        {#each [16, 384, -220, 620] as px (px)}
+          <path class="pot" d="M{px - 8} -16L{px - 6} -30H{px + 6}L{px + 8} -16z" />
+          <path class="bush" d={dot(px - 6, -34, 6) + dot(px + 5, -35, 6) + dot(px, -41, 7)} />
+          <path
+            class="bloom"
+            d={dot(px - 7, -37, 1.8) + dot(px + 4, -42, 1.8) + dot(px + 7, -33, 1.8) + dot(px - 1, -45, 1.8)}
+          />
+        {/each}
+      </svg>
+    {:else}
+      <svg class="far" {...FAR}>
+        <path class="hill far-hill" d={KIDS_FAR} />
+        <path class="hill mount" d={KIDS_MOUNT} />
+        <path class="snow" d={KIDS_MOUNT_SNOW} />
+        <Temple x={298} y={-62} scale={0.26} />
+        <path class="hill near-hill" d={KIDS_NEAR} />
+        {#each OLIVES as o, i (i)}
+          <path class="trunk" d={o.trunk} />
+          <path class="crown" d={o.crown} />
+        {/each}
+        <path class="hedge" d={KIDS_HEDGE} />
+        <path class="blossom a" d={KIDS_BLOSSOMS.a} />
+        <path class="blossom b" d={KIDS_BLOSSOMS.b} />
+      </svg>
+      <!-- Fireflies by night, in two swarms that wander and glow in turn. -->
+      {#each [0, 1] as swarm (swarm)}
+        <svg class="far night fireflies" {...FAR} style:animation-delay="{-swarm * 4}s, {-swarm * 1.6}s">
+          {#each FIREFLIES.filter((_, i) => i % 2 === swarm) as f, i (i)}
+            <circle class="firefly-glow" cx={f.x} cy={f.y} r={f.r * 3.5} />
+            <circle class="firefly" cx={f.x} cy={f.y} r={f.r} />
+          {/each}
+        </svg>
+      {/each}
+    {/if}
+  {/if}
 
   <!-- The floor the board stands on, from the horizon down. -->
   <svg class="floor" viewBox="-800 0 2000 {FLOOR_H}" preserveAspectRatio="xMidYMin meet">
@@ -942,6 +1073,7 @@
     --bd-joint-width: 2.4;
     --bd-band: #e6bb90;
     --bd-band-ink: #1d1a17;
+    --bd-light: #fff6df;
   }
 
   :global(:root[data-theme='dark']) [data-scene='pottery'] {
@@ -954,6 +1086,7 @@
     --bd-joint: #2b201b;
     --bd-band: #1d1a17;
     --bd-band-ink: #cf7a4e;
+    --bd-light: #ffb35c;
   }
 
   .figure,
@@ -969,15 +1102,36 @@
     stroke-linejoin: miter;
   }
 
-  .tendril,
   .handle {
     fill: none;
+    stroke: var(--bd-figure);
+    stroke-width: 2.6;
+  }
+
+  /* The procession's limbs: thick strokes, as a painter's brush would leave them. */
+  .limb {
+    fill: none;
+    stroke: var(--bd-figure);
+    stroke-width: 2.6;
+  }
+
+  /* It runs past the edges of its layer, which rolls it round (overflow would cut it off). */
+  .procession {
+    overflow: visible;
+  }
+
+  .lamp {
+    fill: var(--bd-figure);
     stroke: var(--bd-figure);
     stroke-width: 1.6;
   }
 
-  .handle {
-    stroke-width: 2.6;
+  .lamp-flame {
+    fill: #ffd27a;
+  }
+
+  .sun-patch {
+    opacity: 0.55;
   }
 
   /* Bare clay round each amphora, so it stands in front of the frieze instead of melting into it. */
@@ -1007,6 +1161,7 @@
     --bd-sea-far: #9cb9e0;
     --bd-sea: #5a82c6;
     --bd-wave: #eef3fb;
+    --bd-glint: #fffdf5;
     --bd-island: #b7b5d4;
     --bd-rock: #e2c99c;
     --bd-cypress: #3e6a50;
@@ -1031,6 +1186,7 @@
     --bd-sea-far: #2c3f70;
     --bd-sea: #1b2a54;
     --bd-wave: #c99a2e;
+    --bd-glint: #e8c56a;
     --bd-island: #2f3753;
     --bd-rock: #4a4537;
     --bd-cypress: #1e3a2d;
@@ -1225,5 +1381,80 @@
   .firefly-glow {
     fill: #ffe38a;
     opacity: 0.18;
+  }
+
+  .glint {
+    fill: none;
+    stroke: var(--bd-glint);
+    stroke-width: 1.4;
+  }
+
+  /* ------------------------------------------------------------ Living scenery */
+
+  /* Slow and quiet, far from the board: whole layers moved by the compositor (styles.css). */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(:root[data-scenery='live']) .twinkle {
+      --dim: 0.3;
+      animation: scenery-twinkle 3s ease-in-out infinite alternate;
+    }
+
+    :global(:root[data-scenery='live']) .glints {
+      --dim: 0;
+      animation-duration: 1.7s;
+    }
+
+    :global(:root[data-scenery='live']) .drift {
+      --drift: 1.4%;
+      animation: scenery-drift 34s ease-in-out -12s infinite alternate;
+    }
+
+    :global(:root[data-scenery='live']) .drift.bank {
+      --drift: 0.7%;
+      animation-duration: 47s;
+      animation-delay: -20s;
+    }
+
+    :global(:root[data-scenery='live']) .drift.bank.back {
+      animation-duration: 61s;
+      animation-direction: alternate-reverse;
+    }
+
+    :global(:root[data-scenery='live']) .hover {
+      --hover-x: 0.8%;
+      --hover-y: 1.6%;
+      animation: scenery-hover 16s ease-in-out infinite;
+    }
+
+    :global(:root[data-scenery='live']) .sway {
+      /* The cypresses' feet, 72 units above the horizon in a drawing 600 units tall. */
+      transform-origin: 50% 88%;
+      animation: bd-sway 6s ease-in-out infinite alternate;
+    }
+
+    :global(:root[data-scenery='live']) .procession {
+      animation: scenery-flow 80s linear infinite reverse;
+    }
+
+    :global(:root[data-scenery='live']) .flame {
+      animation: scenery-flicker 1.9s ease-in-out infinite;
+    }
+
+    :global(:root[data-scenery='live']) .fireflies {
+      --hover-x: 0.4%;
+      --hover-y: 1.4%;
+      --dim: 0.15;
+      animation:
+        scenery-hover 9s ease-in-out infinite,
+        scenery-twinkle 1.6s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes bd-sway {
+    from {
+      transform: skewX(-1.5deg);
+    }
+    to {
+      transform: skewX(1.5deg);
+    }
   }
 </style>

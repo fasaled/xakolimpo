@@ -427,7 +427,7 @@ export class AppController {
     this.moveMs = Math.round(MOVE_MS * animFactor(this.settings.animSpeed, this.reducedMotion.matches));
   }
 
-  /** Applies the light/dark theme and the piece style to the page. */
+  /** Applies the light/dark theme, the piece style and the scenery's movement to the page. */
   private applyTheme(): void {
     clearTimeout(this.skyTimer);
     if (this.settings.theme === 'time') {
@@ -444,6 +444,9 @@ export class AppController {
     const root = document.documentElement;
     root.dataset.theme = this.theme;
     root.dataset.style = this.settings.pieceStyle;
+    // The scenery moves only when the player wants it and the system does not ask for stillness
+    // (the CSS checks `prefers-reduced-motion` too).
+    root.dataset.scenery = this.settings.liveScenery ? 'live' : 'still';
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', this.theme === 'dark' ? '#161412' : '#f4f0e8');
