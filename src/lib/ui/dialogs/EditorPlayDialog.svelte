@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { AppController } from '../../app/controller.svelte';
-  import { levelInfo, type LevelId } from '../../core/levels';
+  import { MAX_LEVEL, MIN_LEVEL, type LevelId } from '../../core/levels';
   import { setupToFen } from '../../core/position';
   import type { Color } from '../../core/types';
   import BotArt from '../components/BotArt.svelte';
@@ -19,7 +19,9 @@
   const open = $derived(c.dialog === 'editorPlay');
   let step = $state<'choose' | 'bot'>('choose');
   let color = $state<Color>('w');
-  let level = $state<LevelId>(untrack(() => c.progress.lastLevel));
+  let level = $state<LevelId>(untrack(() => c.playableLevel(c.progress.lastLevel)));
+  // The hardest bot this device runs fast enough.
+  const hardest = $derived(c.playableLevel(MAX_LEVEL));
 
   // Each time it opens: back to the first step, playing the side to move.
   $effect(() => {
@@ -38,7 +40,7 @@
   }
 
   function step1(delta: number) {
-    level = Math.min(10, Math.max(1, level + delta)) as LevelId;
+    level = Math.min(hardest, Math.max(MIN_LEVEL, level + delta)) as LevelId;
   }
 </script>
 
@@ -61,7 +63,7 @@
         </button>
         <button class="btn" onclick={() => (step = 'bot')}>
           <MenuGlyph kind="bot" />
-          <span>{c.t('editorPlay.bot')}<small>{c.levelName(level)} {levelInfo(level).eloLabel}</small></span>
+          <span>{c.t('editorPlay.bot')}<small>{c.levelName(level)}</small></span>
         </button>
         <button class="btn" onclick={() => c.startLocalGame(fen)}>
           <MenuGlyph kind="two" />
@@ -99,12 +101,12 @@
         <div class="level" role="group" aria-labelledby="play-level">
           <span class="portrait" aria-hidden="true"><BotArt {level} /></span>
           <span class="text" aria-live="polite">
-            <b>{c.levelName(level)}</b><small>{levelInfo(level).eloLabel}</small>
+            <b>{c.levelName(level)}</b><small>{c.t('level.number', { n: level })}</small>
           </span>
           <button
             class="icon-button"
             aria-label={c.t('editorPlay.easier')}
-            disabled={level <= 1}
+            disabled={level <= MIN_LEVEL}
             onclick={() => step1(-1)}
           >
             <Icon name="prev" />
@@ -112,7 +114,7 @@
           <button
             class="icon-button"
             aria-label={c.t('editorPlay.harder')}
-            disabled={level >= 10}
+            disabled={level >= hardest}
             onclick={() => step1(1)}
           >
             <Icon name="next" />
@@ -122,7 +124,7 @@
       <div class="actions">
         <!-- svelte-ignore a11y_autofocus -->
         <button class="btn primary center" autofocus onclick={() => c.startBotGame(level, color, fen)}>
-          <span>{c.t('setup.start')}<small>{c.levelName(level)} {c.levelLabel(level)}</small></span>
+          <span>{c.t('setup.start')}<small>{c.levelName(level)}</small></span>
         </button>
       </div>
     {/if}

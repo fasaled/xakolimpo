@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v2.0.0 en curso (desde el 2026-12-13): la app ya está en SvelteKit, con una ruta por pantalla; faltan más cambios de esta versión mayor.
+> Estado: **VALIDADO** (2026-12-07). v2.0.0 en curso (desde el 2026-12-13): la app ya está en SvelteKit, con una ruta por pantalla; bots sin Elo e iguales en cualquier dispositivo.
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -80,24 +80,26 @@ Principios:
 - **Calidad gráfica escalable**: niveles Bajo/Medio/Alto (sombras, pixel ratio, partículas, entorno), con autodetección inicial por rendimiento medido.
 - **El motor nunca en el hilo principal**; el ritmo del bot se controla con un retardo mínimo variable (≈0,6–1,5 s según la posición) para que no sea instantáneo, y un tope de tiempo para que no haga esperar.
 
-### Niveles de dificultad: una escalera con Elo visible
+### Niveles de dificultad: una escalera sin Elo (desde la v2.0)
 
 Objetivo: que un principiante sepa por dónde empezar y vea que progresa. La escalera tiene más
-peldaños abajo, que es donde están casi todos los jugadores nuevos, y cada nivel muestra su
-**Elo aproximado** al lado del nombre.
+peldaños abajo, que es donde están casi todos los jugadores nuevos. Cada nivel es **algo más listo
+que el anterior**, sin número de Elo (decisión del usuario, v2.0: un Elo es una promesa que se
+compara con herramientas más fieles a él; esta app es lúdica). Y cada nivel **juega igual en
+cualquier dispositivo**: solo tarda más en uno lento.
 
-| Nivel | Nombre | Elo aprox. | Cómo juega (texto que ve el usuario) | Cómo se consigue |
-|---|---|---|---|---|
-| 1 | Mortal | ≈ 400 | Acaba de aprender a mover. Se deja piezas sin defender. | Sin motor: jugada al azar, pero si puede da mate en una o captura la pieza más valiosa (no mira lo que deja colgado) |
-| 2 | Pastor | ≈ 700 | Ve las capturas fáciles, pero no se defiende. | Muestreo guiado a profundidad 1, mucho ruido (T 150, despiste 22 %) |
-| 3 | Hoplita | ≈ 900 | Defiende a veces y no ve las trampas. | Muestreo guiado a profundidad 2 (T 170, despiste 25 %) |
-| 4 | Atleta | ≈ 1100 | Conoce lo básico y castiga los errores gordos. | Muestreo guiado a profundidad 2 (T 110, despiste 15 %) |
-| 5 | Héroe | ≈ 1300 | Jugador de club que empieza; táctica sencilla. | Muestreo guiado a profundidad 2 (T 100, despiste 13 %) |
-| 6 | Semidiós | ≈ 1400 | Piensa un par de jugadas por delante. | Stockfish `UCI_LimitStrength`, `UCI_Elo` 1400 |
-| 7 | Titán | ≈ 1700 | Sólido; hay que ganarle con plan. | Stockfish `UCI_Elo` 1700 |
-| 8 | Oráculo | ≈ 2000 | Nivel de experto. | Stockfish `UCI_Elo` 2000 |
-| 9 | Olímpico | ≈ 2400 | Nivel de maestro. | Stockfish `UCI_Elo` 2400 |
-| 10 | Zeus | 2800+ | Toda la fuerza del motor. | Stockfish sin límite, ~1–2 s por jugada |
+| Nivel | Nombre | Cómo juega (texto que ve el usuario) | Cómo se consigue |
+|---|---|---|---|
+| 1 | Mortal | Acaba de aprender a mover. Se deja piezas sin defender. | Sin motor: jugada al azar, pero si puede da mate en una o captura la pieza más valiosa (no mira lo que deja colgado) |
+| 2 | Pastor | Ve las capturas fáciles, pero no se defiende. | Muestreo guiado a profundidad 1, mucho ruido (T 150, despiste 22 %) |
+| 3 | Hoplita | Defiende a veces y no ve las trampas. | Muestreo guiado a profundidad 2 (T 170, despiste 25 %) |
+| 4 | Atleta | Conoce lo básico y castiga los errores gordos. | Muestreo guiado a profundidad 2 (T 110, despiste 15 %) |
+| 5 | Héroe | Ve la táctica sencilla y no regala piezas. | Muestreo guiado a profundidad 2 (T 100, despiste 13 %) |
+| 6 | Semidiós | Piensa un par de jugadas por delante. | Stockfish `Skill Level` 3, 20 000 nodos |
+| 7 | Titán | Sólido. Hay que ganarle con un plan. | `Skill Level` 7, 40 000 nodos |
+| 8 | Oráculo | Calcula hondo y rara vez falla. | `Skill Level` 10, 60 000 nodos |
+| 9 | Olímpico | Casi no comete errores. | `Skill Level` 15, 130 000 nodos |
+| 10 | Zeus | Toda la fuerza del motor. | Stockfish sin límite, 200 000 nodos |
 
 **Muestreo guiado** (niveles 2–5): Stockfish analiza la posición con `MultiPV` (varias jugadas
 candidatas con su evaluación) y elegimos una con probabilidad `softmax(eval / temperatura)`,
@@ -105,47 +107,55 @@ más una probabilidad de «despiste» por nivel. Así los errores son **humanos*
 tácticas, no hace jugadas absurdas. Sustituye al minimax propio del plan anterior. Se mantiene
 un bot mínimo en JS, sin Stockfish (nivel 1 y respaldo mientras se descarga el WASM).
 
-**Honestidad del Elo**:
-- Se muestra redondeado a centenas y con «≈». Un icono ⓘ explica: «Estimación frente a otros
-  motores; no es un Elo FIDE ni de ninguna web».
-- Por encima de 1320, el ancla es el `UCI_Elo` de Stockfish, que está calibrado oficialmente.
-  En móvil, con poco tiempo por jugada, la fuerza real será algo menor; se compensa en la
-  calibración.
-- Por debajo de 1320 no hay ancla oficial. **Calibración automática**: un script (`npm run
-  calibrate`, aparte de los tests por duración) juega cientos de partidas rápidas entre niveles
-  adyacentes y contra `UCI_Elo 1320`, calcula las diferencias de Elo (modelo logístico) y ajusta
-  temperatura y despistes hasta que la escalera quede espaciada unos 200 puntos. Los
-  resultados se guardan en `src/engine/levels.ts` y se documentan aquí.
+**El mismo nivel en cualquier dispositivo** (v2.0). Hasta la v1.7 los niveles 6–10 pensaban
+un tiempo fijo con `UCI_Elo`: un móvil lento calculaba menos en ese tiempo y jugaba peor. Un
+problema mayor apareció en un Pixel 6a: si el motor se colgaba una vez (tiempo agotado), el bot no
+lo volvía a arrancar y todos los niveles 2–10 caían al respaldo casi aleatorio, peor que el nivel
+1 (que es codicioso). Ahora:
+- Todos los niveles con motor se limitan por **trabajo, nunca por tiempo**: profundidad fija (2–5)
+  o nodos fijos (6–10, con el `Skill Level` de Stockfish, que no depende del tiempo como
+  `UCI_Elo`). La misma posición recibe el mismo esfuerzo en cualquier aparato.
+- El bot vuelve a arrancar un motor caído en la siguiente jugada (`Bot.preload`), y uno que no
+  arrancó lo reintenta en la siguiente partida.
+- **Velocidad del dispositivo** (`engine/speed.ts`): al arrancar el motor se mide una búsqueda
+  fija (40 000 nodos de una posición de medio juego) y cada jugada afina la cifra (media móvil);
+  se guarda para la próxima visita. Un nivel cuya jugada tardaría más de **6 s** de motor (con un
+  margen de 1,3 para posiciones complicadas) **no se ofrece** en ese aparato: aparece en la
+  escalera atenuado, con «Demasiado exigente para este dispositivo». Solo ocurre si hace falta;
+  mientras no hay medida se ofrecen todos. La sugerencia de subir, la recomendación inicial y el
+  último nivel jugado se ajustan al más fuerte que sí se puede. En el Mac de desarrollo (~900 000
+  nodos/s en WASM) Zeus tarda ~0,3 s; con ~45 000 nodos/s dejaría de ofrecerse el 10.
+- Con reloj, el bot reparte su tiempo como un jugador de su nivel (`timing.ts`) y ese presupuesto
+  puede cortar la búsqueda: bajo presión del reloj juega algo peor, como una persona.
+- La pista usa 100 000 nodos a toda fuerza, con un tope de 3 s.
 
-**Calibración (2026-12-08, `npm run calibrate`)**: Stockfish lite en Node, 60–80 partidas por
-enfrentamiento alternando colores; a 240 jugadas se juzga por material. El ancla es Stockfish con
-`UCI_Elo 1320` y 600 ms por jugada. Diferencias medidas (intervalo del 95 % entre corchetes):
+**Calibración (v2.0, 2026-12-13, `npm run calibrate`)**: ahora entre niveles vecinos, sin ancla
+de Elo (la diferencia en el modelo logístico es solo una medida interna). Como todo se limita por
+profundidad o nodos, vale para cualquier dispositivo. Stockfish lite en Node, 40 partidas por
+enfrentamiento alternando colores; a 240 jugadas se juzga por material. Requisito: cada nivel gana
+al anterior con claridad.
 
-| Enfrentamiento | Resultado | Diferencia |
+| Enfrentamiento | Resultado (el más débil) | Diferencia |
 |---|---|---|
-| 5 contra Stockfish 1320 | +27 =2 −31 | −23 [−115, +65] |
-| 4 contra Stockfish 1320 | +12 =1 −47 | −232 [−371, −138] |
-| 4 contra 5 | +22 =0 −58 | −168 [−267, −90] |
-| 3 contra 4 | +16 =2 −62 | −228 [−341, −145] |
-| 2 contra 3 | +23 =2 −55 | −147 [−241, −70] |
-| 1 contra 2 | +7 =4 −69 | −359 [−538, −261] |
+| 5 contra 6 | +4 =0 −36 | −382 [−759, −249] |
+| 6 contra 7 | +3 =6 −31 | −301 [−555, −181] |
+| 7 contra 8 | +3 =1 −36 | −407 [−759, −269] |
+| 8 contra 9 | +5 =11 −24 | −179 [−336, −71] |
+| 9 contra 10 | +0 =6 −34 | −436 [−759, −292] |
 
-Encadenado desde el ancla: 5 ≈ 1300, 4 ≈ 1100, 3 ≈ 870, 2 ≈ 720, 1 ≈ 360; se muestran
-redondeados a centenas. Hallazgos: los parámetros provisionales (profundidad 4–10) hacían a los
-niveles 4 y 5 mucho más fuertes de lo anunciado (+340 y +590 frente al ancla) y espaciaban los
-peldaños 400–800 puntos; la profundidad es lo que más pesa, más que la temperatura. El nivel 1
-pasó de «al azar con preferencia por capturar» a «codicioso» (mate en una o la captura más
-valiosa) para no quedar ≈ 640 por debajo del 2. Los niveles 1–5 usan profundidad fija, así que
-juegan igual de fuerte en un móvil lento; los 6–10 usan tiempo por jugada y en móvil pueden ser
-algo más flojos que su `UCI_Elo`.
+Primera prueba con el nivel 8 en `Skill Level` 11 y 80 000 nodos: el 7 solo le sacaba 1 de 40
+(−636) y el salto 7→8 era una pared; con 10 y 60 000 queda repartido.
+
+Los niveles 1–5 no cambian desde la calibración del 2026-12-08 (60–80 partidas por
+enfrentamiento, diferencias de 150 a 360 puntos entre vecinos, cada uno por encima del anterior).
 
 **UX de la escalera** (menú «Jugar contra el bot»):
-- Lista vertical de peldaños, con el sello de cada nivel y su `≈ Elo` en una insignia a la derecha.
+- Lista vertical de peldaños, con el sello de cada nivel, su nombre y su frase (sin Elo desde la v2.0).
 - Primera vez: el búho pregunta «¿Cuánto sabes de ajedrez?» con tres respuestas (*Estoy
   aprendiendo* → Pastor, *Juego a veces* → Atleta, *Juego mucho* → Titán) y deja preseleccionado
   ese peldaño. La escalera completa sigue visible.
 - Progreso guardado en local por nivel: victorias, derrotas y tablas, y una estrella al ganar.
-  Tras 2 victorias seguidas se sugiere subir un peldaño («¿Pruebas con Atleta, ≈ 1100?»), y tras
+  Tras 2 victorias seguidas se sugiere subir un peldaño («¿Pruebas con Atleta?»), y tras
   3 derrotas seguidas se ofrece bajar, sin imponerlo.
 - Ayudas para principiantes (por defecto en niveles 1–5, configurables): jugadas legales
   visibles, deshacer sin límite y aviso de pieza colgada. El botón «Pista» queda para la v0.4.
@@ -259,7 +269,7 @@ En modo mesa (hot-seat), la franja superior y su barra se duplican y giran 180°
 (quieta si `prefers-reduced-motion`), el logotipo en vóxeles arriba y una hoja inferior con:
 *Continuar partida* (solo si hay una guardada, como acción primaria) · *Jugar contra el bot* ·
 *Dos jugadores* · icono de ajustes. Configurar partida contra el bot: escalera de 10 niveles
-(Mortal ≈ 400 → Zeus 2800+), cada uno con su sello, su Elo aproximado y una frase que describe
+(Mortal → Zeus), cada uno con su sello y una frase que describe
 cómo juega (ver §3, «Niveles de dificultad»); color en tres bloques
 grandes (Blancas / Negras / Al azar).
 
@@ -381,7 +391,7 @@ mandan las iteraciones validadas.
 |---|---|
 | Peso de Stockfish (varios MB) vs «carga rápida» | Build lite de un hilo; descarga diferida en segundo plano; precache; el bot mínimo en JS cubre el nivel 1 mientras tanto |
 | Stockfish demasiado fuerte para principiantes | Muestreo guiado en los niveles 2–5 y bot mínimo en el nivel 1 |
-| El Elo mostrado no coincide con la fuerza real | Calibración automática por partidas entre niveles, «≈» visible y explicación ⓘ; recalibrar al cambiar de versión de Stockfish |
+| Un nivel no gana al anterior, o juega distinto según el aparato | Sin Elo (v2.0); niveles limitados por profundidad o nodos, no por tiempo; calibración entre vecinos; recalibrar al cambiar de versión de Stockfish |
 | Multihilo imposible sin cabeceras especiales | Un solo hilo; suficiente para «muy fuerte» en móvil |
 | Rendimiento WebGL en gama media | Render bajo demanda, geometrías mergeadas/instanciadas, niveles de calidad, presupuesto de draw calls y FPS medido en e2e |
 | Peculiaridades de iOS (sin aviso de instalación, audio solo tras gesto, sin `navigator.vibrate`) | Pantalla de ayuda «Añadir a pantalla de inicio» en iOS; desbloqueo de audio en primer toque; la háptica será solo Android (limitación de la plataforma) |
@@ -524,6 +534,8 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   Privacidad, GPC/DNT, URL limpia y una visita por apertura (`beforeSend`). Cambia la regla «sin
   `@vercel/*`» de CLAUDE.md y §2. Cuidado: en desarrollo el paquete carga un script de depuración
   desde un dominio de Vercel; no inyectarlo con `dev`.
+- **v2.0 (más) — Bots sin Elo** (pedido el 2026-12-13, dentro de la v2.0). Escalera sin Elo y
+  con el mismo nivel en cualquier dispositivo (§3, «Niveles de dificultad»).
 - **v2.2 — Fondos vivos** (propuesta del 2026-12-13, pendiente; era la v1.7 y luego la v1.8). Animación sutil pero perceptible,
   solo CSS, pocas piezas, nada cerca del tablero, quieta con `prefers-reduced-motion` y con un
   interruptor «Fondo animado» en Ajustes. Menú: nubes que derivan, estrellas que titilan. Mármol:
@@ -835,6 +847,16 @@ otros cambios. Se etiqueta al cerrarla.
   revisión con su dirección). Los e2e que recargaban esperan ahora volver a la misma pantalla.
   Comprobado aparte: `npm run dev`, y una build con `BASE_PATH=/xako` servida en esa subruta
   (rutas, motor, service worker con su ámbito, recarga y enlace directo sin conexión).
+
+- **Bots sin Elo y con el mismo nivel en cualquier dispositivo** (§3): niveles 6–10 por nodos y
+  `Skill Level` en vez de tiempo y `UCI_Elo`; medida de la velocidad del aparato y niveles
+  demasiado lentos atenuados en la escalera y en el diálogo del tablero libre; el motor caído se
+  vuelve a arrancar (era la causa de los bots flojos en un Pixel 6a). Fuera el Elo de la escalera,
+  del menú, de la partida («Nivel 3» bajo el nombre), del fin de partida y de los textos; nuevas
+  frases para los niveles 5, 8 y 9. Calibración nueva entre vecinos, sin ancla.
+- Tests: unidad de `speed.ts`, de los nodos y el `Skill Level` que llegan al motor, de la medida
+  de velocidad y del motor que se vuelve a arrancar; e2e del nivel que no se ofrece en un aparato
+  lento.
 
 **Pendiente / conocido**
 - El controlador sigue siendo una sola clase grande (partida, reloj, dos dispositivos, ajustes):

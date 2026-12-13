@@ -14,7 +14,7 @@ import {
 } from '../core/clock';
 import { GameState, START_FEN } from '../core/game';
 import { detectLocale, translate, type Locale, type MessageKey } from '../core/i18n';
-import { levelInfo, STARTING_LEVEL, type Experience, type LevelId } from '../core/levels';
+import { STARTING_LEVEL, type Experience, type LevelId } from '../core/levels';
 import {
   Persistence,
   recordResult,
@@ -49,6 +49,7 @@ import {
 import type { ArchivedGame } from '../core/archive';
 import { REVIEW_MOVETIME_MS } from '../engine/analyzer';
 import { Bot } from '../engine/bot';
+import { levelPlayable, playableLevel } from '../engine/speed';
 import { createRng } from '../engine/rng';
 import { startBundledEngine } from '../engine/stockfish';
 import { setAnalytics } from './analytics';
@@ -220,6 +221,8 @@ export class AppController {
   engineNotice = $state<MessageKey | null>(null);
   hasSavedGame = $state(false);
   suggestion = $state<LevelId | null>(null);
+  /** How fast the engine runs on this device (nodes per second), once measured; null until then. */
+  engineSpeed = $state<number | null>(null);
   updateAvailable = $state(false);
   /** How the app can be installed here: the browser's prompt, iOS instructions, or not at all. */
   installMode = $state<'prompt' | 'ios' | null>(null);
@@ -338,7 +341,14 @@ export class AppController {
     this.browserLanguages = languages;
     this.locale = this.resolveLocale();
     this.sfx.enabled = this.settings.sound;
-    this.bot = new Bot(startBundledEngine, createRng());
+    this.engineSpeed = this.persistence.loadEngineSpeed();
+    this.bot = new Bot(startBundledEngine, createRng(), undefined, undefined, {
+      known: this.engineSpeed,
+      changed: (nps) => {
+        this.engineSpeed = nps;
+        this.persistence.saveEngineSpeed(nps);
+      },
+    });
     this.history = new HistoryController(archive, (fen) => this.bot.evaluate(fen, REVIEW_MOVETIME_MS));
     this.historyLoaded = this.history
       .load()
@@ -596,7 +606,7 @@ export class AppController {
   }
 
   answerOnboarding(experience: Experience): void {
-    const level = STARTING_LEVEL[experience];
+    const level = this.playableLevel(STARTING_LEVEL[experience]);
     this.progress = { ...this.progress, onboardingDone: true, lastLevel: level };
     this.persistence.saveProgress(this.progress);
   }
@@ -624,7 +634,9 @@ export class AppController {
   }
 
   /** A game against the bot, from the standard start or from `fen`, a free-board position. */
-  startBotGame(level: LevelId, choice: ColorChoice, fen?: string): void {
+  startBotGame(wanted: LevelId, choice: ColorChoice, fen?: string): void {
+    // A level too slow for this device is never started (the ladder does not offer it).
+    const level = this.playableLevel(wanted);
     const color: Color = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice;
     this.progress = { ...this.progress, lastLevel: level, lastColor: choice };
     this.persistence.saveProgress(this.progress);
@@ -1082,7 +1094,8 @@ export class AppController {
       if (this.mode === 'bot' && isStandardStart(this.game.initialFen)) {
         this.progress = recordResult(this.progress, this.level, result);
         this.persistence.saveProgress(this.progress);
-        this.suggestion = suggestLevel(this.progress, this.level);
+        const suggested = suggestLevel(this.progress, this.level);
+        this.suggestion = suggested && this.levelPlayable(suggested) ? suggested : null;
       } else {
         this.suggestion = null;
       }
@@ -1992,8 +2005,17 @@ export class AppController {
     if (vibrateMs > 0 && this.settings.haptics && 'vibrate' in navigator) navigator.vibrate(vibrateMs);
   }
 
-  levelLabel(id: LevelId): string {
-    return levelInfo(id).eloLabel;
+  /**
+   * Whether this device can play `level` at a bearable pace. Levels are limited by work, not time:
+   * a slow device plays them just as well, only slower, and the slowest are not offered there.
+   */
+  levelPlayable(id: LevelId): boolean {
+    return levelPlayable(id, this.engineSpeed);
+  }
+
+  /** The strongest level this device can play, at most `id`. */
+  playableLevel(id: LevelId): LevelId {
+    return playableLevel(id, this.engineSpeed);
   }
 
   sideName(color: Color): string {

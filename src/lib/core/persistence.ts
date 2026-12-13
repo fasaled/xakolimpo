@@ -19,6 +19,7 @@ const KEYS = {
   progress: `${PREFIX}progress`,
   friends: `${PREFIX}friends`,
   editor: `${PREFIX}editor`,
+  engineSpeed: `${PREFIX}engine-speed`,
 } as const;
 
 /** Every stored value is wrapped with a schema version so future releases can migrate it. */
@@ -194,6 +195,16 @@ export class Persistence {
 
   saveEditor(fen: string): void {
     write(this.store, KEYS.editor, fen);
+  }
+
+  /** How fast the engine ran on this device last time, in nodes per second (null if unknown). */
+  loadEngineSpeed(): number | null {
+    const raw = read<unknown>(this.store, KEYS.engineSpeed);
+    return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : null;
+  }
+
+  saveEngineSpeed(nps: number): void {
+    write(this.store, KEYS.engineSpeed, Math.round(nps));
   }
 
   loadFriends(): Friend[] {

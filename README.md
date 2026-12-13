@@ -6,7 +6,7 @@
 
 <p align="center">
   <img src="docs/screenshots/menu.png" width="240" alt="Main menu with a Doric temple on Mount Olympus">
-  <img src="docs/screenshots/levels.png" width="240" alt="Opponent ladder with an Elo estimate next to every level">
+  <img src="docs/screenshots/levels.png" width="240" alt="Opponent ladder, from Mortal to Zeus, with a short description of each level">
   <img src="docs/screenshots/game.png" width="240" alt="A game in perspective below the summit of Olympus, with the legal moves of a bishop marked">
   <img src="docs/screenshots/dark.png" width="240" alt="The same game with the dark interface and the pottery style, in a potter's courtyard painted like a Greek vase">
 </p>
@@ -14,7 +14,7 @@
 ## Features
 
 - **Complete rules**: castling, en passant, promotion with a piece picker, check, checkmate, stalemate, threefold repetition, the fifty-move rule and insufficient material.
-- **Ten opponents from ≈ 400 to 2800+ Elo**, from _Mortal_ to _Zeus_. The weak levels make human-like mistakes instead of random blunders. A short question on first launch suggests where to start, and the game suggests moving up or down as you win or lose.
+- **Ten opponents, each a little smarter than the last**, from _Mortal_ to _Zeus_. They play the same on any device, just slower on a slow one. The weak levels make human-like mistakes instead of random blunders. A short question on first launch suggests where to start, and the game suggests moving up or down as you win or lose.
 - **Two players on one device, face to face**: the phone lies flat between you, Black's pieces and strip face the top player, and each side has its own menu that opens towards them and pauses the game.
 - **Two players on two devices**, each on their own phone, over the local Wi-Fi with no server and no internet: pair by scanning each other's QR code, then propose games, offer draws and ask for take-backs. The connection lasts between games while both apps stay open, and the friends you play with are remembered (and can be renamed or deleted): pair again and an unfinished game carries on where it was.
 - **Free board**: set up any position, piece by piece or from a FEN, to study one from a book. The board checks that it can be played (one king each, no pawns on the back ranks, the side not to move not in check…) and lets you set castling and en passant. Then move both sides yourself, with free take-backs and hints, play it against the bot at any level, or on one or two devices. "Edit position" takes a game back to the free board as it stands. Games from a set-up position don't count towards the level records.
@@ -48,7 +48,7 @@
 
 The review runs the same engine on every position of a finished game (about 150 ms each), rates moves by how much they change the winning chances, and builds its explanations from the engine's lines and the rules, with no AI text generation. Games are stored in IndexedDB.
 
-The weak levels ask Stockfish for several candidate moves and pick among them, with worse moves less likely, so the bot plays plausible but imperfect chess. The middle levels use Stockfish's own strength limiter, and the top level plays at full strength. The Elo numbers are estimates.
+The weak levels ask Stockfish for several candidate moves and pick among them, with worse moves less likely, so the bot plays plausible but imperfect chess. The upper levels use Stockfish's skill setting over a fixed amount of search, and the top level plays at full strength. No level is tied to a rating: they are measured against each other, so each one beats the one below. Every level is limited by search depth or nodes, never by time, so it plays the same chess on any device; a level that would take too long on a slow device is not offered there.
 
 ## Development
 
@@ -84,12 +84,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions.
 
 ## En español
 
-**Ajedrez en el Olimpo.** Un juego de ajedrez pensado para el móvil: se instala como una app y funciona sin conexión. Puedes jugar contra un bot con diez niveles, cada uno con su Elo aproximado, o contra otra persona, en el mismo dispositivo o cada una en el suyo.
+**Ajedrez en el Olimpo.** Un juego de ajedrez pensado para el móvil: se instala como una app y funciona sin conexión. Puedes jugar contra un bot con diez niveles, cada uno algo más listo que el anterior, o contra otra persona, en el mismo dispositivo o cada una en el suyo.
 
 **Juega en [xakolimpo.fasl.dev](https://xakolimpo.fasl.dev)** y añádelo a la pantalla de inicio para instalarlo.
 
 - Reglas completas: enroque, captura al paso, coronación con selector, jaque, mate, ahogado, triple repetición, regla de los 50 movimientos y material insuficiente.
-- Diez rivales, de _Mortal_ (≈ 400) a _Zeus_ (2800+). Los niveles bajos cometen errores humanos, no jugadas absurdas. Al empezar te pregunta cuánto sabes de ajedrez para recomendarte un nivel.
+- Diez rivales, de _Mortal_ a _Zeus_, cada uno algo más listo que el anterior y con el mismo nivel en cualquier dispositivo. Los niveles bajos cometen errores humanos, no jugadas absurdas. Al empezar te pregunta cuánto sabes de ajedrez para recomendarte un nivel.
 - Dos jugadores cara a cara con el móvil sobre la mesa; cada uno tiene su menú. Arrastra las piezas con el dedo; las capturadas estallan.
 - Partida entre dos móviles por la wifi, sin servidor ni internet: os emparejáis escaneando el código QR del otro, y la conexión se mantiene entre partidas mientras las dos apps sigan abiertas. Los amigos se recuerdan (se pueden renombrar y borrar); al volver a emparejar, la partida a medias sigue donde estaba.
 - Tablero libre: coloca cualquier posición, pieza a pieza o desde un FEN, para estudiar la de un libro. Comprueba que se pueda jugar y deja elegir enroques y captura al paso. Luego mueves tú los dos bandos (con deshacer y pista), juegas contra el bot o con otra persona en uno o dos móviles. «Editar posición» devuelve una partida al tablero libre tal como está. Las partidas desde una posición no cuentan para el récord de cada nivel.

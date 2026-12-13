@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { AppController } from '../../app/controller.svelte';
-  import { levelInfo } from '../../core/levels';
   import Modal from '../components/Modal.svelte';
   import Owl from '../components/Owl.svelte';
   import ResultGlyph from '../components/ResultGlyph.svelte';
@@ -22,9 +21,7 @@
       ? ({ mood: 'happy', line: c.t('over.owl.win') } as const)
       : ({ mood: 'sorry', line: c.t('over.owl.loss') } as const);
   });
-  const suggestion = $derived(
-    c.suggestion ? { name: c.levelName(c.suggestion), elo: levelInfo(c.suggestion).elo } : null,
-  );
+  const suggestion = $derived(c.suggestion ? { name: c.levelName(c.suggestion) } : null);
 </script>
 
 <Modal

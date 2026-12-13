@@ -41,7 +41,7 @@ describe('i18n', () => {
     expect(translate('es', 'setup.record', { wins: 2, losses: 1, draws: 0 })).toBe(
       '2 ganadas, 1 perdidas, 0 tablas',
     );
-    expect(translate('en', 'over.suggestUp', { name: 'Titan', elo: 1700 })).toBe('Try Titan (≈ 1700)?');
+    expect(translate('en', 'over.suggestUp', { name: 'Titan' })).toBe('Try Titan?');
   });
 });
 

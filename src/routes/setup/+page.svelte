@@ -11,7 +11,11 @@
   const c = getController();
 
   // Initial choices come from the saved progress; afterwards they are local to this screen.
-  let level = $state<LevelId>(untrack(() => c.progress.lastLevel));
+  let level = $state<LevelId>(untrack(() => c.playableLevel(c.progress.lastLevel)));
+  // Once the device's speed is known, a level it cannot play is never left selected.
+  $effect(() => {
+    if (!c.levelPlayable(level)) level = c.playableLevel(level);
+  });
   let color = $state<ColorChoice>(untrack(() => c.progress.lastColor));
   let recommended = $state<LevelId | null>(null);
 
@@ -19,7 +23,7 @@
 
   function answer(e: Experience) {
     c.answerOnboarding(e);
-    level = STARTING_LEVEL[e];
+    level = c.playableLevel(STARTING_LEVEL[e]);
     recommended = level;
   }
 
@@ -56,14 +60,16 @@
         <legend class="visually-hidden">{c.t('setup.title')}</legend>
         {#each LEVELS as info (info.id)}
           {@const record = c.progress.levels[info.id]}
+          {@const playable = c.levelPlayable(info.id)}
           <label
             class="rung"
             class:selected={level === info.id}
+            class:unavailable={!playable}
             {@attach (node) => {
               if (level === info.id) node.scrollIntoView({ block: 'center' });
             }}
           >
-            <input type="radio" name="level" value={info.id} bind:group={level} />
+            <input type="radio" name="level" value={info.id} bind:group={level} disabled={!playable} />
             <span class="portrait" aria-hidden="true">
               <BotArt level={info.id} />
               <span class="num">{info.id}</span>
@@ -74,21 +80,18 @@
                 {#if recommended === info.id}<em class="tag">{c.t('setup.recommended')}</em>{/if}
               </span>
               <span class="desc">{c.t(`level.${info.id}.desc`)}</span>
+              {#if !playable}
+                <span class="slow">{c.t('setup.tooSlow')}</span>
+              {/if}
               {#if record}
                 <span class="record">
                   {c.t('setup.record', { wins: record.wins, losses: record.losses, draws: record.draws })}
                 </span>
               {/if}
             </span>
-            <span class="elo">{info.eloLabel}</span>
           </label>
         {/each}
       </fieldset>
-
-      <details class="elo-info">
-        <summary><Icon name="info" size={18} /> {c.t('setup.eloInfoLabel')}</summary>
-        <p>{c.t('setup.eloInfo')}</p>
-      </details>
     </div>
 
     <footer class="footer">
@@ -115,7 +118,7 @@
         <span class="go"><Icon name="next" size={18} /></span>
       </button>
       <button class="btn primary center start" onclick={() => c.startBotGame(level, color)}>
-        <span>{c.t('setup.start')}<small>{c.levelName(level)} {c.levelLabel(level)}</small></span>
+        <span>{c.t('setup.start')}<small>{c.levelName(level)}</small></span>
       </button>
     </footer>
   {/if}
@@ -188,7 +191,7 @@
 
   .rung {
     display: grid;
-    grid-template-columns: 3.25rem 1fr auto;
+    grid-template-columns: 3.25rem 1fr;
     align-items: center;
     gap: 12px;
     min-block-size: 64px;
@@ -283,25 +286,16 @@
     color: var(--primary);
   }
 
-  .elo {
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    color: var(--muted);
+  /* A bot this device can't run fast enough stays on the ladder, greyed out. */
+  .rung.unavailable {
+    cursor: not-allowed;
+    opacity: 0.55;
   }
 
-  .elo-info {
-    margin: 12px 4px 4px;
-    color: var(--muted);
-  }
-
-  .elo-info summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-block-size: var(--target-size);
+  .slow {
+    font-size: 0.8rem;
     font-weight: 700;
-    cursor: pointer;
+    color: var(--muted);
   }
 
   .footer {

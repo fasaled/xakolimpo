@@ -1,6 +1,8 @@
 /**
  * Calibration of the difficulty ladder (PLAN.md, "Niveles de dificultad"): plays games between
- * two players with the real Stockfish build and estimates their Elo difference. Run with
+ * two rungs with the real Stockfish build and estimates the gap between them (in the Elo model, as
+ * a measure for the ladder only: the app promises no rating). Every level is limited by depth or
+ * nodes, so the result holds on any device. Run with
  * `npm run calibrate`; each *.calib.ts file is one match and Vitest runs them in parallel.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -14,8 +16,10 @@ import { Bot } from '../../src/lib/engine/bot';
 import { createRng } from '../../src/lib/engine/rng';
 import { StockfishClient, type EngineWorker } from '../../src/lib/engine/stockfish';
 
-/** A rung of the ladder, or Stockfish limited to an Elo (the anchor: 1320 is its minimum). */
-export type Contestant = { level: LevelId } | { anchorElo: number; movetime: number };
+/** A rung of the ladder. */
+export interface Contestant {
+  level: LevelId;
+}
 
 interface Player {
   name: string;
@@ -44,24 +48,17 @@ function nodeStockfish(): EngineWorker {
 }
 
 function nameOf(c: Contestant): string {
-  return 'level' in c ? `L${c.level}` : `SF${c.anchorElo}`;
+  return `L${c.level}`;
 }
 
 function makePlayer(c: Contestant, client: StockfishClient, seed: number): Player {
-  if ('level' in c) {
-    const bot = new Bot(
-      async () => client,
-      createRng(seed),
-      () => 0,
-      async () => {},
-    );
-    return { name: nameOf(c), move: async (game) => (await bot.chooseMove(game, c.level))?.uci ?? null };
-  }
-  return {
-    name: nameOf(c),
-    move: async (game) =>
-      (await client.search({ fen: game.fen, movetime: c.movetime, limitElo: c.anchorElo })).best,
-  };
+  const bot = new Bot(
+    async () => client,
+    createRng(seed),
+    () => 0,
+    async () => {},
+  );
+  return { name: nameOf(c), move: async (game) => (await bot.chooseMove(game, c.level))?.uci ?? null };
 }
 
 /** Score for White: 1, ½ or 0. A game that runs too long is judged on material (5 points ahead wins). */
@@ -79,7 +76,7 @@ async function playGame(white: Player, black: Player): Promise<{ score: number; 
   return { score: balance >= 5 ? 1 : balance <= -5 ? 0 : 0.5, plies };
 }
 
-/** Elo difference from a score fraction (logistic model), with a 95 % interval. */
+/** Gap from a score fraction (logistic model), with a 95 % interval. */
 export function eloFromScore(points: number, games: number): { diff: number; low: number; high: number } {
   const clamp = (p: number) => Math.min(1 - 0.5 / games, Math.max(0.5 / games, p));
   const elo = (p: number) => -400 * Math.log10(1 / clamp(p) - 1);

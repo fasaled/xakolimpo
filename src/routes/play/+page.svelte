@@ -1,7 +1,6 @@
 <script lang="ts">
   import { getController } from '#lib/app/context.ts';
   import { formatClock } from '#lib/core/clock.ts';
-  import { levelInfo } from '#lib/core/levels.ts';
   import type { Color } from '#lib/core/types.ts';
   import Backdrop from '#lib/ui/components/Backdrop.svelte';
   import Board from '#lib/ui/components/Board.svelte';
@@ -22,7 +21,7 @@
     if (c.sidesByColor) return { name: c.sideName(color) };
     if (color === c.humanColor) return { name: c.t('game.you'), detail: c.sideName(color) };
     if (c.mode === 'remote') return { name: c.rivalName, detail: c.sideName(color) };
-    return { name: c.levelName(c.level), detail: levelInfo(c.level).eloLabel };
+    return { name: c.levelName(c.level), detail: c.t('level.number', { n: c.level }) };
   }
 
   function statusOf(color: Color): string {

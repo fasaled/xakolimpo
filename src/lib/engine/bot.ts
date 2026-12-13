@@ -5,6 +5,7 @@ import { pickRandomish } from './random-bot';
 import type { Rng } from './rng';
 import { pickSampled } from './sampling';
 import type { StockfishClient } from './stockfish';
+import { BENCH_FEN, BENCH_NODES, blendNps, npsFrom } from './speed';
 import { paceMs, STRATEGIES } from './strategies';
 import { thinkPlan, underPressure, type BotClock } from './timing';
 
@@ -14,8 +15,10 @@ export interface BotMove {
   fallback: boolean;
 }
 
-/** Thinking time for a hint, at full strength. */
-export const HINT_MOVETIME_MS = 600;
+/** The work behind a hint, at full strength: the same hint on any device. */
+export const HINT_NODES = 100_000;
+/** A hint never keeps the player waiting longer than this, even on a very slow device. */
+export const HINT_MAX_MS = 3_000;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, Math.max(0, ms)));
 
@@ -25,26 +28,82 @@ const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, Math.max(0,
  */
 export class Bot {
   private engine: Promise<StockfishClient | null> | null = null;
+  /** The engine once started, to notice when it has died. */
+  private started: StockfishClient | null = null;
+  /** Whether the engine failed to start: tried again with the next game, not on every move. */
+  private failed = false;
+  /** Nodes per second on this device: measured when the engine starts, refined as it plays. */
+  private nps: number | null;
 
   constructor(
     private readonly startEngine: () => Promise<StockfishClient>,
     private readonly rng: Rng,
     private readonly now: () => number = () => performance.now(),
     private readonly wait: (ms: number) => Promise<void> = sleep,
-  ) {}
+    /** The speed measured on an earlier visit, if any, and where to report new measurements. */
+    speed: { known?: number | null; changed?: (nps: number) => void } = {},
+  ) {
+    this.nps = speed.known ?? null;
+    this.speedChanged = speed.changed ?? (() => {});
+  }
 
-  /** Starts downloading and initialising the engine without waiting for it. */
+  private readonly speedChanged: (nps: number) => void;
+
+  /** How fast the engine runs here, in nodes per second; null until measured. */
+  get speed(): number | null {
+    return this.nps;
+  }
+
+  /**
+   * Starts downloading and initialising the engine without waiting for it. An engine that has
+   * died (a crash, or the browser stopping its worker) is started again.
+   */
   preload(): Promise<StockfishClient | null> {
-    this.engine ??= this.startEngine().catch((error: unknown) => {
-      console.warn('Stockfish failed to start', error);
-      return null;
-    });
+    if (this.started && !this.started.alive) {
+      this.started = null;
+      this.engine = null;
+    }
+    if (this.engine) return this.engine;
+    if (this.failed) return Promise.resolve(null);
+    this.engine = this.startEngine().then(
+      async (client) => {
+        this.started = client;
+        await this.measure(client);
+        return client;
+      },
+      (error: unknown) => {
+        console.warn('Stockfish failed to start', error);
+        this.failed = true;
+        this.engine = null;
+        return null;
+      },
+    );
     return this.engine;
   }
 
   async newGame(): Promise<void> {
+    this.failed = false;
     const engine = await this.preload();
     await engine?.newGame().catch(() => undefined);
+  }
+
+  /** One short search of a fixed size: how fast the engine runs on this device. */
+  private async measure(client: StockfishClient): Promise<void> {
+    try {
+      const { nodes, timeMs } = await client.search({ fen: BENCH_FEN, nodes: BENCH_NODES });
+      this.observe(nodes, timeMs, true);
+    } catch {
+      // Measured with the first moves instead.
+    }
+  }
+
+  /** Takes the speed of a search into account; a fresh benchmark replaces the old estimate. */
+  private observe(nodes: number, timeMs: number, replace = false): void {
+    const measured = npsFrom(nodes, timeMs);
+    // Tiny searches are mostly start-up cost: they say little about speed.
+    if (measured === null || nodes < 5_000) return;
+    this.nps = replace ? measured : blendNps(this.nps, measured);
+    this.speedChanged(this.nps);
   }
 
   /** The engine's best move for the side to play, for the hint button; null without engine or moves. */
@@ -54,7 +113,7 @@ export class Bot {
     const engine = await this.preload();
     if (!engine?.alive) return null;
     try {
-      const { best } = await engine.search({ fen: game.fen, movetime: HINT_MOVETIME_MS, limitElo: null });
+      const { best } = await engine.search({ fen: game.fen, nodes: HINT_NODES, movetime: HINT_MAX_MS });
       return best && legal.includes(best) ? best : null;
     } catch (error) {
       console.warn('Hint search failed', error);
@@ -70,7 +129,7 @@ export class Bot {
     const engine = await this.preload();
     if (!engine?.alive) return null;
     try {
-      const { best, candidates } = await engine.search({ fen, movetime, limitElo: null });
+      const { best, candidates } = await engine.search({ fen, movetime });
       const top = candidates[0];
       return top ? { cp: top.cp, best } : null;
     } catch (error) {
@@ -106,14 +165,14 @@ export class Bot {
             const params = plan ? underPressure(strategy, plan.pressure, level) : strategy;
             if (valid.length > 0) uci = pickSampled(valid, params, this.rng);
           } else {
-            const movetime = plan
-              ? Math.max(50, Math.min(strategy.movetime, plan.budgetMs * 0.8))
-              : strategy.movetime;
-            const { best } = await engine.search({
+            // The level's own amount of work; with a clock running, the clock may cut it short.
+            const { best, nodes, timeMs } = await engine.search({
               fen: game.fen,
-              movetime,
-              limitElo: strategy.kind === 'limited' ? strategy.elo : null,
+              nodes: strategy.nodes,
+              skill: strategy.kind === 'skilled' ? strategy.skill : null,
+              ...(plan ? { movetime: Math.max(50, Math.round(plan.budgetMs * 0.8)) } : {}),
             });
+            this.observe(nodes, timeMs);
             if (best && legal.includes(best)) uci = best;
           }
         } catch (error) {

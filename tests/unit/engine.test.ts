@@ -7,7 +7,16 @@ import { pickRandomish } from '../../src/lib/engine/random-bot';
 import { createRng } from '../../src/lib/engine/rng';
 import { pickSampled } from '../../src/lib/engine/sampling';
 import { StockfishClient, type EngineWorker } from '../../src/lib/engine/stockfish';
-import { paceMs, STRATEGIES } from '../../src/lib/engine/strategies';
+import {
+  BENCH_NODES,
+  blendNps,
+  expectedMoveMs,
+  levelPlayable,
+  MAX_MOVE_MS,
+  npsFrom,
+  playableLevel,
+} from '../../src/lib/engine/speed';
+import { levelNodes, paceMs, STRATEGIES } from '../../src/lib/engine/strategies';
 import { mateToCp, parseBestMove, parseInfo } from '../../src/lib/engine/uci';
 
 describe('UCI parsing', () => {
@@ -73,12 +82,24 @@ describe('sampled move choice', () => {
 });
 
 describe('ladder', () => {
-  it('has 10 rungs with increasing Elo and a strategy each', () => {
-    expect(LEVELS).toHaveLength(10);
-    for (let i = 1; i < LEVELS.length; i++) expect(LEVELS[i]!.elo).toBeGreaterThan(LEVELS[i - 1]!.elo);
+  it('has 10 rungs, each with a strategy', () => {
+    expect(LEVELS.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     for (const l of LEVELS) expect(STRATEGIES[l.id]).toBeDefined();
-    expect(LEVELS[0]!.eloLabel).toBe('≈ 400');
-    expect(LEVELS[9]!.eloLabel).toBe('2800+');
+  });
+
+  it('engine levels search more nodes and weaken themselves less as they climb', () => {
+    const engine = LEVELS.map((l) => STRATEGIES[l.id]).filter(
+      (s) => s.kind === 'skilled' || s.kind === 'full',
+    );
+    expect(engine.at(-1)?.kind).toBe('full');
+    for (let i = 1; i < engine.length; i++) {
+      const [weak, strong] = [engine[i - 1]!, engine[i]!];
+      expect(strong.nodes).toBeGreaterThan(weak.nodes);
+      if (weak.kind === 'skilled' && strong.kind === 'skilled')
+        expect(strong.skill).toBeGreaterThan(weak.skill);
+    }
+    expect(levelNodes(1)).toBe(0);
+    expect(levelNodes(5)).toBe(0);
   });
 
   // The strength order itself is measured by `npm run calibrate`; these are its structural rules.
@@ -164,15 +185,27 @@ describe('Stockfish client and bot (fake engine)', () => {
     expect(res.candidates.map((c) => c.uci)).toEqual(['e2e4', 'd2d4']);
   });
 
-  it('configures strength limits', async () => {
+  it('limits a search by nodes and skill, at full strength unless told', async () => {
     const worker = fakeEngine('e2e4');
     const client = new StockfishClient(worker);
     await client.init(1000);
-    await client.search({ fen: new GameState().fen, movetime: 10, limitElo: 1000 });
-    expect(worker.sent).toContain('setoption name UCI_LimitStrength value true');
-    expect(worker.sent).toContain('setoption name UCI_Elo value 1320');
-    await client.search({ fen: new GameState().fen, movetime: 10, limitElo: null });
     expect(worker.sent).toContain('setoption name UCI_LimitStrength value false');
+    await client.search({ fen: new GameState().fen, nodes: 20_000, skill: 3 });
+    expect(worker.sent).toContain('setoption name Skill Level value 3');
+    expect(worker.sent.at(-1)).toBe('go nodes 20000');
+    await client.search({ fen: new GameState().fen, nodes: 5_000, movetime: 300 });
+    expect(worker.sent).toContain('setoption name Skill Level value 20');
+    expect(worker.sent.at(-1)).toMatch(/^go .*nodes 5000/);
+    expect(worker.sent.at(-1)).toMatch(/movetime 300/);
+  });
+
+  it('reports the nodes and time of the last search', async () => {
+    const client = new StockfishClient(
+      fakeEngine('e2e4', ['info depth 9 score cp 20 nodes 40000 nps 80000 time 500 pv e2e4']),
+    );
+    await client.init(1000);
+    const res = await client.search({ fen: new GameState().fen, nodes: 40_000 });
+    expect(res).toMatchObject({ nodes: 40_000, timeMs: 500 });
   });
 
   it('stops a search that runs out of time so its late answer is not taken by the next one', async () => {
@@ -220,6 +253,55 @@ describe('Stockfish client and bot (fake engine)', () => {
       return c;
     });
     expect(await bot.chooseMove(new GameState(), 8)).toEqual({ uci: 'g1f3', fallback: false });
+  });
+
+  it('plays engine levels with their own nodes and skill', async () => {
+    const worker = fakeEngine('g1f3');
+    const bot = instantBot(async () => {
+      const c = new StockfishClient(worker);
+      await c.init(1000);
+      return c;
+    });
+    await bot.chooseMove(new GameState(), 7);
+    const strategy = STRATEGIES[7] as { skill: number; nodes: number };
+    expect(worker.sent).toContain(`setoption name Skill Level value ${strategy.skill}`);
+    expect(worker.sent.at(-1)).toBe(`go nodes ${strategy.nodes}`);
+  });
+
+  it('measures the device when the engine starts and keeps the estimate', async () => {
+    const reported: number[] = [];
+    const bot = new Bot(
+      async () => {
+        const c = new StockfishClient(
+          fakeEngine('g1f3', [`info depth 10 score cp 20 nodes ${BENCH_NODES} time 400 pv g1f3`]),
+        );
+        await c.init(1000);
+        return c;
+      },
+      createRng(5),
+      () => 0,
+      async () => {},
+      { known: null, changed: (nps) => reported.push(nps) },
+    );
+    await bot.preload();
+    expect(bot.speed).toBe(100_000);
+    expect(reported).toEqual([100_000]);
+  });
+
+  it('starts the engine again after it has died', async () => {
+    let starts = 0;
+    const clients: StockfishClient[] = [];
+    const bot = instantBot(async () => {
+      starts++;
+      const c = new StockfishClient(fakeEngine('g1f3'));
+      await c.init(1000);
+      clients.push(c);
+      return c;
+    });
+    expect(await bot.chooseMove(new GameState(), 8)).toEqual({ uci: 'g1f3', fallback: false });
+    clients[0]!.terminate();
+    expect(await bot.chooseMove(new GameState(), 8)).toEqual({ uci: 'g1f3', fallback: false });
+    expect(starts).toBe(2);
   });
 
   it('falls back to legal random moves if the engine fails to start', async () => {
@@ -318,4 +400,36 @@ describe('real Stockfish (lite, single-threaded)', () => {
     }
     client.terminate();
   }, 60_000);
+});
+
+describe('device speed', () => {
+  it('turns a search into nodes per second, ignoring empty ones', () => {
+    expect(npsFrom(40_000, 400)).toBe(100_000);
+    expect(npsFrom(0, 400)).toBeNull();
+    expect(npsFrom(40_000, 0)).toBeNull();
+  });
+
+  it('blends new measurements into the estimate', () => {
+    expect(blendNps(null, 50_000)).toBe(50_000);
+    expect(blendNps(100_000, 50_000)).toBe(85_000);
+  });
+
+  it('offers every level on a fast device and while the speed is unknown', () => {
+    for (const l of LEVELS) {
+      expect(levelPlayable(l.id, null)).toBe(true);
+      expect(levelPlayable(l.id, 900_000)).toBe(true);
+    }
+  });
+
+  it('withholds only the levels too slow for the device, strongest first', () => {
+    // Fast enough for level 8 but not for 9 and 10.
+    const nps = Math.ceil((levelNodes(8) * 1000 * 1.3) / MAX_MOVE_MS);
+    expect(expectedMoveMs(8, nps)).toBeLessThanOrEqual(MAX_MOVE_MS);
+    const playable = LEVELS.filter((l) => levelPlayable(l.id, nps)).map((l) => l.id);
+    expect(playable).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(playableLevel(10, nps)).toBe(8);
+    expect(playableLevel(6, nps)).toBe(6);
+    // Levels that barely use the engine are always there.
+    expect(playableLevel(10, 1)).toBe(5);
+  });
 });

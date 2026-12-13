@@ -8,20 +8,32 @@ export interface EngineWorker {
   onerror: ((event: unknown) => void) | null;
 }
 
+/**
+ * One search. Limits combine as in UCI: the engine stops at the first one reached. A search with
+ * none of them stops after a second.
+ */
 export interface SearchOptions {
   fen: string;
   multipv?: number;
   depth?: number;
+  /** A fixed amount of work: the same result on any device, however fast. */
+  nodes?: number;
   movetime?: number;
-  /** Limit strength to this Elo (Stockfish accepts 1320–3190); null for full strength. */
-  limitElo?: number | null;
+  /** Stockfish's `Skill Level` (0–19 play weaker); omitted or null for full strength. */
+  skill?: number | null;
 }
 
 export interface SearchResult {
   best: string | null;
   /** Candidates ordered by engine preference (multipv rank). */
   candidates: Candidate[];
+  /** The work the engine reported for the search, to measure how fast it runs here. */
+  nodes: number;
+  timeMs: number;
 }
+
+/** The engine's full strength (`Skill Level` 20). */
+const FULL_SKILL = 20;
 
 /**
  * Talks UCI to Stockfish running in a Web Worker. Searches are serialized, so
@@ -81,6 +93,7 @@ export class StockfishClient {
     this.send('uci');
     await uciok;
     this.send('setoption name Hash value 16');
+    this.send('setoption name UCI_LimitStrength value false');
     await this.isReady(timeoutMs);
   }
 
@@ -123,24 +136,37 @@ export class StockfishClient {
 
   private async runSearch(opts: SearchOptions): Promise<SearchResult> {
     if (this.dead) throw new Error('Engine is not running');
-    const limit = opts.limitElo ?? null;
-    this.send(`setoption name UCI_LimitStrength value ${limit !== null}`);
-    if (limit !== null)
-      this.send(`setoption name UCI_Elo value ${Math.round(Math.min(3190, Math.max(1320, limit)))}`);
+    const skill = Math.round(Math.min(FULL_SKILL, Math.max(0, opts.skill ?? FULL_SKILL)));
+    this.send(`setoption name Skill Level value ${skill}`);
     this.send(`setoption name MultiPV value ${opts.multipv ?? 1}`);
     await this.isReady();
 
+    const limits = [
+      opts.depth ? `depth ${opts.depth}` : '',
+      opts.nodes ? `nodes ${opts.nodes}` : '',
+      opts.movetime ? `movetime ${opts.movetime}` : '',
+    ].filter(Boolean);
+    // A search bounded by nodes alone takes as long as the device needs: wait generously.
+    const expected = opts.movetime ?? (opts.nodes || opts.depth ? 60_000 : 1_000);
+
     const byRank = new Map<number, Candidate>();
+    let nodes = 0;
+    let timeMs = 0;
     const done = this.waitFor(
       (l) => l.startsWith('bestmove'),
-      (opts.movetime ?? 5_000) + 15_000,
+      expected + 15_000,
       (line) => {
         const info = parseInfo(line);
         if (info) byRank.set(info.multipv, info.candidate);
+        const stats = /\bnodes (\d+).*\btime (\d+)|\btime (\d+).*\bnodes (\d+)/.exec(line);
+        if (line.startsWith('info ') && stats) {
+          nodes = Number(stats[1] ?? stats[4]);
+          timeMs = Number(stats[2] ?? stats[3]);
+        }
       },
     );
     this.send(`position fen ${opts.fen}`);
-    this.send(opts.depth ? `go depth ${opts.depth}` : `go movetime ${opts.movetime ?? 1000}`);
+    this.send(`go ${limits.length ? limits.join(' ') : 'movetime 1000'}`);
     let bestLine: string;
     try {
       bestLine = await done;
@@ -156,7 +182,7 @@ export class StockfishClient {
       throw error;
     }
     const candidates = [...byRank.entries()].sort((a, b) => a[0] - b[0]).map(([, c]) => c);
-    return { best: parseBestMove(bestLine), candidates };
+    return { best: parseBestMove(bestLine), candidates, nodes, timeMs };
   }
 }
 

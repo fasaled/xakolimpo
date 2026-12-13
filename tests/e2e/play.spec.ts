@@ -17,7 +17,7 @@ test('plays a game against the bot and keeps it after a reload', async ({ page }
   await openFresh(page);
   await page.getByRole('button', { name: 'Play the bot' }).click();
   await page.getByRole('button', { name: "I'm learning" }).click();
-  await expect(page.getByRole('button', { name: /Start game/ })).toContainText('≈ 700');
+  await expect(page.getByRole('button', { name: /Start game/ })).toContainText('Shepherd');
   await page.getByRole('radio', { name: /White/ }).check({ force: true });
   await page.getByRole('button', { name: /Start game/ }).click();
 
@@ -268,4 +268,22 @@ test('settings › anonymous statistics are on by default and can be switched of
   await expect(page.getByRole('switch', { name: /Anonymous usage statistics/ })).not.toBeChecked();
   // A build made anywhere but on Vercel carries no statistics at all.
   expect(insights).toEqual([]);
+});
+
+test('a level too slow for the device is shown but cannot be chosen', async ({ page }) => {
+  // A slow device, measured on an earlier visit (the engine is kept from measuring it again).
+  await page.route('**/engine/**', (route) => route.abort());
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('e2e-speed')) {
+      localStorage.setItem('xakolimpo:engine-speed', JSON.stringify({ v: 1, data: 20_000 }));
+      sessionStorage.setItem('e2e-speed', '1');
+    }
+  });
+  await page.goto('./?e2e');
+  await page.getByRole('button', { name: 'Play the bot' }).click();
+  await page.getByRole('button', { name: 'I play a lot' }).click();
+  await expect(page.getByRole('radio', { name: /Oracle/ })).toBeEnabled();
+  await expect(page.getByRole('radio', { name: /Olympian/ })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: /Zeus/ })).toBeDisabled();
+  await expect(page.getByText('Too demanding for this device')).toHaveCount(2);
 });
