@@ -14,6 +14,8 @@ export default ts.config(
       'playwright-report/',
       'test-results/',
       '.claude/',
+      // Local review runs (scratch scripts and reports), git-ignored.
+      'artifacts/',
     ],
   },
   js.configs.recommended,

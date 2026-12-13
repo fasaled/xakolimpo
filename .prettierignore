@@ -6,4 +6,5 @@ playwright-report/
 test-results/
 package-lock.json
 .claude/
+artifacts/
 *.md
