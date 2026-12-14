@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v2.2.0 cerrada (2026-12-14): base indexable para buscadores y agentes de IA (`<head>` y JSON-LD prerenderizados, introducción en HTML, `sitemap.xml`, `robots.txt`, `llms.txt`, imagen para compartir), sobre la v2.1.0. Siguiente: páginas de contenido (§7 quater, v2.3).
+> Estado: **VALIDADO** (2026-12-07). v2.2.1 cerrada (2026-12-14): fondos de partida, piezas, personajes, búho e ilustración del menú con más detalle y acabado (§4 quater). v2.2.0 cerrada (2026-12-14): base indexable para buscadores y agentes de IA (`<head>` y JSON-LD prerenderizados, introducción en HTML, `sitemap.xml`, `robots.txt`, `llms.txt`, imagen para compartir), sobre la v2.1.0. Siguiente: páginas de contenido (§7 quater, v2.3).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -350,8 +350,30 @@ no se parecían a egunsaio y los vóxeles parecían polígonos. Se valida una ma
   greca; la pared pintada como un vaso (rayos, greca, palmetas, lengüetas) con ánforas; de noche,
   figuras rojas. *Lapislázuli*: terraza cicládica de losas con juntas encaladas, pretil blanco con
   macetas, el Egeo con islas y un promontorio con templo y cipreses. *Infantil*: césped con franjas
-  de corte y margaritas, seto con flores, colinas con olivos y un Olimpo pequeño (sin arcoíris, que
+  de corte y margaritas, loma con matas de arbustos en flor, colinas con olivos y un Olimpo pequeño (sin arcoíris, que
   no gustó). La escena no recibe toques; el tablero conserva su marco y sus casillas, así que la legibilidad no cambia.
+  **Acabado** (pedido el 2026-12-14, v2.2.1: más detalle y mejores acabados, «muy profesional, sin
+  estridencias»). Se mantiene el dibujo plano con contorno de tinta de las piezas y se le añade un
+  segundo tono a todo: caras en sombra en montañas, nieve, islas, nubes, macetas y setos; cielos de
+  tres tonos con el resplandor del sol y de la luna; calima al pie del paisaje; el suelo se
+  oscurece un poco hacia los lados y hacia quien mira, y recibe la sombra de lo que hay en el
+  horizonte. El **tablero proyecta su sombra** en el suelo (antes parecía flotar): una para el
+  tablero inclinado, con su perspectiva, y otra para el plano, en una capa colocada desde la caja
+  del tablero y no desde el horizonte (en pantallas anchas no coinciden). *Mármol*: tercera
+  cordillera en la calima, vetas y bisel en las losas, bordillo con cara y canto, vía sagrada
+  hasta el templo, fuego en el templo de noche, un águila y un velo de bruma al pie de la cumbre (antes,
+  bancos de nubes dibujadas: parecían una cenefa y se quitaron el 2026-12-14). *Cerámica*: hiedra en el borde, hilera de puntos, líneas de color añadido
+  (rojo vinoso de día, blanco de noche), incisiones en las figuras, rayos y sombra en las ánforas,
+  baldosas en dos tonos con tacos oscuros en los cruces. *Lapislázuli*: mar en degradado con la
+  estela de luz bajo el sol o la luna, oleaje que se mece, un velero que sale de detrás del
+  promontorio, pueblo blanco en la isla, cenefa de azulejos. *Infantil*: rayos del sol que giran,
+  mariposas sobre el seto, matas de hierba y flores de colores entre las margaritas. De noche el
+  cielo tiene tres capas de estrellas (antes casi todas quedaban fuera de la vista) y, muy de vez
+  en cuando, una fugaz. Las nubes cruzan el cielo sin vuelta atrás, en dos alturas. Técnica: la
+  geometría pasa a `src/lib/ui/scenery.ts` (con tests); cada parte que se mueve es un `<svg>`
+  pequeño, un «parche» del paisaje de su tamaño justo (antes cada capa medía el paisaje entero),
+  así que hay más movimiento con menos memoria de GPU. Todo sigue parado con «Fondo animado»
+  apagado o con `prefers-reduced-motion`.
 - **Solo en vertical en el móvil** (decidido el 2026-12-09): el manifiesto fija `portrait` (Android
   instalada); iOS no deja bloquear el giro a una web, así que un móvil tumbado (táctil y de menos
   de 500 px de alto) muestra un aviso «Gira el móvil» a pantalla completa que bloquea la app y
@@ -1013,6 +1035,56 @@ recomiendan los agentes.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v2.2.1 — Dibujo con acabado (2026-12-14)
+
+**Hecho**
+- **Fondos de partida rehechos en detalle y acabado** (§4 quater, «Acabado»): los cuatro, de día y
+  de noche, con el tablero inclinado y plano. Sombra del tablero en el suelo, segundo tono en todo
+  el dibujo, cielos y suelos con profundidad, más estrellas y animaciones nuevas (nubes que
+  cruzan, oleaje, velero, águila, mariposas, rayos del sol, estrella fugaz).
+- `src/lib/ui/scenery.ts`: la geometría de los fondos, fuera del componente.
+- Tests: unidad de `scenery.ts` (misma escena siempre, nada dibujado fuera de la vista,
+  procesión sin costura); e2e del fondo en partida (se mueve en las dos vistas, cambia de
+  sombra al cambiar de vista y se para al apagarlo).
+- Retoques pedidos tras verlos: en el fondo infantil el templo ya no flota a media ladera (la
+  montaña tiene una cumbre llana y el templo está encima); el halo de la luna nace del lado
+  iluminado y se apaga pronto, y el lado oscuro lo tapa.
+- **Piezas y personajes con segundo tono** (pedido el 2026-12-14): mismas siluetas, para no perder
+  legibilidad. Cada volumen (`body`, `detail`) lleva su sombra a la derecha y abajo: el relleno es
+  el tono de sombra y encima va una copia clara desplazada y recortada a la forma, con el contorno
+  al final (`Shapes.svelte`; los recortes, compartidos, en `ArtDefs.svelte`, montado en
+  `AppShell`). Papeles nuevos en `pieces.ts`: `limb` (partes finas, sin sombra), `fine` (trazo
+  tenue: molduras, pliegues) y `glint` (brillo). Zócalo con moldura y brillo. Los retratos de los
+  bots (iconos) salen del mismo dibujo.
+- **Personajes sin brillos y con pocos trazos finos** (corrección del usuario, 2026-12-14: las
+  rayas blancas no se veían bien y el dibujo quedaba sobrecargado): conservan el segundo tono y
+  solo los trazos que describen la forma (anillo de la túnica, plumas, escudo, barba). Test que
+  lo fija.
+- Lo que suelta un bot al recibir mate se marca en la propia forma (`'drop'`), no por índice
+  (`BotDrop.parts` desaparece); test actualizado.
+- **Muro de cerámica más apagado de noche** (corrección del usuario, 2026-12-14): la terracota del
+  muro tenía la misma fuerza que la del personaje, que se perdía entre las franjas. El muro baja
+  de tono (`--bd-figure`, `--bd-ink`, `--bd-band-ink`, `--bd-accent`) y el personaje queda como lo
+  más claro. Se probó oscurecer solo detrás de la figura y se descartó: parecía un aura.
+- **Fondo infantil sin seto corrido** (corrección del usuario, 2026-12-14): la hilera de arbustos
+  iguales parecía, como las nubes, una cenefa. Ahora el borde del césped es una loma baja y suave
+  con matas de dos o tres arbustos aquí y allá, cada una con sus flores (`hedge` en `scenery.ts`;
+  `blossoms` desaparece).
+- **Búho** rehecho con el mismo acabado: sombra, disco facial, ceja, plumas, rama y aceituna; los
+  tres gestos siguen igual.
+- **Ilustración del menú** (`Hero.svelte`) rehecha con la geometría de `scenery.ts`: cordillera
+  con bruma y segundo tono, sol con aura, luna como la de los fondos, tres capas de estrellas,
+  nubes que cruzan sin costura, cumbre con vetas, camino sagrado y cipreses. Al pie de la cumbre ya no hay nubes (corrección del usuario, 2026-12-14: como hilera con contorno parecían una cenefa, y el velo de bruma que las sustituyó tampoco convenció): la cumbre llega limpia al borde. Lo mismo en el fondo de mármol: `cloudBank` desaparece.
+- **Templo** (`Temple.svelte`, del menú y de los fondos): cella opaca tras la columnata, sombras en
+  columnas, entablamento, escalones y frontón, y fuego dentro de noche. `--sky-top` en los temas
+  oscuros, para el lado oscuro de la luna.
+- Revisado con capturas: los cuatro fondos de día y de noche, en perspectiva y en plano, en móvil
+  y en escritorio; piezas y personajes en los cuatro estilos y a tamaños pequeños; menú en los
+  cuatro estilos, de día y de noche. `npm run check` completo en verde.
+
+**Pendiente / conocido**
+- Las capturas del README y la imagen para compartir (`npm run og`) son del dibujo anterior.
 
 ### v2.2.0 — Base indexable (2026-12-14)
 

@@ -166,6 +166,7 @@
   --on-primary: #06232a;
   --solid: #17707f;
   --sky: linear-gradient(#1d3a45, #2a3a3c);
+  --sky-top: #1d3a45;
   --frame: #2b3a3d;
   /* Filled controls stay deep with white text: light fills on a dark page glare. */
   --on-solid: #fff;
@@ -180,6 +181,7 @@
   --solid: #a4472a;
   --accent: #e59a74;
   --sky: linear-gradient(#3a2a22, #2e2823);
+  --sky-top: #3a2a22;
   --frame: #3a3027;
   --frame-line: #8f7b60;
 }
@@ -192,6 +194,7 @@
   --solid: #3a58a8;
   --accent: #93acec;
   --sky: linear-gradient(#1c2747, #262c3a);
+  --sky-top: #1c2747;
   --frame: #262f45;
   --frame-line: #6c7fae;
 }
@@ -204,6 +207,7 @@
   --solid: #b83d2a;
   --accent: #ffa36b;
   --sky: linear-gradient(#2a2f5a, #3a2843);
+  --sky-top: #2a2f5a;
   --frame: #3d2f4f;
   --frame-line: #a493c9;
 }
@@ -229,27 +233,65 @@
   --fill: var(--w-fill);
   --stroke: var(--w-line);
   --detail: var(--w-detail);
+  --shade: color-mix(in srgb, var(--w-fill) 82%, var(--w-line));
+  --glint: color-mix(in srgb, var(--w-fill) 30%, #fff);
 }
 
 .piece-art.side-b {
   --fill: var(--b-fill);
   --stroke: var(--b-line);
   --detail: var(--b-detail);
+  --shade: color-mix(in srgb, var(--b-fill) 66%, #000);
+  --glint: color-mix(in srgb, var(--b-fill) 68%, #fff);
 }
 
-.piece-art .body {
+.piece-art {
+  --detail-shade: color-mix(in srgb, var(--detail) 80%, var(--stroke));
+}
+
+/* A volume (Shapes.svelte): its shaded tone, its lit tone a little up and to the left, clipped to
+   the shape, and its outline over both. */
+.piece-art .body-shade {
+  fill: var(--shade);
+}
+
+.piece-art .body-lit {
   fill: var(--fill);
+  transform: translate(-3.4px, -1px);
+}
+
+.piece-art .detail-shade {
+  fill: var(--detail-shade);
+}
+
+.piece-art .detail-lit {
+  fill: var(--detail);
+  transform: translate(-2px, -0.6px);
+}
+
+.piece-art .body,
+.piece-art .limb {
+  fill: none;
   stroke: var(--stroke);
   stroke-width: 3.2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
+.piece-art .limb {
+  fill: var(--fill);
+}
+
 .piece-art .detail {
-  fill: var(--detail);
+  fill: none;
   stroke: var(--stroke);
   stroke-width: 2.4;
   stroke-linejoin: round;
+}
+
+/* The perspective view's light, over the two tones. */
+.piece-art .turned {
+  fill: url(#piece-turned);
 }
 
 .piece-art .line {
@@ -269,6 +311,26 @@
 
 .piece-art .eye {
   fill: var(--stroke);
+}
+
+/* The finish: thin ink lines and highlights. They are too fine to show on a small piece, where
+   they would only muddy it. */
+.piece-art .fine {
+  fill: none;
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.32;
+}
+
+.piece-art .glint {
+  fill: none;
+  stroke: var(--glint);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
 }
 
 /* ------------------------------------------------------- bot reactions */

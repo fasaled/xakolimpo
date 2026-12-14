@@ -182,18 +182,6 @@
   {onpointerup}
   {onpointercancel}
 >
-  {#if tilted}
-    <!-- Shared light for the shaded pieces: from the left, as on a turned cylinder. -->
-    <svg class="defs" aria-hidden="true">
-      <linearGradient id="piece-turned" x1="0" x2="1" y1="0" y2="0">
-        <stop offset="0" stop-color="#fff" stop-opacity="0.5" />
-        <stop offset="0.3" stop-color="#fff" stop-opacity="0.14" />
-        <stop offset="0.55" stop-color="#fff" stop-opacity="0" />
-        <stop offset="0.82" stop-color="#000" stop-opacity="0.14" />
-        <stop offset="1" stop-color="#000" stop-opacity="0.32" />
-      </linearGradient>
-    </svg>
-  {/if}
   <div
     class="frame"
     class:persp={tilted}

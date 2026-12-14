@@ -2,6 +2,7 @@
   import type { LevelId } from '../../core/levels';
   import type { Color } from '../../core/types';
   import { BOT_SHAPES } from '../bots';
+  import Shapes from './Shapes.svelte';
 
   /** The portrait of a rung of the bot's ladder, coloured like a piece of the style. Framed as a
    * portrait: the head and shoulders, the tile's edge cutting the figure below its collar. */
@@ -9,9 +10,7 @@
 </script>
 
 <svg class="piece-art bot-art side-{color}" viewBox="10 8 80 80" aria-hidden="true">
-  {#each BOT_SHAPES[level] as [role, d], i (i)}
-    <path class={role} {d} />
-  {/each}
+  <Shapes shapes={BOT_SHAPES[level]} clip="art-bot-{level}" />
 </svg>
 
 <style>

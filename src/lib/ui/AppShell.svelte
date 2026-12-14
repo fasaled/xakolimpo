@@ -9,6 +9,7 @@
   import InstallDialog from './dialogs/InstallDialog.svelte';
   import PromotionDialog from './dialogs/PromotionDialog.svelte';
   import SettingsDialog from './dialogs/SettingsDialog.svelte';
+  import ArtDefs from './components/ArtDefs.svelte';
   import Toasts from './components/Toasts.svelte';
   import TwoPlayersDialog from './dialogs/TwoPlayersDialog.svelte';
   import RemoteOfferDialog from './dialogs/RemoteOfferDialog.svelte';
@@ -36,6 +37,8 @@
   }}
   onkeydown={() => c.userGesture()}
 />
+
+<ArtDefs />
 
 {@render children()}
 

@@ -2,6 +2,7 @@
   import type { BotReaction } from '../../app/reaction';
   import type { LevelId } from '../../core/levels';
   import { BOT_DROPS, BOT_SHAPES } from '../bots';
+  import Shapes from './Shapes.svelte';
 
   /**
    * The bot of the ladder standing across the table, behind its pieces (PLAN.md, v1.4): the figure
@@ -49,18 +50,18 @@
       style:--drop-sy={drop.to.sy ?? 1}
       style:--drop-opacity={drop.to.opacity ?? 1}
     >
-      {#each shapes as [role, d], i (i)}
-        {#if drop.parts.includes(i)}
-          <path class="{role} {drop.front ? 'drop-hide' : 'drop'}" {d} />
-        {:else}
-          <path class={role} {d} />
-        {/if}
-      {/each}
+      <Shapes
+        {shapes}
+        clip="art-bot-{level}"
+        extra={(shape) => (shape[2] === 'drop' ? (drop.front ? 'drop-hide' : 'drop') : '')}
+      />
       {#if drop.front && defeated}
         <!-- Drawn again over the rest of the figure while it falls. -->
-        {#each drop.parts as i (i)}
-          <path class="{shapes[i]![0]} drop front" d={shapes[i]![1]} />
-        {/each}
+        <Shapes
+          {shapes}
+          clip="art-bot-{level}"
+          extra={(shape) => (shape[2] === 'drop' ? 'drop front' : false)}
+        />
       {/if}
     </svg>
   </div>
