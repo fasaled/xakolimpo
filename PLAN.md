@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v2.2.1 cerrada (2026-12-14): fondos de partida, piezas, personajes, búho e ilustración del menú con más detalle y acabado (§4 quater). v2.2.0 cerrada (2026-12-14): base indexable para buscadores y agentes de IA (`<head>` y JSON-LD prerenderizados, introducción en HTML, `sitemap.xml`, `robots.txt`, `llms.txt`, imagen para compartir), sobre la v2.1.0. Siguiente: páginas de contenido (§7 quater, v2.3).
+> Estado: **VALIDADO** (2026-12-07). v2.2.2 cerrada (2026-12-15): con reloj, el bot piensa como mucho unos segundos y a un ritmo que depende de la jugada (§7 bis). v2.2.1 cerrada (2026-12-14): fondos de partida, piezas, personajes, búho e ilustración del menú con más detalle y acabado (§4 quater). v2.2.0 cerrada (2026-12-14): base indexable para buscadores y agentes de IA (`<head>` y JSON-LD prerenderizados, introducción en HTML, `sitemap.xml`, `robots.txt`, `llms.txt`, imagen para compartir), sobre la v2.1.0. Siguiente: páginas de contenido (§7 quater, v2.3).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -132,6 +132,8 @@ lo volvía a arrancar y todos los niveles 2–10 caían al respaldo casi aleator
   nodos/s en WASM) Zeus tarda ~0,3 s; con ~45 000 nodos/s dejaría de ofrecerse el 10.
 - Con reloj, el bot reparte su tiempo como un jugador de su nivel (`timing.ts`) y ese presupuesto
   puede cortar la búsqueda: bajo presión del reloj juega algo peor, como una persona.
+  El presupuesto tiene un techo de 4,5 s y cada jugada lo estira o lo encoge según la posición
+  (§7 bis): esa espera es ritmo, no cómputo.
 - **Sin «Pista»** (quitada en la v2.1; decisión del usuario, 2026-12-13): la mejor jugada del
   motor a plena fuerza propone sacrificios o planes que un principiante no puede seguir, y sin
   explicación no enseña. Para aprender está la revisión al terminar, con sus explicaciones. Queda
@@ -721,6 +723,17 @@ selección de piezas, hojas, segmentados, iconos de línea, textos cortos).
   despistes en el muestreo. Así un bot flojo puede perder por tiempo o hundirse en los apuros,
   como una persona. Se ajusta con partidas automáticas entre niveles, igual que la calibración
   del Elo.
+- **Ritmo según la posición** (decisión del usuario, 2026-12-15: con reloj el bot esperaba hasta
+  20 s por jugada en 10+0, igual en una recaptura que en una posición difícil, y no era natural).
+  El presupuesto de una jugada normal no pasa de 4,5 s (`CEILING_MS`), quede el tiempo que quede,
+  y cada jugada lo multiplica por un factor entre 0,12 y 1,6 (`tempo`): la jugada única sale al
+  instante; una recaptura, en un tercio; la apertura acelera desde 0,3 hasta el ritmo normal en
+  la jugada 8; en jaque, algo más rápido; con pocas jugadas legales, menos, y con muchas, más.
+  Los niveles con muestreo (2–5) ven además la lista del motor: si una candidata destaca (ninguna
+  otra a menos de 40 centipeones) van más rápido, y con tres o más parecidas, más despacio. Los
+  niveles 6–10 piden una sola jugada al motor y no tienen esa lista (pedirla cambiaría su fuerza
+  calibrada): se guían solo por lo demás. Los que administran bien (7–10) siguen sin gastar nunca
+  más de la mitad de su reloj en una jugada.
 - Decidido (2026-12-08): en partidas con reloj no hay «Deshacer» contra el bot (ni «Pista», que
   desde la v2.1 no existe en ninguna partida). El menú de la partida pausa el reloj, entre dos
   personas en un móvil y, desde la v2.2, también contra el bot (decisión del usuario, 2026-12-14:
@@ -1035,6 +1048,29 @@ recomiendan los agentes.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v2.2.2 — Ritmo natural (2026-12-15)
+
+Con reloj, el bot esperaba hasta gastar su cuota del reloj aunque ya tuviera la jugada: unos 20 s
+por jugada en 10+0 en los niveles altos, lo mismo en una recaptura que en una posición difícil
+(observación del usuario: «no es muy natural»). Era espera a propósito, no cómputo.
+
+- Techo de 4,5 s (`CEILING_MS`) para el presupuesto de una jugada normal, quede el tiempo que
+  quede. En bala no cambia nada: ahí ya limitaba el reloj.
+- Ritmo según la posición (`tempo`, `moveTime` en `src/lib/engine/timing.ts`): factor entre 0,12
+  y 1,6 sobre el presupuesto. Jugada única, recaptura, apertura (hasta la jugada 8), jaque y
+  pocas jugadas legales van más rápido; muchas jugadas legales, más despacio. En 10+0: ~0,5 s la
+  jugada única, ~1,3 s la primera de la apertura, ~1,6 s una recaptura, ~4,6 s el medio juego
+  tranquilo y hasta ~7 s una posición cargada.
+- Los niveles 2–5 usan además la lista de candidatas del motor (una que destaca, más rápido; tres
+  o más a menos de 40 centipeones, más despacio). Los 6–10 no tienen lista y no se les pide, para
+  no tocar su fuerza calibrada.
+- Los niveles 7–10 siguen sin gastar más de la mitad del reloj en una jugada (`capMs`).
+- Tests: techo, factor, recuento de candidatas, tope en apuros y, en el bot, recaptura frente a
+  jugada tranquila.
+- **Pendiente**: rehacer la simulación de pérdidas por tiempo de la v0.7 (los niveles flojos
+  gastan ahora menos en aperturas y recapturas, así que caerán algo más tarde) y probar el ritmo
+  en partidas reales.
 
 ### v2.2.1 — Dibujo con acabado (2026-12-14)
 

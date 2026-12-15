@@ -15,7 +15,15 @@ import {
 import { GameState } from '../../src/lib/core/game';
 import { sanitizeArchived } from '../../src/lib/core/archive';
 import { createRng } from '../../src/lib/engine/rng';
-import { thinkPlan, underPressure } from '../../src/lib/engine/timing';
+import {
+  CEILING_MS,
+  closeCandidates,
+  moveTime,
+  tempo,
+  thinkPlan,
+  underPressure,
+  type MoveContext,
+} from '../../src/lib/engine/timing';
 import type { LevelId } from '../../src/lib/core/levels';
 
 const blitz = timeControl('3+2')!;
@@ -147,6 +155,50 @@ describe('bot time management', () => {
     const weak = thinkPlan(1, low, () => 0.99);
     expect(weak.budgetMs).toBeGreaterThan(1_000);
     expect(weak.budgetMs).toBeLessThan(thinkPlan(1, { ...low, remaining: 60_000 }, () => 0.99).budgetMs);
+  });
+
+  it('never plans long thinks, however much time is on the clock', () => {
+    for (const level of [1, 5, 7, 10] as LevelId[]) {
+      const clock = { remaining: 30 * 60_000, increment: 20_000, initial: 30 * 60_000 };
+      // The jitter may stretch the ceiling by a quarter, no more.
+      expect(thinkPlan(level, clock, () => 0.999).budgetMs).toBeLessThanOrEqual(CEILING_MS * 1.25);
+    }
+    // A short clock is still what limits a good manager.
+    const bullet = { remaining: 60_000, increment: 0, initial: 60_000 };
+    expect(thinkPlan(10, bullet, () => 0.5).budgetMs).toBeCloseTo(2_000);
+  });
+
+  it('paces each move by the position', () => {
+    const quiet: MoveContext = { ply: 40, legalMoves: 30, inCheck: false, recapture: false, close: null };
+    const normal = tempo(quiet);
+    expect(tempo({ ...quiet, legalMoves: 1 })).toBeLessThan(0.2);
+    expect(tempo({ ...quiet, recapture: true })).toBeLessThan(normal * 0.5);
+    expect(tempo({ ...quiet, ply: 1 })).toBeLessThan(normal * 0.5);
+    expect(tempo({ ...quiet, inCheck: true })).toBeLessThan(normal);
+    expect(tempo({ ...quiet, legalMoves: 6 })).toBeLessThan(normal);
+    expect(tempo({ ...quiet, close: 1 })).toBeLessThan(normal);
+    expect(tempo({ ...quiet, close: 2 })).toBe(normal);
+    expect(tempo({ ...quiet, close: 4 })).toBeGreaterThan(normal);
+    expect(tempo({ ...quiet, legalMoves: 60, close: 6 })).toBeLessThanOrEqual(1.6);
+  });
+
+  it('counts the candidates that score about as well as the best', () => {
+    expect(closeCandidates([])).toBeNull();
+    expect(closeCandidates([50])).toBeNull();
+    expect(closeCandidates([300, 20, -40])).toBe(1);
+    expect(closeCandidates([35, 20, 0, -200])).toBe(3);
+  });
+
+  it('a hard position never makes a good manager stake more than its cap', () => {
+    const hard: MoveContext = { ply: 60, legalMoves: 45, inCheck: false, recapture: false, close: 5 };
+    const low = { remaining: 3_000, increment: 0, initial: 60_000 };
+    const plan = thinkPlan(10, low, () => 0.99);
+    expect(moveTime(plan, hard)).toBeLessThanOrEqual(1_500);
+    // A forced move is played at once, but not faster than a blink.
+    const calm = thinkPlan(10, { remaining: 600_000, increment: 0, initial: 600_000 }, () => 0.5);
+    const forced = moveTime(calm, { ...hard, legalMoves: 1 });
+    expect(forced).toBeGreaterThanOrEqual(120);
+    expect(forced).toBeLessThan(1_000);
   });
 
   it('plays worse under pressure, the weaker the more', () => {

@@ -7,7 +7,7 @@ import { pickSampled } from './sampling';
 import type { StockfishClient } from './stockfish';
 import { BENCH_FEN, BENCH_NODES, blendNps, npsFrom } from './speed';
 import { paceMs, STRATEGIES } from './strategies';
-import { thinkPlan, underPressure, type BotClock } from './timing';
+import { closeCandidates, moveTime, thinkPlan, underPressure, type BotClock } from './timing';
 
 export interface BotMove {
   uci: string;
@@ -120,7 +120,7 @@ export class Bot {
 
   /**
    * Returns null if the position has no legal moves. With `clock`, the bot spends time as a
-   * player of its level would (see timing.ts) instead of its fixed pace.
+   * player of its level would on this move (see timing.ts) instead of its fixed pace.
    */
   async chooseMove(game: GameState, level: LevelId, clock?: BotClock): Promise<BotMove | null> {
     const started = this.now();
@@ -130,6 +130,7 @@ export class Bot {
     const plan = clock ? thinkPlan(level, clock, this.rng) : null;
     let uci: string | null = null;
     let fallback = false;
+    let close: number | null = null;
 
     if (strategy.kind !== 'random') {
       const engine = await this.preload();
@@ -144,6 +145,7 @@ export class Bot {
             const valid = candidates.filter((c) => legal.includes(c.uci));
             const params = plan ? underPressure(strategy, plan.pressure, level) : strategy;
             if (valid.length > 0) uci = pickSampled(valid, params, this.rng);
+            close = closeCandidates(valid.map((c) => c.cp));
           } else {
             // The level's own amount of work; with a clock running, the clock may cut it short.
             const { best, nodes, timeMs } = await engine.search({
@@ -164,7 +166,17 @@ export class Bot {
 
     uci ??= pickRandomish(game, strategy.kind === 'random' ? strategy.greed : 0.5, this.rng);
     if (!uci) return null;
-    const pace = plan ? plan.budgetMs : paceMs(level, this.rng);
+    // With a clock, the position sets the pace: quick when the move plays itself, slow when it is hard.
+    const last = game.lastMove;
+    const pace = plan
+      ? moveTime(plan, {
+          ply: game.history.length,
+          legalMoves: legal.length,
+          inCheck: game.inCheck,
+          recapture: last?.captured !== undefined && uci.slice(2, 4) === last.to,
+          close,
+        })
+      : paceMs(level, this.rng);
     await this.wait(pace - (this.now() - started));
     return { uci, fallback };
   }

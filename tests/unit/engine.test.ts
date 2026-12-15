@@ -255,6 +255,31 @@ describe('Stockfish client and bot (fake engine)', () => {
     expect(await bot.chooseMove(new GameState(), 8)).toEqual({ uci: 'g1f3', fallback: false });
   });
 
+  it('with a clock, takes back at once and thinks longer over a quiet move', async () => {
+    const waited = async (best: string): Promise<number> => {
+      const waits: number[] = [];
+      const bot = new Bot(
+        async () => {
+          const c = new StockfishClient(fakeEngine(best));
+          await c.init(1000);
+          return c;
+        },
+        createRng(5),
+        () => 0,
+        async (ms) => void waits.push(ms),
+      );
+      const game = new GameState();
+      for (const uci of ['e2e4', 'd7d5', 'g1f3', 'g8f6', 'e4d5']) game.moveUci(uci);
+      const clock = { remaining: 600_000, increment: 0, initial: 600_000 };
+      expect((await bot.chooseMove(game, 8, clock))?.uci).toBe(best);
+      return waits.at(-1)!;
+    };
+    const recapture = await waited('f6d5');
+    const quiet = await waited('e7e6');
+    expect(recapture).toBeLessThan(quiet * 0.5);
+    expect(quiet).toBeLessThan(5_000);
+  });
+
   it('plays engine levels with their own nodes and skill', async () => {
     const worker = fakeEngine('g1f3');
     const bot = instantBot(async () => {
