@@ -14,7 +14,7 @@ The build also ships the full licence text of each component: `licenses.txt`, ge
 | [Cinzel](https://github.com/NDISCOVER/Cinzel) via `@fontsource/cinzel` | 5.3.1 | SIL OFL 1.1 | The app's name on the main menu (The Cinzel Project Authors) |
 | [uqr](https://github.com/unjs/uqr) | 0.1.3 | MIT | Draws the pairing QR codes for play between two devices (Project Nayuki, Anthony Fu) |
 | [jsQR](https://github.com/cozmo/jsQR) | 1.4.0 | Apache-2.0 | Reads the pairing QR codes where the browser has no `BarcodeDetector` (Cosmo Wolfe, Jefff Nelson); loaded only when scanning |
-| [Vercel Web Analytics](https://github.com/vercel/analytics) (`@vercel/analytics`) | 2.0.1 | MIT | Anonymous visit counts (Vercel, Inc.); only in builds made on Vercel, loaded once when the app opens and only if statistics are allowed |
+| [Vercel Web Analytics](https://github.com/vercel/analytics) (`@vercel/analytics`) | 2.0.1 | MIT | Anonymous counts of the screens opened (Vercel, Inc.); only in builds made on Vercel, loaded once when the app opens and only if statistics are allowed |
 
 ## Licence summaries
 

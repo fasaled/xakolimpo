@@ -58,20 +58,24 @@ export function analyticsAllowed(built: boolean, enabled: boolean, nav: BrowserS
 
 /**
  * Decides what leaves the device, event by event: nothing while statistics are off, and one
- * page view per visit. The screens have their own addresses (v2.0) and the script counts every
- * change of address as a page view: only the first, the app being opened, is sent.
+ * page view per screen opened (v2.2.3). The screens have their own addresses (v2.0) and the script
+ * counts every change of address; an address with the same path as the last one sent (the review
+ * moving to another game, campaign tags written out of the address) is the same screen and is not
+ * sent again.
  */
 export class AnalyticsGate {
-  private viewed = false;
+  private lastView: string | null = null;
 
   constructor(public enabled = false) {}
 
   pass(event: AnalyticsEvent): AnalyticsEvent | null {
     if (!this.enabled) return null;
+    const url = scrubUrl(event.url);
     if (event.type === 'pageview') {
-      if (this.viewed) return null;
-      this.viewed = true;
+      const screen = url.split('?')[0] ?? url;
+      if (screen === this.lastView) return null;
+      this.lastView = screen;
     }
-    return { ...event, url: scrubUrl(event.url) };
+    return { ...event, url };
   }
 }

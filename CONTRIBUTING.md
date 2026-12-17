@@ -5,7 +5,7 @@ Thanks for your interest! Issues and pull requests are welcome.
 ## Before you start
 
 - Read [`CLAUDE.md`](CLAUDE.md) (project conventions, in Spanish) and [`PLAN.md`](PLAN.md) (architecture and roadmap). The key rules:
-  - **No network requests at runtime**: no CDNs or remote fonts; everything ships in the build. The one exception is anonymous Vercel Web Analytics, through its official `@vercel/analytics` package (`src/lib/app/analytics.ts`): only in builds made on Vercel, once when the app opens, never during play, and off when the player or the browser says so. Do not add events or other trackers.
+  - **No network requests at runtime**: no CDNs or remote fonts; everything ships in the build. The one exception is anonymous Vercel Web Analytics, through its official `@vercel/analytics` package (`src/lib/app/analytics.ts`): only in builds made on Vercel, one page view per screen opened (the address of the screen, cleaned, and nothing about the game), and off when the player or the browser says so. Do not add events or other trackers.
   - The chess engine always runs in a Web Worker.
   - A game in progress must never be lost.
   - Piece legibility comes before atmosphere.

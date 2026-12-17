@@ -1,6 +1,6 @@
 {
   "name": "xakolimpo",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "private": true,
   "description": "Greek-mythology chess. Mobile-first, offline PWA.",
   "license": "GPL-3.0-or-later",
