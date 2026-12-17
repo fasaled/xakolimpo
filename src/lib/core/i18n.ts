@@ -502,7 +502,7 @@ const es = {
   'settings.privacyTitle': 'Privacidad',
   'settings.analytics': 'Estadísticas anónimas de uso',
   'settings.analyticsHint':
-    'Solo cuentan que se abre la app: sin cookies, sin datos personales y nada de tus partidas',
+    'Cuentan qué pantallas se abren: sin cookies, sin datos personales y nada de tus partidas',
 } as const;
 
 export type MessageKey = keyof typeof es;
@@ -1001,7 +1001,7 @@ const en: Record<MessageKey, string> = {
   'settings.privacyTitle': 'Privacy',
   'settings.analytics': 'Anonymous usage statistics',
   'settings.analyticsHint':
-    'They only count that the app was opened: no cookies, no personal data, nothing about your games',
+    'They count which screens are opened: no cookies, no personal data, nothing about your games',
 };
 
 export const dictionaries: Record<Locale, Record<MessageKey, string>> = { es, en };

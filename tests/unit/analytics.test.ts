@@ -12,14 +12,25 @@ describe('analytics', () => {
     expect(scrubUrl('not a url')).toBe('');
   });
 
-  it('sends one page view per visit, not one per screen, and nothing while off', () => {
+  it('sends one page view per screen opened, cleaned, and nothing while off', () => {
     const gate = new AnalyticsGate(true);
-    expect(gate.pass({ type: 'pageview', url: 'https://xakolimpo.fasl.dev/play/?e2e' })).toEqual({
-      type: 'pageview',
-      url: 'https://xakolimpo.fasl.dev/play/',
-    });
-    expect(gate.pass({ type: 'pageview', url: 'https://xakolimpo.fasl.dev/games/' })).toBeNull();
+    const view = (url: string) => gate.pass({ type: 'pageview', url })?.url ?? null;
+    expect(view('https://xakolimpo.fasl.dev/play/?e2e')).toBe('https://xakolimpo.fasl.dev/play/');
+    expect(view('https://xakolimpo.fasl.dev/games/')).toBe('https://xakolimpo.fasl.dev/games/');
+    // Another game in the review is the same screen: its id never leaves, and it is not counted twice.
+    expect(view('https://xakolimpo.fasl.dev/games/review/?game=abc')).toBe(
+      'https://xakolimpo.fasl.dev/games/review/',
+    );
+    expect(view('https://xakolimpo.fasl.dev/games/review/?game=def')).toBeNull();
+    // Campaign tags written out of the address: still the same screen.
+    expect(view('https://xakolimpo.fasl.dev/?utm_source=reddit')).toBe(
+      'https://xakolimpo.fasl.dev/?utm_source=reddit',
+    );
+    expect(view('https://xakolimpo.fasl.dev/')).toBeNull();
+    // Back to a screen seen before is a new view.
+    expect(view('https://xakolimpo.fasl.dev/games/')).toBe('https://xakolimpo.fasl.dev/games/');
     gate.enabled = false;
+    expect(view('https://xakolimpo.fasl.dev/')).toBeNull();
     expect(gate.pass({ type: 'event', url: 'https://xakolimpo.fasl.dev/' })).toBeNull();
   });
 

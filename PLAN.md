@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v2.2.2 cerrada (2026-12-15): con reloj, el bot piensa como mucho unos segundos y a un ritmo que depende de la jugada (§7 bis). v2.2.1 cerrada (2026-12-14): fondos de partida, piezas, personajes, búho e ilustración del menú con más detalle y acabado (§4 quater). v2.2.0 cerrada (2026-12-14): base indexable para buscadores y agentes de IA (`<head>` y JSON-LD prerenderizados, introducción en HTML, `sitemap.xml`, `robots.txt`, `llms.txt`, imagen para compartir), sobre la v2.1.0. Siguiente: páginas de contenido (§7 quater, v2.3).
+> Estado: **VALIDADO** (2026-12-07). v2.2.3 cerrada (2026-12-17): la analítica cuenta cada pantalla que se abre, no solo la apertura (§7, v1.7). v2.2.2 cerrada (2026-12-15): con reloj, el bot piensa como mucho unos segundos y a un ritmo que depende de la jugada (§7 bis). v2.2.1 cerrada (2026-12-14): fondos de partida, piezas, personajes, búho e ilustración del menú con más detalle y acabado (§4 quater). v2.2.0 cerrada (2026-12-14): base indexable para buscadores y agentes de IA (`<head>` y JSON-LD prerenderizados, introducción en HTML, `sitemap.xml`, `robots.txt`, `llms.txt`, imagen para compartir), sobre la v2.1.0. Siguiente: páginas de contenido (§7 quater, v2.3).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -557,7 +557,8 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
     cualquier otro hosting `dist/` no carga nada.
   - Se carga al final del arranque y una sola vez: se envía una visita al abrirla y nada durante
     la partida. (Desde la v2.0 cada pantalla tiene su URL y el script cuenta cada cambio como
-    visita: `AnalyticsGate` deja salir solo la primera.) Sin conexión o con bloqueador, no cuenta y nada
+    visita: `AnalyticsGate` dejaba salir solo la primera. Desde la v2.2.3, una por pantalla que se
+    abre, para ver la navegación: decisión del usuario.) Sin conexión o con bloqueador, no cuenta y nada
     falla. El service worker no lo precachea ni lo intercepta.
   - `beforeSend` (`src/core/analytics.ts`, con tests) deja salir solo origen, ruta y `utm_*`:
     nunca el hash, donde viajan las invitaciones entre dispositivos.
@@ -579,7 +580,7 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   Analítica: Vercel Web Analytics con el
   paquete oficial `@vercel/analytics` (`injectAnalytics` de `@vercel/analytics/sveltekit`) en vez
   del montaje propio de la v1.7, conservando lo acordado: solo en builds de Vercel, ajuste de
-  Privacidad, GPC/DNT, URL limpia y una visita por apertura (`beforeSend`). Cambia la regla «sin
+  Privacidad, GPC/DNT, URL limpia y una visita por apertura (`beforeSend`; una por pantalla desde la v2.2.3). Cambia la regla «sin
   `@vercel/*`» de CLAUDE.md y §2. Cuidado: en desarrollo el paquete carga un script de depuración
   desde un dominio de Vercel; no inyectarlo con `dev`.
   Hecho así: la versión estable (2.0.1) declara SvelteKit 1 y 2, y su `injectAnalytics` lee
@@ -1048,6 +1049,27 @@ recomiendan los agentes.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v2.2.3 — La navegación en la analítica (2026-12-17)
+
+Desde la v2.0 cada pantalla tiene su dirección, pero `AnalyticsGate` descartaba todas las páginas
+vistas menos la primera: el panel de Vercel solo veía la apertura de la app. Para ver qué pantallas
+se usan (decisión del usuario), ahora cuenta una por pantalla que se abre.
+
+- `AnalyticsGate` deja pasar cada página vista con la URL limpia (origen, ruta y `utm_*`) y descarta
+  la que repite la ruta de la última enviada: otra partida en la revisión (`?game=`, que nunca
+  sale) o la app quitando las `utm_*` de la dirección son la misma pantalla. Volver a una pantalla
+  ya vista sí cuenta.
+- Comprobado con una build `VERCEL=1` y el script de Vercel simulado (una vista al cargar y otra
+  por cada cambio del historial): menú → elegir nivel → atrás → partidas da cuatro vistas, la
+  primera con su `utm_source`, y ninguna petición fuera del origen.
+- Lo que sale sigue siendo solo la dirección de la pantalla: nada de jugadas, nivel ni resultado,
+  sin cookies, con el ajuste de Privacidad, GPC y DNT. En Hobby, cada pantalla gasta una página
+  vista del cupo mensual.
+- Texto del interruptor: «Cuentan qué pantallas se abren» («They count which screens are
+  opened»). CLAUDE.md, README, CONTRIBUTING y `THIRD_PARTY_NOTICES.md` dicen lo mismo.
+- Tests: unidad de `AnalyticsGate` (una por pantalla, la revisión de otra partida no repite, volver
+  cuenta, apagado no sale nada).
 
 ### v2.2.2 — Ritmo natural (2026-12-15)
 

@@ -7,8 +7,8 @@ estado de la hoja de ruta. Actualízalo al tomar decisiones o cerrar iteraciones
 - 100 % cliente: **ninguna llamada de red en runtime** (ni CDN, ni fuentes remotas, ni analíticas). Todo va en la build.
   Excepciones: (v0.9) la partida entre dos dispositivos usa WebRTC directo en la red local,
   sin STUN/TURN ni servidores; nada sale a internet ni a terceros. (v1.7) Estadísticas anónimas
-  con Vercel Web Analytics y su paquete oficial `@vercel/analytics` (v2.1, `src/lib/app/analytics.ts`): solo en builds hechas en Vercel, una visita al
-  abrir la app y nada durante la partida; activadas por defecto, con interruptor en Ajustes ›
+  con Vercel Web Analytics y su paquete oficial `@vercel/analytics` (v2.1, `src/lib/app/analytics.ts`): solo en builds hechas en Vercel, una página vista por
+  pantalla que se abre (v2.2.3) y nada de la partida (ni jugadas, ni nivel, ni resultado); activadas por defecto, con interruptor en Ajustes ›
   Privacidad, y sin enviar nada con Global Privacy Control o Do Not Track. La URL sale sin hash
   (ahí van las invitaciones) ni consulta salvo `utm_*`. Nada de eventos propios ni otros rastreadores.
 - El motor de ajedrez corre siempre en un Web Worker; nunca bloquear el hilo principal.
