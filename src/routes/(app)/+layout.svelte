@@ -7,7 +7,7 @@
   import type { Snippet } from 'svelte';
   import { onMount } from 'svelte';
   import { afterNavigate, onNavigate } from '$app/navigation';
-  import { setAnalytics } from '#lib/app/analytics.ts';
+  import { screenViewed, setAnalytics } from '#lib/app/analytics.ts';
   import { setController } from '#lib/app/context.ts';
   import { AppController } from '#lib/app/controller.svelte.ts';
   import { screenOfRoute, slideDirection } from '#lib/app/navigation.ts';
@@ -39,6 +39,8 @@
     if (!navigation.to) return;
     await controller.arrive(screen, navigation.to.url, navigation.type === 'enter');
     arrived = true;
+    // Statistics load after the first screen and count it then.
+    if (navigation.type !== 'enter') screenViewed();
   });
 
   // Screens slide forwards or back (CSS in styles.css), where the browser has view transitions.

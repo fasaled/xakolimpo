@@ -1,6 +1,6 @@
 # Xakolimpo — Plan del proyecto
 
-> Estado: **VALIDADO** (2026-12-07). v2.2.3 cerrada (2026-12-17): la analítica cuenta cada pantalla que se abre, no solo la apertura (§7, v1.7). v2.2.2 cerrada (2026-12-15): con reloj, el bot piensa como mucho unos segundos y a un ritmo que depende de la jugada (§7 bis). v2.2.1 cerrada (2026-12-14): fondos de partida, piezas, personajes, búho e ilustración del menú con más detalle y acabado (§4 quater). v2.2.0 cerrada (2026-12-14): base indexable para buscadores y agentes de IA (`<head>` y JSON-LD prerenderizados, introducción en HTML, `sitemap.xml`, `robots.txt`, `llms.txt`, imagen para compartir), sobre la v2.1.0. Siguiente: páginas de contenido (§7 quater, v2.3).
+> Estado: **VALIDADO** (2026-12-07). v2.2.4 cerrada (2026-12-18): la analítica cuenta también las pantallas a las que se llega reemplazando la dirección, como la partida (§7, v1.7). v2.2.3 cerrada (2026-12-17): la analítica cuenta cada pantalla que se abre, no solo la apertura (§7, v1.7). v2.2.2 cerrada (2026-12-15): con reloj, el bot piensa como mucho unos segundos y a un ritmo que depende de la jugada (§7 bis). v2.2.1 cerrada (2026-12-14): fondos de partida, piezas, personajes, búho e ilustración del menú con más detalle y acabado (§4 quater). v2.2.0 cerrada (2026-12-14): base indexable para buscadores y agentes de IA (`<head>` y JSON-LD prerenderizados, introducción en HTML, `sitemap.xml`, `robots.txt`, `llms.txt`, imagen para compartir), sobre la v2.1.0. Siguiente: páginas de contenido (§7 quater, v2.3).
 > Este documento recoge el plan, las decisiones y su justificación. Se actualiza al
 > cerrar cada iteración (ver «Registro de iteraciones» al final).
 
@@ -558,7 +558,9 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   - Se carga al final del arranque y una sola vez: se envía una visita al abrirla y nada durante
     la partida. (Desde la v2.0 cada pantalla tiene su URL y el script cuenta cada cambio como
     visita: `AnalyticsGate` dejaba salir solo la primera. Desde la v2.2.3, una por pantalla que se
-    abre, para ver la navegación: decisión del usuario.) Sin conexión o con bloqueador, no cuenta y nada
+    abre, para ver la navegación: decisión del usuario. Desde la v2.2.4 la app envía cada vista
+    ella misma tras abrir la pantalla, con el seguimiento automático del script apagado: este no
+    cuenta `replaceState`.) Sin conexión o con bloqueador, no cuenta y nada
     falla. El service worker no lo precachea ni lo intercepta.
   - `beforeSend` (`src/core/analytics.ts`, con tests) deja salir solo origen, ruta y `utm_*`:
     nunca el hash, donde viajan las invitaciones entre dispositivos.
@@ -587,8 +589,8 @@ móvil (capturas Playwright), README al día, etiqueta `vX.Y.0` y resumen.
   `$app/stores`, que SvelteKit 3 quitó (lanza un error al suscribirse); solo una canary declara
   SvelteKit 3. Se usa su entrada genérica, `inject`, que no depende de SvelteKit, con un
   `overrides` de npm para el aviso de dependencias. Cuando una versión estable admita SvelteKit 3,
-  valorar pasar a `injectAnalytics` (cuenta visitas por ruta, que `AnalyticsGate` igualmente
-  reduce a una).
+  valorar pasar a `injectAnalytics`, que hace lo mismo que el montaje de la v2.2.4 (seguimiento
+  automático apagado y una `pageview` por cambio de página).
 - **v2.0 (más) — Bots sin Elo y Fondos vivos** (pedidos el 2026-12-13, dentro de la v2.0).
   Escalera sin Elo y con el mismo nivel en cualquier dispositivo (§3, «Niveles de dificultad»).
   Fondos vivos (antes propuesta para la v1.7, la v1.8 y la v2.2): animación sutil pero perceptible,
@@ -1049,6 +1051,29 @@ recomiendan los agentes.
    lista «Pendiente / conocido» de la última entrada del registro.
 
 ## 9. Registro de iteraciones
+
+### v2.2.4 — Todas las pantallas en la analítica (2026-12-18)
+
+Con la v2.2.3 desplegada, el panel de Vercel apenas mostraba la partida. El script de Vercel solo
+cuenta una vista con `pushState` y con el botón Atrás, no con `replaceState`, y el router reemplaza
+la dirección al empezar una partida desde Elegir nivel, al pasar de la partida a la revisión y al
+subir desde una pantalla abierta por enlace. La v2.2.3 se probó con un script simulado que contaba
+cualquier cambio del historial y no lo vio.
+
+- `src/lib/app/analytics.ts`: `inject` con `disableAutoTrack`; una `pageview` al cargar el paquete
+  (la pantalla que se ve) y otra con `screenViewed()`, que llama el `afterNavigate` del layout una
+  vez abierta cada pantalla. Es lo que hace la integración oficial para SvelteKit
+  (`injectAnalytics`), que aún no admite SvelteKit 3 en una versión estable. `AnalyticsGate` sigue
+  limpiando la URL y descartando la ruta repetida.
+- Una sola fuente de vistas: tampoco cuenta una dirección que la app redirige antes de mostrarla.
+- Comprobado con una build `VERCEL=1` y el script real de producción (`/_vercel/insights/script.js`,
+  v0.1.3): menú (con `utm_source`) → elegir nivel → empezar partida → atrás → partidas da cinco
+  vistas; con la v2.2.3, «Empezar partida» no enviaba nada. Ninguna petición fuera del origen.
+
+**Pendiente / conocido**
+- Tras desplegar, comprobar en el panel de Vercel que aparecen `/play/` y `/games/review/`.
+- El e2e «a free-board position, between two devices» falló una vez en la pasada completa y pasó
+  6 de 6 repetido solo (WebRTC con la máquina cargada).
 
 ### v2.2.3 — La navegación en la analítica (2026-12-17)
 
